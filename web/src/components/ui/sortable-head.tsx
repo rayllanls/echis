@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import type * as React from "react";
 
@@ -32,8 +33,8 @@ export function SortableHead<Field extends string>({
   let ariaSort: React.AriaAttributes["aria-sort"] = "none";
   if (active) ariaSort = direction === "asc" ? "ascending" : "descending";
 
-  let actionLabel = `按${label}倒序排序`;
-  if (active) actionLabel = `${label}当前${direction === "asc" ? "正序" : "倒序"}，点击切换排序方向`;
+  let actionLabel = t(`Sort by ${label} descending`, `Ordenar por ${label} decrescente`);
+  if (active) actionLabel = t(`${label} currently ${direction === "asc" ? t("ascending", "crescente") : t("descending", "decrescente")}, click to reverse`, `${label} em ordem ${direction === "asc" ? t("ascending", "crescente") : t("descending", "decrescente")}, clique para inverter`);
 
   let icon = <ArrowUpDownIcon className="size-3.5 opacity-40 transition-opacity group-hover/sort:opacity-100" />;
   if (active) icon = direction === "asc" ? <ArrowUpIcon className="size-3.5" /> : <ArrowDownIcon className="size-3.5" />;

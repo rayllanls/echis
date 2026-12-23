@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
@@ -13,8 +14,8 @@ export const CHAT_SEND_MODE_KEY = "artex_chat_send_mode";
 export const DEFAULT_CHAT_SEND_MODE: ChatSendMode = "enter";
 
 export const CHAT_SEND_MODE_OPTIONS: { value: ChatSendMode; label: string }[] = [
-  { value: "enter", label: "Enter 发送，Shift+Enter 换行" },
-  { value: "ctrl-enter", label: "Ctrl+Enter 发送，Enter 换行" },
+  { value: "enter", label: t("Enter to send, Shift+Enter for a new line", "Enter envia, Shift+Enter quebra linha") },
+  { value: "ctrl-enter", label: t("Ctrl+Enter to send, Enter for a new line", "Ctrl+Enter envia, Enter quebra linha") },
 ];
 
 function parseMode(raw: string | null): ChatSendMode {

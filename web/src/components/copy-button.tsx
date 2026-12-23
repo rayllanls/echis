@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { CheckIcon, CopyIcon } from "lucide-react";
@@ -23,8 +24,8 @@ type CopyButtonProps = {
 // 下自动降级(见 copyText)。
 export function CopyButton({
   text,
-  successMessage = "已复制",
-  label = "复制",
+  successMessage = t("Copied", "Copiado"),
+  label = t("Copy", "Copiar"),
   size = "sm",
   variant = "outline",
   className,
@@ -47,7 +48,7 @@ export function CopyButton({
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1500);
     } else {
-      toast.error("复制失败，请手动选择文本复制");
+      toast.error(t("Copy failed; select the text and copy it manually", "Falha ao copiar; selecione o texto e copie manualmente"));
     }
   }
 

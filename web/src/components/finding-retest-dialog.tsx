@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { RotateCcwIcon } from "lucide-react";
@@ -42,9 +43,9 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
       const result = await api.startFindingRetest(findingId, notes.trim());
       onStarted?.(result.retest);
       onClose();
-      toast.success(result.created ? "复测已启动，可点击「复测中」查看会话" : "该漏洞正在复测，可查看已有会话");
+      toast.success(result.created ? t("Retest started; click \"Retesting\" to view the session", "Retest iniciado; clique em \"Em retest\" para ver a sessão") : t("This finding is already being retested; you can view the session", "Este finding já está em retest; veja a sessão"));
     } catch (e) {
-      toast.error(`发起复测失败：${(e as Error).message}`);
+      toast.error(t(`Could not start retest: ${(e as Error).message}`, `Falha ao iniciar o retest: ${(e as Error).message}`));
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -55,16 +56,15 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
     <Dialog open onOpenChange={(open) => !open && !submitLock.current && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>复测漏洞 #{findingId}</DialogTitle>
+          <DialogTitle>{t("Retest finding #", "Retest do finding #")}{findingId}</DialogTitle>
           <DialogDescription className="break-words">
             {findingName ? <span className="mb-2 block">{findingName}</span> : null}
-            复测 Agent
-            将读取原证据和测试约束，在独立会话中执行针对性验证。复测成功完成且确认修复后，漏洞状态自动改为「已修复」，其他结论保留原状态。
+            {t("The retest Agent reads the original evidence and test constraints and verifies in a separate session. If it succeeds and confirms the fix, the finding becomes \"Fixed\"; otherwise the status is kept.", "O Agent de retest lê a evidência e as restrições e verifica em uma sessão separada. Se confirmar a correção, o finding vira \"Corrigido\"; nos outros casos o status se mantém.")}
           </DialogDescription>
         </DialogHeader>
         <FieldGroup>
           <Field data-disabled={submitting}>
-            <FieldLabel htmlFor={notesId}>补充说明（可选）</FieldLabel>
+            <FieldLabel htmlFor={notesId}>{t("Additional notes (optional)", "Observações (opcional)")}</FieldLabel>
             <Textarea
               id={notesId}
               value={notes}
@@ -72,18 +72,18 @@ export function FindingRetestDialog({ findingId, findingName, onClose, onStarted
               rows={4}
               disabled={submitting}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="例如：使用原测试账号验证原接口；修复版本为 v2。"
+              placeholder={t("e.g. verify the original endpoint with the original test account; the fixed version is v2.", "ex.: verificar o endpoint original com a mesma conta de teste; a versão corrigida é a v2.")}
             />
-            <FieldDescription>可补充修复版本、测试条件或本次限制。</FieldDescription>
+            <FieldDescription>{t("You may add the fixed version, test conditions or limits.", "Informe a versão corrigida, condições ou limites do teste.")}</FieldDescription>
           </Field>
         </FieldGroup>
         <DialogFooter>
           <Button variant="outline" disabled={submitting} onClick={onClose}>
-            取消
+            {t("Cancel", "Cancelar")}
           </Button>
           <Button disabled={submitting} onClick={() => void start()}>
             {submitting ? <Spinner data-icon="inline-start" /> : <RotateCcwIcon data-icon="inline-start" />}
-            {submitting ? "正在创建…" : "开始复测"}
+            {submitting ? t("Creating…", "Criando…") : t("Start retest", "Iniciar retest")}
           </Button>
         </DialogFooter>
       </DialogContent>

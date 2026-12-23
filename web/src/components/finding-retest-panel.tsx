@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import Link from "next/link";
@@ -19,13 +20,13 @@ import { api } from "@/lib/api";
 import type { FindingRetest } from "@/lib/types";
 
 const statusLabels = {
-  pending: "等待启动",
-  running: "复测中",
-  completed: "已完成",
-  failed: "复测失败",
-  stopped: "已停止",
+  pending: t("Waiting to start", "Aguardando início"),
+  running: t("Retesting", "Em retest"),
+  completed: t("Done", "Concluída"),
+  failed: t("Retest failed", "Retest falhou"),
+  stopped: t("Stopped", "Parado"),
 };
-const verdictLabels = { reproduced: "仍可复现", fixed: "已修复", inconclusive: "无法确认" };
+const verdictLabels = { reproduced: t("Still reproducible", "Ainda reproduz"), fixed: t("Fixed", "Corrigido"), inconclusive: t("Inconclusive", "Inconclusivo") };
 
 function active(r: FindingRetest) {
   return r.status === "pending" || r.status === "running";
@@ -84,21 +85,21 @@ export function FindingRetestPanel({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <CardTitle>漏洞复测</CardTitle>
-          <CardDescription>在独立会话中验证当前状态，保留每次复测的结论与证据。</CardDescription>
+          <CardTitle>{t("Finding retest", "Retest do finding")}</CardTitle>
+          <CardDescription>{t("Check the current state in a separate session and keep each conclusion and evidence.", "Verifica o estado atual em sessão separada e guarda cada conclusão e evidência.")}</CardDescription>
         </div>
         {running?.conversation_id != null ? (
           <Button asChild variant="outline" size="sm">
-            <Link href={`/chat?c=${running.conversation_id}`} title="查看正在进行的复测会话">
+            <Link href={`/chat?c=${running.conversation_id}`} title={t("View the running retest session", "Ver a sessão de retest em andamento")}>
               <Spinner data-icon="inline-start" aria-hidden="true" />
-              复测中
+              {t("Retesting", "Em retest")}
             </Link>
           </Button>
         ) : null}
         {!running && !readOnly ? (
           <Button size="sm" onClick={() => setOpen(true)} disabled={items === null || !!error}>
             <RotateCcwIcon data-icon="inline-start" />
-            发起复测
+            {t("Start retest", "Iniciar retest")}
           </Button>
         ) : null}
       </CardHeader>
@@ -106,9 +107,9 @@ export function FindingRetestPanel({
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>
-              加载复测记录失败：{error}
+              {t("Could not load retest records: ", "Falha ao carregar os retests: ")}{error}
               <Button variant="outline" size="sm" onClick={() => void load()}>
-                重试
+                {t("Retry", "Tentar de novo")}
               </Button>
             </AlertDescription>
           </Alert>
@@ -117,8 +118,8 @@ export function FindingRetestPanel({
         {!error && items?.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>暂无复测记录</EmptyTitle>
-              <EmptyDescription>修复部署完成后，可发起复测并比较新旧证据。</EmptyDescription>
+              <EmptyTitle>{t("No retests yet", "Nenhum retest ainda")}</EmptyTitle>
+              <EmptyDescription>{t("After the fix is deployed, start a retest and compare old and new evidence.", "Depois da correção, faça um retest e compare as evidências.")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : null}
@@ -138,10 +139,10 @@ export function FindingRetestPanel({
                   </span>
                   {item.conversation_id != null ? (
                     <Button asChild variant="ghost" size="sm" className="ml-auto">
-                      <Link href={`/chat?c=${item.conversation_id}`}>查看会话</Link>
+                      <Link href={`/chat?c=${item.conversation_id}`}>{t("View session", "Ver sessão")}</Link>
                     </Button>
                   ) : (
-                    <span className="text-muted-foreground text-xs">会话已删除</span>
+                    <span className="text-muted-foreground text-xs">{t("Session deleted", "Sessão excluída")}</span>
                   )}
                 </div>
                 {item.status === "completed" && item.summary ? (
@@ -152,12 +153,12 @@ export function FindingRetestPanel({
                 ) : null}
                 {item.notes ? (
                   <p className="whitespace-pre-wrap break-words text-muted-foreground text-xs">
-                    补充说明：{item.notes}
+                    {t("Notes: ", "Observações: ")}{item.notes}
                   </p>
                 ) : null}
                 {item.status === "completed" && item.evidence ? (
                   <details className="min-w-0">
-                    <summary className="cursor-pointer text-sm">复测证据</summary>
+                    <summary className="cursor-pointer text-sm">{t("Retest evidence", "Evidência do retest")}</summary>
                     <div className="mt-3 overflow-x-auto">
                       <Markdown text={item.evidence} />
                     </div>

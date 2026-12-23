@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { PlusIcon, Trash2Icon } from "lucide-react";
@@ -16,13 +17,13 @@ export const ASSET_INTERCEPT_KIND_OPTIONS: {
   label: string;
   placeholder: string;
 }[] = [
-  { value: "exact_domain", label: "域名(全等)", placeholder: "example.gov.cn" },
-  { value: "exact_ip", label: "IP(全等)", placeholder: "203.0.113.10" },
-  { value: "exact_url", label: "URL(全等)", placeholder: "https://example.com/login" },
-  { value: "fuzzy_domain", label: "域名(模糊)", placeholder: ".gov.cn" },
-  { value: "fuzzy_ip", label: "IP(模糊)", placeholder: "203.0.113." },
-  { value: "fuzzy_url", label: "URL(模糊)", placeholder: "/admin" },
-  { value: "cidr", label: "CIDR 网段", placeholder: "192.168.0.0/16" },
+  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), placeholder: "example.gov.cn" },
+  { value: "exact_ip", label: t("IP (exact)", "IP (exato)"), placeholder: "203.0.113.10" },
+  { value: "exact_url", label: t("URL (exact)", "URL (exata)"), placeholder: "https://example.com/login" },
+  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), placeholder: ".gov.cn" },
+  { value: "fuzzy_ip", label: t("IP (partial)", "IP (parcial)"), placeholder: "203.0.113." },
+  { value: "fuzzy_url", label: t("URL (partial)", "URL (parcial)"), placeholder: "/admin" },
+  { value: "cidr", label: t("CIDR range", "Rede CIDR"), placeholder: "192.168.0.0/16" },
 ];
 
 // AssetInterceptRulesEditor 是「拦截/允许规则」的受控多行编辑区（拦截block/允许allow +
@@ -56,8 +57,8 @@ export function AssetInterceptRulesEditor({
               value={r.action}
               onChange={(e) => update(i, { action: e.target.value as "block" | "allow" })}
             >
-              <NativeSelectOption value="block">拦截</NativeSelectOption>
-              <NativeSelectOption value="allow">允许</NativeSelectOption>
+              <NativeSelectOption value="block">{t("Block", "Bloquear")}</NativeSelectOption>
+              <NativeSelectOption value="allow">{t("Allow", "Permitir")}</NativeSelectOption>
             </NativeSelect>
             <NativeSelect
               size="sm"
@@ -79,7 +80,7 @@ export function AssetInterceptRulesEditor({
             />
             <Input
               className="w-[120px] shrink-0"
-              placeholder="备注(可选)"
+              placeholder={t("Note (optional)", "Observação (opcional)")}
               value={r.note}
               onChange={(e) => update(i, { note: e.target.value })}
             />
@@ -96,7 +97,7 @@ export function AssetInterceptRulesEditor({
         );
       })}
       <Button type="button" size="sm" variant="outline" className="w-fit" onClick={add}>
-        <PlusIcon className="size-4" /> 添加一条
+        <PlusIcon className="size-4" />{t(" Add one", " Adicionar")}
       </Button>
     </div>
   );
