@@ -6,14 +6,17 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 
 ## Feito
 - [x] Marca Echis no login, no menu e no título
-- [x] Interface em inglês (padrão) e português, com termos técnicos no original: login, primeiro acesso, menu, dashboard, findings e lista de tarefas
+- [x] Telas da interface em inglês (padrão) e português, com termos técnicos no original. Conferidas só em parte, com dados de demonstração.
+- [x] README próprio em inglês e português, com crédito ao ARTEX e a licença
+- [x] Atualização automática desativada: ela ainda apontava para as versões do ARTEX
 - [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
 
 ## 1. Base
-- [ ] **BASE-01 · Compilar e testar o servidor em Go.** Ainda não foi compilado.
-- [ ] **BASE-02 · Traduzir o restante da interface:** detalhe da tarefa, demais páginas e painéis compartilhados.
+- [ ] **BASE-01 · Compilar e testar o servidor em Go.** Ainda não foi compilado, inclusive a mudança que desativa a atualização. Conferir também as telas com o servidor rodando.
+- [ ] **BASE-02 · Traduzir o que vem do servidor:** nomes e descrições de agentes e ferramentas, prompts e mensagens de erro.
 - [ ] **BASE-03 · Publicar imagem própria.** O `docker-compose.yml` e os scripts ainda apontam para a imagem e as versões do ARTEX.
-- [ ] **BASE-04 · README e documentação próprios**, mantendo o crédito e a licença.
+- [ ] **BASE-04 · Versões próprias do Echis.** Depois disso, apontar a atualização para o repositório do Echis e reativá-la (`selfupdate/github.go` e `web/src/lib/updates.ts`).
+- [ ] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebra porque faltam os dados de exemplo dela.
 
 ## 2. Segurança
 - [ ] **SEG-10 · Isolar a execução de comandos dos Agents (risco de RCE pelo alvo).** Há relatos públicos, de pesquisadores (NebuSec e Baldur Security), de que um alvo consegue levar o ARTEX a executar código dele dentro do contêiner da ferramenta. A revisão de código em 23/12/2026 mostrou que esta base tem as mesmas condições; não foi feito teste de exploração. Usar só em laboratório isolado até resolver.
