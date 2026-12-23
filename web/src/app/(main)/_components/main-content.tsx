@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { LanguageSwitcher } from "@/i18n/language-switcher";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { usePathname } from "next/navigation";
@@ -66,9 +68,10 @@ export function MainContent({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             {version && (
-              <span className="font-medium text-muted-foreground text-xs tabular-nums">版本 · {version}</span>
+              <span className="font-medium text-muted-foreground text-xs tabular-nums">{t("Version · ", "Versão · ")}{version}</span>
             )}
             <UpdateBadge />
+            <LanguageSwitcher />
             <LayoutControls />
             <ThemeSwitcher />
             <AccountSwitcher users={[currentUser]} />

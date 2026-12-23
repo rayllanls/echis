@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { toast } from "sonner";
@@ -41,21 +42,21 @@ export function ChangePasswordDialog({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!oldPassword || !newPassword) {
-      toast.error("Informe a senha atual e a nova");
+      toast.error(t("Enter the current and the new password", "Informe a senha atual e a nova"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("As novas senhas não conferem");
+      toast.error(t("The new passwords do not match", "As novas senhas não conferem"));
       return;
     }
     setSaving(true);
     api
       .changePassword(oldPassword, newPassword)
       .then(() => {
-        toast.success("Senha alterada");
+        toast.success(t("Password changed", "Senha alterada"));
         onOpenChange(false);
       })
-      .catch((err) => toast.error(`Falha ao alterar: ${(err as Error).message}`))
+      .catch((err) => toast.error(t(`Change failed: ${(err as Error).message}`, `Falha ao alterar: ${(err as Error).message}`)))
       .finally(() => setSaving(false));
   }
 
@@ -64,14 +65,14 @@ export function ChangePasswordDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit}>
           <DialogHeader>
-            <DialogTitle>Alterar senha</DialogTitle>
+            <DialogTitle>{t("Change password", "Alterar senha")}</DialogTitle>
             <DialogDescription>
-              O usuário é sempre <b>ARTEX</b>. Confirme a senha atual. Sessões já abertas continuam válidas até expirar.
+              {t("The username is always ", "O usuário é sempre ")}<b>ARTEX</b>{t(". Confirm your current password. Open sessions stay valid until they expire.", ". Confirme a senha atual. Sessões já abertas continuam válidas até expirar.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 py-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cp-old">Senha atual</Label>
+              <Label htmlFor="cp-old">{t("Current password", "Senha atual")}</Label>
               <Input
                 id="cp-old"
                 type="password"
@@ -82,7 +83,7 @@ export function ChangePasswordDialog({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cp-new">Nova senha</Label>
+              <Label htmlFor="cp-new">{t("New password", "Nova senha")}</Label>
               <Input
                 id="cp-new"
                 type="password"
@@ -93,7 +94,7 @@ export function ChangePasswordDialog({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cp-confirm">Confirmar nova senha</Label>
+              <Label htmlFor="cp-confirm">{t("Confirm new password", "Confirmar nova senha")}</Label>
               <Input
                 id="cp-confirm"
                 type="password"
@@ -106,10 +107,10 @@ export function ChangePasswordDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              Cancelar
+              {t("Cancel", "Cancelar")}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Alterando…" : "Alterar"}
+              {saving ? t("Changing…", "Alterando…") : t("Change", "Alterar")}
             </Button>
           </DialogFooter>
         </form>
