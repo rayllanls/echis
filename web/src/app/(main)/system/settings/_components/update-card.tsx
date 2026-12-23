@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { api, sseUrl } from "@/lib/api";
+import { UPDATES_ENABLED } from "@/lib/updates";
 import type { UpdateCheck, UpdateProgress } from "@/lib/types";
 
 /** 等待新版本上线的最长时间。一次升级要经过三次进程启动（暂存 → 换装 → 新版），
@@ -39,6 +40,26 @@ function humanSize(n?: number): string {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function UpdateCard() {
+  return UPDATES_ENABLED ? <ActiveUpdateCard /> : <DisabledUpdateCard />;
+}
+
+function DisabledUpdateCard() {
+  return (
+    <Card className="mb-4 break-inside-avoid md:mb-6">
+      <CardHeader>
+        <CardTitle className="text-base">{t("Version and updates", "Versão e atualizações")}</CardTitle>
+        <CardDescription>
+          {t(
+            "Automatic updates are disabled: Echis has no releases of its own yet. To update, get the new source code and build it again.",
+            "A atualização automática está desativada: o Echis ainda não tem versões próprias. Para atualizar, baixe o código novo e compile de novo.",
+          )}
+        </CardDescription>
+      </CardHeader>
+    </Card>
+  );
+}
+
+function ActiveUpdateCard() {
   const [info, setInfo] = React.useState<UpdateCheck | null>(null);
   const [checking, setChecking] = React.useState(true);
   const [progress, setProgress] = React.useState<UpdateProgress | null>(null);
