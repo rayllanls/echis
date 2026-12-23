@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -40,24 +41,24 @@ const NONE = "none";
 const fromStore = (v?: string) => (v ? v : NONE);
 const toStore = (v: string) => (v === NONE ? "" : v);
 const THINKING_TYPES: { value: string; label: string }[] = [
-  { value: NONE, label: "不发送（默认）" },
-  { value: "disabled", label: "关闭" },
-  { value: "enabled", label: "开启" },
+  { value: NONE, label: t("Do not send (default)", "Não enviar (padrão)") },
+  { value: "disabled", label: t("Close", "Fechar") },
+  { value: "enabled", label: t("On", "Ligada") },
 ];
 // 输出上限用哪个请求字段名（仅 openai 格式有意义）。NONE ↔ "" 走同一套哨兵转换。
 const MAX_TOKENS_FIELDS: { value: string; label: string }[] = [
-  { value: NONE, label: "max_tokens（默认）" },
+  { value: NONE, label: t("max_tokens (default)", "max_tokens (padrão)") },
   { value: "max_completion_tokens", label: "max_completion_tokens" },
 ];
 // 另外两种格式各自定死了字段名，选项对它们无意义，说明文案里直接讲清楚。
 const MAX_TOKENS_FIELD_HINTS: Record<string, string> = {
   openai:
-    "上限发哪个键。max_tokens 是默认，绝大多数兼容网关只认它；OpenAI 官方推理模型（o 系列 / GPT-5）反过来只认 max_completion_tokens，收到 max_tokens 会直接报 unsupported_parameter。",
-  anthropic: "仅 openai 格式可选。Anthropic 的字段名固定为 max_tokens。",
-  "openai-responses": "仅 openai 格式可选。Responses API 的字段名固定为 max_output_tokens。",
+    t("Which key carries the limit. max_tokens is the default and most compatible gateways only accept it; official OpenAI reasoning models (o series / GPT-5) only accept max_completion_tokens and reject max_tokens with unsupported_parameter.", "Qual campo leva o limite. max_tokens é o padrão e quase todo gateway compatível só aceita ele; os modelos de raciocínio oficiais da OpenAI (série o / GPT-5) só aceitam max_completion_tokens e recusam max_tokens com unsupported_parameter."),
+  anthropic: t("Only for the openai format. Anthropic's field is always max_tokens.", "Só no formato openai. Na Anthropic o campo é sempre max_tokens."),
+  "openai-responses": t("Only for the openai format. The Responses API field is always max_output_tokens.", "Só no formato openai. Na Responses API o campo é sempre max_output_tokens."),
 };
 const EFFORT_LEVELS: { value: string; label: string }[] = [
-  { value: NONE, label: "不发送（默认）" },
+  { value: NONE, label: t("Do not send (default)", "Não enviar (padrão)") },
   { value: "low", label: "low" },
   { value: "medium", label: "medium" },
   { value: "high", label: "high" },
@@ -77,26 +78,26 @@ type Health = { label: string; cls: string; hint?: string };
 function healthOf(p: LLMProfile, m?: LLMPoolMember): Health {
   if (!p.api_key_hint) {
     return {
-      label: "未配置 Key",
+      label: t("No key configured", "Sem Key"),
       cls: "border-muted-foreground/40 text-muted-foreground",
-      hint: "未填 API Key，无法调用",
+      hint: t("No API Key, cannot call", "Sem API Key, não dá para chamar"),
     };
   }
   if (m?.state === "tripped") {
     return {
-      label: m.cooldown_secs > 0 ? `已熔断 · ${cooldownText(m.cooldown_secs)}` : "已熔断",
+      label: m.cooldown_secs > 0 ? t(`Circuit open · ${cooldownText(m.cooldown_secs)}`, `Circuit breaker aberto · ${cooldownText(m.cooldown_secs)}`) : t("Circuit open", "Circuit breaker aberto"),
       cls: "border-destructive/50 text-destructive",
       hint: m.last_error,
     };
   }
   if (m?.state === "degraded") {
     return {
-      label: `异常 · 失败 ${m.fails} 次`,
+      label: t(`Unhealthy · failed ${m.fails} times`, `Com erro · falhou ${m.fails} vezes`),
       cls: "border-amber-500/50 text-amber-600 dark:text-amber-400",
       hint: m.last_error,
     };
   }
-  return { label: "正常", cls: "border-emerald-500/50 text-emerald-600 dark:text-emerald-400" };
+  return { label: t("Healthy", "Normal"), cls: "border-emerald-500/50 text-emerald-600 dark:text-emerald-400" };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,12 +131,12 @@ function PoolSheet({
       await api.setSettings(patch);
       await onReload();
       if (patch.llm_pool_enabled !== undefined) {
-        toast.success(patch.llm_pool_enabled ? "已开启 LLM 轮询" : "已关闭 LLM 轮询");
+        toast.success(patch.llm_pool_enabled ? t("LLM rotation enabled", "Rotação de LLM ativada") : t("LLM rotation disabled", "Rotação de LLM desativada"));
       } else {
-        toast.success("已更新兜底设置");
+        toast.success(t("Fallback settings updated", "Fallback atualizado"));
       }
     } catch (e) {
-      toast.error(`设置失败：${(e as Error).message}`);
+      toast.error(t(`Update failed: ${(e as Error).message}`, `Falha ao alterar: ${(e as Error).message}`));
     } finally {
       setBusy(false);
     }
@@ -145,9 +146,9 @@ function PoolSheet({
     try {
       await api.resetLLMPool(id);
       await onReload();
-      toast.success(id ? "已恢复该配置" : "已恢复全部配置");
+      toast.success(id ? t("Config restored", "Config restaurada") : t("All configs restored", "Todas as configs restauradas"));
     } catch (e) {
-      toast.error(`恢复失败：${(e as Error).message}`);
+      toast.error(t(`Restore failed: ${(e as Error).message}`, `Falha ao restaurar: ${(e as Error).message}`));
     }
   }
 
@@ -162,25 +163,24 @@ function PoolSheet({
       <SheetContent side="right" className="flex flex-col gap-0 p-0 data-[side=right]:sm:max-w-lg">
         <SheetHeader className="px-4">
           <SheetTitle className="flex items-center gap-2">
-            <ZapIcon className="size-4" /> LLM 轮询 · 故障转移
+            <ZapIcon className="size-4" />{t(" LLM rotation · failover", " Rotação de LLM · failover")}
           </SheetTitle>
           <SheetDescription>
-            开启后，<b>未指定模型</b>的 Agent 在当前配置不可用（余额不足 / Key 失效 / 限流 /
-            服务异常）时自动切到下一个配置。
+            {t("When on, ", "Ligada, os ")}<b>{t("no model specified", "sem modelo definido")}</b>{t(" Agents switch to the next config when the current one is unavailable (no balance / bad key / rate limit / service error).", " (Agents) passam para a próxima config quando a atual está indisponível (sem saldo / Key inválida / rate limit / erro do serviço).")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6">
           <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
             <div className="grid gap-0.5">
-              <Label className="text-sm">启用轮询</Label>
-              <p className="text-muted-foreground text-xs">默认关闭。关闭时始终只用激活配置，失败即失败。</p>
+              <Label className="text-sm">{t("Enable rotation", "Ativar rotação")}</Label>
+              <p className="text-muted-foreground text-xs">{t("Off by default. When off, only the active config is used and a failure is a failure.", "Desligada por padrão. Assim, só a config ativa é usada e falhou, falhou.")}</p>
             </div>
             <Switch
               checked={enabled}
               disabled={busy}
               onCheckedChange={(v) => void toggle({ llm_pool_enabled: v })}
-              aria-label="LLM 轮询开关"
+              aria-label={t("LLM rotation switch", "Chave da rotação de LLM")}
             />
           </div>
 
@@ -188,17 +188,16 @@ function PoolSheet({
             <>
               <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
                 <div className="grid gap-0.5">
-                  <Label className="text-sm">指定模型失败时也兜底</Label>
+                  <Label className="text-sm">{t("Also fall back when a chosen model fails", "Fallback também quando o modelo escolhido falhar")}</Label>
                   <p className="text-muted-foreground text-xs">
-                    默认关闭：Agent 或任务指定了某个配置就只用它，失败即失败（不会悄悄换成别的模型）。
-                    开启后，指定的配置失败时也会回落到下面的轮询链。
+                    {t("Off by default: if an Agent or task picks a config, only it is used and a failure is a failure (no silent model swap). When on, a failing chosen config also falls back to the chain below.", "Desligado por padrão: se um Agent ou tarefa escolhe uma config, só ela é usada (nada de trocar de modelo sem avisar). Ligado, a config escolhida que falhar também cai na cadeia abaixo.")}
                   </p>
                 </div>
                 <Switch
                   checked={pool?.bind_fallback ?? false}
                   disabled={busy}
                   onCheckedChange={(v) => void toggle({ llm_pool_bind_fallback: v })}
-                  aria-label="绑定配置失败兜底开关"
+                  aria-label={t("Fallback for bound configs switch", "Chave de fallback para config fixada")}
                 />
               </div>
 
@@ -206,16 +205,16 @@ function PoolSheet({
 
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm">轮询顺序</Label>
+                  <Label className="text-sm">{t("Rotation order", "Ordem da rotação")}</Label>
                   {tripped.length > 0 && (
                     <Button size="sm" variant="ghost" onClick={() => void recover()}>
-                      <RotateCcwIcon /> 全部恢复
+                      <RotateCcwIcon />{t(" Restore all", " Restaurar todas")}
                     </Button>
                   )}
                 </div>
                 {inChain.length < 2 && (
                   <p className="text-muted-foreground text-xs">
-                    当前只有 {inChain.length} 个可用配置，轮询不会生效——至少需要 2 个已填 API Key 且参与轮询的配置。
+                    {t("Only ", "Há só ")}{inChain.length}{t(" usable config, so rotation has no effect: at least 2 configs with an API Key and in rotation are needed.", " config utilizável, então a rotação não faz efeito: são necessárias ao menos 2 com API Key e participando.")}
                   </p>
                 )}
                 {chain.map((m) => {
@@ -237,24 +236,24 @@ function PoolSheet({
                         <span className="font-medium">{m.name}</span>
                         {m.active && (
                           <Badge variant="outline" className="border-amber-400/50 text-amber-500">
-                            激活
+                            {t("Active", "Ativa")}
                           </Badge>
                         )}
-                        {excluded && <Badge variant="outline">不参与轮询</Badge>}
+                        {excluded && <Badge variant="outline">{t("Out of rotation", "Fora da rotação")}</Badge>}
                         <div className="ml-auto flex items-center gap-2">
                           {m.state === "tripped" && m.cooldown_secs > 0 && (
-                            <span className="text-muted-foreground text-xs">冷却 {cooldownText(m.cooldown_secs)}</span>
+                            <span className="text-muted-foreground text-xs">{t("Cooling down ", "Em cooldown ")}{cooldownText(m.cooldown_secs)}</span>
                           )}
                           {m.state === "degraded" && (
-                            <span className="text-muted-foreground text-xs">连续失败 {m.fails} 次</span>
+                            <span className="text-muted-foreground text-xs">{t("Consecutive failures ", "Falhas seguidas ")}{m.fails}{t(" times", " vezes")}</span>
                           )}
                           {m.state !== "ok" && (
                             <Button
                               size="icon"
                               variant="ghost"
                               className="size-7"
-                              aria-label="立即恢复"
-                              title="立即恢复：清除熔断，下次调用重试该配置"
+                              aria-label={t("Restore now", "Restaurar agora")}
+                              title={t("Restore now: clear the breaker and retry this config on the next call", "Restaurar agora: limpa o circuit breaker e tenta esta config na próxima chamada")}
                               onClick={() => void recover(m.profile_id)}
                             >
                               <RotateCcwIcon className="size-3.5" />
@@ -264,7 +263,7 @@ function PoolSheet({
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 pl-7 text-muted-foreground text-xs">
                         <code className="truncate font-mono">{m.model}</code>
-                        {!m.active && <span>优先级 {m.priority}</span>}
+                        {!m.active && <span>{t("Priority ", "Prioridade ")}{m.priority}</span>}
                       </div>
                       {m.last_error && (
                         <p className="truncate pl-7 font-mono text-muted-foreground text-xs" title={m.last_error}>
@@ -276,15 +275,13 @@ function PoolSheet({
                 })}
                 {chain.length === 0 && (
                   <div className="rounded-lg border border-dashed p-4 text-center text-muted-foreground text-sm">
-                    暂无配置
+                    {t("No configs yet", "Nenhuma config")}
                   </div>
                 )}
               </div>
 
               <div className="rounded-lg border border-dashed p-3 text-muted-foreground text-xs leading-relaxed">
-                激活配置恒为第 1 顺位，其余按优先级从高到低（在各配置里设置）。某个配置失败后进入冷却 （60s → 5min →
-                30min），冷却期内被跳过，恢复后自动切回。上下文窗口装不下当前请求的配置会被跳过。 指定了模型的 Agent
-                与任务默认不参与轮询。
+                {t("The active config is always first, the rest by priority from high to low (set in each config). A failing config cools down (60s → 5min → 30min), is skipped meanwhile and comes back afterwards. Configs whose context window cannot hold the request are skipped. Agents and tasks with a chosen model do not rotate by default.", "A config ativa é sempre a primeira; as demais por prioridade, da maior para a menor (definida em cada uma). Config que falha entra em cooldown (60s → 5min → 30min), é pulada e volta depois. Quem não tem janela de contexto para a request também é pulada. Agents e tarefas com modelo definido não rotacionam por padrão.")}
               </div>
             </>
           )}
@@ -373,12 +370,12 @@ function ProfileSheet({
       if (r.ok && r.models && r.models.length > 0) {
         setModels(r.models);
         setModelsOpen(true);
-        toast.success(`已加载 ${r.models.length} 个模型`);
+        toast.success(t(`${r.models.length} models loaded`, `${r.models.length} modelos carregados`));
       } else {
-        toast.error(`加载模型失败：${r.error ?? "未获取到模型"}`);
+        toast.error(t(`Could not load models: ${r.error ?? t("No models returned", "Nenhum modelo retornado")}`, `Falha ao carregar modelos: ${r.error ?? t("No models returned", "Nenhum modelo retornado")}`));
       }
     } catch (e) {
-      toast.error(`加载模型出错：${(e as Error).message}`);
+      toast.error(t(`Error loading models: ${(e as Error).message}`, `Erro ao carregar modelos: ${(e as Error).message}`));
     } finally {
       setLoadingModels(false);
     }
@@ -404,12 +401,12 @@ function ProfileSheet({
       );
       // 回复内容一并展示：看得见模型确实说了话，才算和会话里跑通是一回事。
       if (r.ok)
-        toast.success(`连接成功 · ${r.latency_ms ?? "?"}ms · ${r.model ?? model}`, {
-          description: r.reply ? `回复：${r.reply}` : undefined,
+        toast.success(t(`Connected · ${r.latency_ms ?? "?"}ms · ${r.model ?? model}`, `Conectado · ${r.latency_ms ?? "?"}ms · ${r.model ?? model}`), {
+          description: r.reply ? t(`Reply: ${r.reply}`, `Resposta: ${r.reply}`) : undefined,
         });
-      else toast.error(`连接失败：${r.error ?? "未知"}`);
+      else toast.error(t(`Connection failed: ${r.error ?? t("unknown", "desconhecido")}`, `Falha na conexão: ${r.error ?? t("unknown", "desconhecido")}`));
     } catch (e) {
-      toast.error(`测试出错：${(e as Error).message}`);
+      toast.error(t(`Test error: ${(e as Error).message}`, `Erro no teste: ${(e as Error).message}`));
     } finally {
       setTesting(false);
     }
@@ -417,7 +414,7 @@ function ProfileSheet({
 
   async function save() {
     if (!name.trim() || !model.trim()) {
-      toast.error("请填写名称与模型");
+      toast.error(t("Enter a name and a model", "Informe nome e modelo"));
       return;
     }
     if (saving) return;
@@ -446,12 +443,12 @@ function ProfileSheet({
         session_header_key: sessionHeaderKey.trim(),
         retry,
       });
-      if (isNew) toast.success(`已新建：${name.trim()}（在卡片上「设为激活」以启用）`);
-      else toast.success(profile?.is_default ? "已保存，激活配置即时生效，无需重启" : "已保存");
+      if (isNew) toast.success(t(`Created: ${name.trim()} (use "Set as active" on the card to enable it)`, `Criada: ${name.trim()} (use "Ativar" no card)`));
+      else toast.success(profile?.is_default ? t("Saved; the active config applies immediately, no restart needed", "Salvo; a config ativa vale na hora, sem reiniciar") : t("Saved", "Salvo"));
       onSaved(String(id));
       onOpenChange(false);
     } catch (e) {
-      toast.error(`保存失败：${(e as Error).message}`);
+      toast.error(t(`Save failed: ${(e as Error).message}`, `Falha ao salvar: ${(e as Error).message}`));
     } finally {
       setSaving(false);
     }
@@ -465,36 +462,36 @@ function ProfileSheet({
       >
         <SheetHeader className="px-4">
           <SheetTitle className="flex items-center gap-2">
-            {isNew ? "新建模型配置" : `编辑：${profile?.name}`}
+            {isNew ? t("New model config", "Nova config de modelo") : t(`Edit: ${profile?.name}`, `Editar: ${profile?.name}`)}
             {profile?.is_default && (
               <Badge variant="outline" className="border-amber-400/50 text-amber-500">
-                激活中
+                {t("In use", "Ativa")}
               </Badge>
             )}
           </SheetTitle>
           <SheetDescription>
             {isNew
-              ? "新建后不会自动激活，请在卡片上「设为激活」以启用。"
-              : "修改后点击保存；激活配置保存后对全部 Agent 立即生效。"}
+              ? t("A new config is not activated automatically; use \"Set as active\" on the card.", "Config nova não é ativada sozinha; use \"Ativar\" no card.")
+              : t("Save after editing; saving the active config applies to all Agents at once.", "Salve depois de editar; a config ativa passa a valer para todos os Agents na hora.")}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
-              <Label htmlFor="p-name">名称</Label>
+              <Label htmlFor="p-name">{t("Name", "Nome")}</Label>
               <Input
                 id="p-name"
-                placeholder="例如：OpenAI 生产"
+                placeholder={t("e.g. OpenAI production", "ex.: OpenAI produção")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label>格式</Label>
+              <Label>{t("Format", "Formato")}</Label>
               <Select value={format} onValueChange={(v) => setFormat(v as "anthropic" | "openai" | "openai-responses")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="选择格式" />
+                  <SelectValue placeholder={t("Choose a format", "Escolha o formato")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="anthropic">Anthropic</SelectItem>
@@ -506,7 +503,7 @@ function ProfileSheet({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="p-model">模型</Label>
+            <Label htmlFor="p-model">{t("Model", "Modelo")}</Label>
             <div className="flex gap-2">
               <Input
                 id="p-model"
@@ -526,7 +523,7 @@ function ProfileSheet({
                     className="shrink-0"
                     disabled={loadingModels}
                     onClick={loadModels}
-                    title="从 API 加载可用模型"
+                    title={t("Load available models from the API", "Carregar modelos pela API")}
                   >
                     {loadingModels ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
                   </Button>
@@ -553,7 +550,7 @@ function ProfileSheet({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="p-base-url">Base URL（可选）</Label>
+            <Label htmlFor="p-base-url">{t("Base URL (optional)", "Base URL (opcional)")}</Label>
             <Input
               id="p-base-url"
               className="font-mono"
@@ -564,7 +561,7 @@ function ProfileSheet({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="p-proxy">代理（可选）</Label>
+            <Label htmlFor="p-proxy">{t("Proxy (optional)", "Proxy (opcional)")}</Label>
             <Input
               id="p-proxy"
               className="font-mono"
@@ -573,24 +570,21 @@ function ProfileSheet({
               onChange={(e) => setProxy(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              仅 LLM 出站请求走此代理，支持 http/https/socks5，可带账号密码（如
-              socks5://user:pass@host:port，密码含特殊字符需 URL 编码）；留空表示不使用代理（直连）。
+              {t("Only outbound LLM requests use this proxy; http/https/socks5, credentials allowed (e.g. socks5://user:pass@host:port, URL-encode special characters); empty means direct.", "Só as requests ao LLM usam este proxy; http/https/socks5, pode ter usuário e senha (ex.: socks5://user:pass@host:port, com URL encode nos caracteres especiais); vazio = conexão direta.")}
             </p>
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="p-session-header">自定义会话头（可选）</Label>
+            <Label htmlFor="p-session-header">{t("Custom session header (optional)", "Header de sessão personalizado (opcional)")}</Label>
             <Input
               id="p-session-header"
               className="font-mono"
-              placeholder="如 x-session-id（留空=不发送）"
+              placeholder={t("e.g. x-session-id (empty = not sent)", "ex.: x-session-id (vazio = não envia)")}
               value={sessionHeaderKey}
               onChange={(e) => setSessionHeaderKey(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              填写头名后，每次请求都会带上这个 HTTP 头，头值自动填为 <b>当前会话的 session id</b>（chat 会话如
-              conv-12、worker 如 exp3-worker-i87）。用于按 session-id 头做提示缓存 /
-              粘性路由的网关；同一会话多轮稳定、不同会话互不相同。留空则不发送。
+              {t("With a header name set, every request carries it, filled with ", "Com o nome preenchido, toda request leva esse header, com o ")}<b>{t("the current session id", "session id atual")}</b>{t(" (chat sessions like conv-12, workers like exp3-worker-i87). For gateways that do prompt caching / sticky routing by session-id header; stable within a session, different across sessions. Empty sends nothing.", " (chat como conv-12, worker como exp3-worker-i87). Para gateways que fazem prompt cache / sticky routing por header de session-id; fixo na sessão e diferente entre sessões. Vazio não envia.")}
             </p>
           </div>
 
@@ -599,7 +593,7 @@ function ProfileSheet({
             <Input
               id="p-api-key"
               type="password"
-              placeholder={keyHint ? `已设置（${keyHint}），留空保持不变` : "sk-…"}
+              placeholder={keyHint ? t(`Set (${keyHint}); leave empty to keep`, `Definida (${keyHint}); vazio mantém`) : "sk-…"}
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
             />
@@ -607,15 +601,15 @@ function ProfileSheet({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="grid gap-2">
-              <Label htmlFor="p-rps">每秒限速</Label>
+              <Label htmlFor="p-rps">{t("Rate limit per second", "Limite por segundo")}</Label>
               <Input id="p-rps" type="number" min={0} value={rps} onChange={(e) => setRps(e.target.value)} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="p-rpm">每分钟限速</Label>
+              <Label htmlFor="p-rpm">{t("Rate limit per minute", "Limite por minuto")}</Label>
               <Input id="p-rpm" type="number" min={0} value={rpm} onChange={(e) => setRpm(e.target.value)} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="p-cw">上下文窗口(K)</Label>
+              <Label htmlFor="p-cw">{t("Context window (K)", "Janela de contexto (K)")}</Label>
               <Input
                 id="p-cw"
                 type="number"
@@ -628,18 +622,17 @@ function ProfileSheet({
             </div>
           </div>
           <p className="-mt-2 text-muted-foreground text-xs">
-            限速 0 = 不限，全 Agent 共享。上下文窗口单位 K（千 token），0 = 默认 200K，上限 1000（即
-            1M）；设太高会导致压缩不触发。
+            {t("Rate limit 0 = none, shared by all Agents. Context window in K (thousand tokens), 0 = default 200K, max 1000 (1M); too high and compaction never triggers.", "Limite 0 = sem limite, compartilhado por todos os Agents. Janela em K (mil tokens), 0 = padrão 200K, máximo 1000 (1M); alta demais e a compactação não dispara.")}
           </p>
 
           <div className="grid gap-3 rounded-lg border p-3">
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
                 <Label htmlFor="p-priority" className="text-sm">
-                  轮询优先级
+                  {t("Rotation priority", "Prioridade na rotação")}
                 </Label>
                 <p className="text-muted-foreground text-xs">
-                  数字越大越先被选中；激活配置恒为第 1 顺位，与本值无关。相同优先级的配置会轮流打头，天然分摊额度。
+                  {t("Higher is picked first; the active config is always first regardless. Equal priorities take turns, spreading the quota.", "Maior é escolhida antes; a ativa é sempre a primeira. Prioridades iguais se revezam, dividindo a cota.")}
                 </p>
               </div>
               <Input
@@ -652,24 +645,21 @@ function ProfileSheet({
             </div>
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
-                <Label className="text-sm">不参与轮询</Label>
+                <Label className="text-sm">{t("Out of rotation", "Fora da rotação")}</Label>
                 <p className="text-muted-foreground text-xs">
-                  开启后不会被当作故障转移目标（仍可被 Agent / 任务显式指定使用）。 适合「只给某个 Agent
-                  专用、不希望别人失败时烧掉」的昂贵配置。
+                  {t("When on it is not used as a failover target (Agents / tasks can still pick it). Good for an expensive config reserved for one Agent.", "Ligado, não é usada como destino de failover (Agents / tarefas ainda podem escolhê-la). Boa para uma config cara reservada a um Agent.")}
                 </p>
               </div>
-              <Switch checked={poolExclude} onCheckedChange={setPoolExclude} aria-label="不参与轮询" />
+              <Switch checked={poolExclude} onCheckedChange={setPoolExclude} aria-label={t("Out of rotation", "Fora da rotação")} />
             </div>
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
-                <Label className="text-sm">流式输出 · streaming</Label>
+                <Label className="text-sm">{t("Streaming output · streaming", "Saída em stream · streaming")}</Label>
                 <p className="text-muted-foreground text-xs">
-                  开启（默认）走流式 SSE，有运行中实时进度与实时 token 计数。 关闭则走真·非流式（stream:false，
-                  一次性返回完整响应）——可绕开部分网关糟糕的 SSE 实现（空帧 / 思考字段丢帧），
-                  代价是失去运行中的实时进度。
+                  {t("On (default) uses streaming SSE with live progress and live token counts. Off uses a true non-streaming call (stream:false, full response at once), which avoids gateways with poor SSE (empty frames / lost thinking) but loses live progress.", "Ligado (padrão) usa SSE, com progresso e contagem de tokens ao vivo. Desligado faz chamada sem stream (stream:false, resposta de uma vez), contorna gateways com SSE ruim (frames vazios / thinking perdido), mas sem progresso ao vivo.")}
                 </p>
               </div>
-              <Switch checked={streaming} onCheckedChange={setStreaming} aria-label="流式输出" />
+              <Switch checked={streaming} onCheckedChange={setStreaming} aria-label={t("Streaming", "Streaming")} />
             </div>
           </div>
 
@@ -677,12 +667,10 @@ function ProfileSheet({
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
                 <Label htmlFor="p-max-tokens" className="text-sm">
-                  输出上限 · max tokens
+                  {t("Output limit · max tokens", "Limite de saída · max tokens")}
                 </Label>
                 <p className="text-muted-foreground text-xs">
-                  单次回复最多生成多少 token，随每次请求发出。0（默认）= 不发送该字段，由服务端默认值决定。
-                  这与上面的「上下文窗口」是两回事：那是模型总容量，只在本地用来算压缩阈值。
-                  设太小会让推理模型在思考阶段就被截断，一个字答案都出不来。
+                  {t("Maximum tokens per reply, sent with every request. 0 (default) does not send the field and the server default applies. Different from the context window above, which is the model's total capacity and only used locally for compaction. Too small truncates reasoning models before any answer.", "Máximo de tokens por resposta, enviado em toda request. 0 (padrão) não envia o campo e vale o do servidor. É diferente da janela de contexto, que é a capacidade total do modelo e só serve para calcular a compactação. Muito baixo corta modelos de raciocínio antes de responder.")}
                 </p>
               </div>
               <Input
@@ -697,7 +685,7 @@ function ProfileSheet({
             </div>
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
-                <Label className="text-sm">上限字段名</Label>
+                <Label className="text-sm">{t("Limit field name", "Nome do campo de limite")}</Label>
                 <p className="text-muted-foreground text-xs">{MAX_TOKENS_FIELD_HINTS[format]}</p>
               </div>
               <Select
@@ -722,10 +710,9 @@ function ProfileSheet({
           <div className="grid gap-3 rounded-lg border p-3">
             <div className="flex items-center justify-between gap-4">
               <div className="grid gap-0.5">
-                <Label className="text-sm">思考开关 · thinking.type</Label>
+                <Label className="text-sm">{t("Thinking switch · thinking.type", "Chave de thinking · thinking.type")}</Label>
                 <p className="text-muted-foreground text-xs">
-                  控制是否发送 thinking 字段。不发送=不带该字段（兼容 MiniMax 等不支持 的模型）；关闭=发
-                  disabled；开启=发 enabled。与下面的强度互相独立。
+                  {t("Whether to send the thinking field. Don't send = omit it (for models such as MiniMax that do not support it); off = send disabled; on = send enabled. Independent of the effort below.", "Se envia o campo thinking. Não enviar = omite (para modelos como MiniMax que não suportam); desligado = envia disabled; ligado = envia enabled. Independente da intensidade abaixo.")}
                 </p>
               </div>
               <Select value={thinkingType} onValueChange={setThinkingType}>
@@ -743,10 +730,9 @@ function ProfileSheet({
             </div>
             <div className="flex items-center justify-between gap-4 border-t pt-3">
               <div className="grid gap-0.5">
-                <Label className="text-sm">思考强度 · reasoning_effort</Label>
+                <Label className="text-sm">{t("Reasoning effort · reasoning_effort", "Intensidade de raciocínio · reasoning_effort")}</Label>
                 <p className="text-muted-foreground text-xs">
-                  独立的强度档位（OpenAI reasoning_effort / Anthropic output_config.effort）。 有些接口没有 thinking
-                  字段、只靠强度即可激活思考，故可单独设置、不发送思考开关。
+                  {t("A separate effort level (OpenAI reasoning_effort / Anthropic output_config.effort). Some APIs have no thinking field and enable reasoning by effort alone, so it can be set without the switch.", "Nível separado (OpenAI reasoning_effort / Anthropic output_config.effort). Algumas APIs não têm campo thinking e ativam só pela intensidade, então dá para definir sem a chave.")}
                 </p>
               </div>
               <Select value={effort} onValueChange={setEffort}>
@@ -770,12 +756,12 @@ function ProfileSheet({
         <div className="flex gap-2 border-t px-4 py-3">
           <Button variant="outline" onClick={testConnection} disabled={testing}>
             {testing ? <Loader2Icon className="animate-spin" /> : <PlugZapIcon />}
-            {testing ? "测试中…" : "测试连接"}
+            {testing ? t("Testing…", "Testando…") : t("Test connection", "Testar conexão")}
           </Button>
           <Button onClick={save} disabled={saving} className="flex-1">
             {saving && <Loader2Icon className="animate-spin" />}
             {!saving && (isNew ? <PlusIcon /> : <SaveIcon />)}
-            {isNew ? "新建" : "保存"}
+            {isNew ? t("New", "Nova") : t("Save", "Salvar")}
           </Button>
         </div>
       </SheetContent>
@@ -829,24 +815,24 @@ export default function LLMPage() {
   async function activate(id: string, name: string) {
     try {
       await api.activateLLMProfile(id);
-      toast.success(`已激活：${name}`);
+      toast.success(t(`Activated: ${name}`, `Ativada: ${name}`));
       await load();
     } catch (e) {
-      toast.error(`激活失败：${(e as Error).message}`);
+      toast.error(t(`Activation failed: ${(e as Error).message}`, `Falha ao ativar: ${(e as Error).message}`));
     }
   }
 
   async function remove(p: LLMProfile) {
     if (p.is_default) {
-      toast.error("无法删除当前激活的配置");
+      toast.error(t("The active config cannot be deleted", "Não dá para excluir a config ativa"));
       return;
     }
     try {
       await api.deleteLLMProfile(p.id);
-      toast.success(`已删除：${p.name}`);
+      toast.success(t(`Deleted: ${p.name}`, `Excluído: ${p.name}`));
       await load();
     } catch (e) {
-      toast.error(`删除失败：${(e as Error).message}`);
+      toast.error(t(`Delete failed: ${(e as Error).message}`, `Falha ao excluir: ${(e as Error).message}`));
     }
   }
 
@@ -858,28 +844,28 @@ export default function LLMPage() {
         <div>
           <h1 className="font-semibold text-xl tracking-tight">LLM</h1>
           <p className="text-muted-foreground text-sm">
-            全 Agent 共享的格式 / 模型 / 限速配置。点击卡片编辑，星标为当前激活配置。
+            {t("Format / model / rate limit configs shared by all Agents. Click a card to edit; the star marks the active one.", "Configs de formato / modelo / limite usadas por todos os Agents. Clique no card para editar; a estrela marca a ativa.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={() => setPoolOpen(true)}>
-            <ZapIcon /> 轮询配置
+            <ZapIcon />{t(" Rotation settings", " Rotação")}
             {poolOn && (
               <Badge variant="outline" className="ml-1 border-emerald-500/50 text-emerald-600 dark:text-emerald-400">
-                已开启
+                {t("On", "Ligada")}
               </Badge>
             )}
           </Button>
           <Button size="sm" variant="outline" onClick={() => openEditor(null)}>
-            <PlusIcon /> 新建
+            <PlusIcon />{t(" New", " Nova")}
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="profiles" className="flex-1">
         <TabsList>
-          <TabsTrigger value="profiles">模型配置</TabsTrigger>
-          <TabsTrigger value="retry">重试与退避</TabsTrigger>
+          <TabsTrigger value="profiles">{t("Model settings", "Configurar modelo")}</TabsTrigger>
+          <TabsTrigger value="retry">{t("Retry and backoff", "Retry e backoff")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profiles" className="mt-4">
@@ -931,14 +917,14 @@ export default function LLMPage() {
                       <span>
                         {p.rate_per_second}/s · {p.rate_per_minute}/min
                       </span>
-                      {p.proxy && <span className="truncate">代理 {p.proxy}</span>}
+                      {p.proxy && <span className="truncate">{t("Proxy ", "Proxy ")}{p.proxy}</span>}
                       {p.reasoning_effort && (
-                        <span>思考 {p.reasoning_effort === "off" ? "关" : p.reasoning_effort}</span>
+                        <span>{t("Thinking ", "Thinking ")}{p.reasoning_effort === "off" ? t("Off", "Desligado") : p.reasoning_effort}</span>
                       )}
                       {/* 轮询相关的两个字段只在轮询开着时才有意义，关着时不占版面 */}
                       {poolOn &&
                         !p.is_default &&
-                        (p.pool_exclude ? <span>不参与轮询</span> : <span>优先级 {p.priority ?? 0}</span>)}
+                        (p.pool_exclude ? <span>{t("Out of rotation", "Fora da rotação")}</span> : <span>{t("Priority ", "Prioridade ")}{p.priority ?? 0}</span>)}
                     </div>
 
                     <div className="mt-1 flex gap-2">
@@ -952,12 +938,12 @@ export default function LLMPage() {
                           void activate(p.id, p.name);
                         }}
                       >
-                        {p.is_default ? "已激活" : "设为激活"}
+                        {p.is_default ? t("Active", "Ativa") : t("Set as active", "Ativar")}
                       </Button>
                       <Button
                         size="icon"
                         variant="outline"
-                        aria-label="删除配置"
+                        aria-label={t("Delete config", "Excluir config")}
                         onClick={(e) => {
                           e.stopPropagation();
                           void remove(p);
@@ -972,7 +958,7 @@ export default function LLMPage() {
             })}
             {profiles.length === 0 && (
               <div className="col-span-full rounded-lg border border-dashed p-10 text-center text-muted-foreground text-sm">
-                还没有模型配置，点击右上角「新建」创建第一个。
+                {t("No model config yet; click \"New\" at the top right to create one.", "Nenhuma config de modelo; clique em \"Nova\" no canto superior direito.")}
               </div>
             )}
           </div>

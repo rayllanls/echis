@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 import { toast } from "sonner";
 import {
@@ -63,20 +64,20 @@ function sdkTool(key: string, description: string): Tool {
 }
 
 const SDK_EXEC: Tool[] = [
-  sdkTool("Bash",        "在 shell 中执行命令"),
-  sdkTool("WebFetch",    "发起 HTTP/HTTPS 请求（含代理支持）"),
-  sdkTool("web_search",  "网络搜索"),
-  sdkTool("shell_open",  "开启持久 PTY 交互会话"),
-  sdkTool("shell_send",  "向交互会话发送输入"),
-  sdkTool("shell_read",  "读取交互会话输出"),
-  sdkTool("shell_close", "关闭交互会话"),
-  sdkTool("shell_list",  "列出所有交互会话"),
+  sdkTool("Bash",        t("Run a command in the shell", "Executar comando no shell")),
+  sdkTool("WebFetch",    t("Send HTTP/HTTPS requests (with proxy support)", "Fazer requests HTTP/HTTPS (com proxy)")),
+  sdkTool("web_search",  t("Web search", "Busca na web")),
+  sdkTool("shell_open",  t("Open a persistent PTY interactive session", "Abrir sessão PTY interativa persistente")),
+  sdkTool("shell_send",  t("Send input to the interactive session", "Enviar entrada à sessão interativa")),
+  sdkTool("shell_read",  t("Read the interactive session output", "Ler a saída da sessão interativa")),
+  sdkTool("shell_close", t("Close the interactive session", "Fechar a sessão interativa")),
+  sdkTool("shell_list",  t("List all interactive sessions", "Listar as sessões interativas")),
 ];
 
 const SDK_WRITE: Tool[] = [
-  sdkTool("Write",     "写入文件"),
-  sdkTool("Edit",      "编辑文件（精确替换）"),
-  sdkTool("MultiEdit", "批量编辑文件"),
+  sdkTool("Write",     t("Write a file", "Escrever arquivo")),
+  sdkTool("Edit",      t("Edit a file (exact replacement)", "Editar arquivo (substituição exata)")),
+  sdkTool("MultiEdit", t("Batch edit files", "Editar arquivos em lote")),
 ];
 
 const SDK_KEYS = new Set([...SDK_EXEC, ...SDK_WRITE].map((t) => t.key));
@@ -89,10 +90,10 @@ function groupTools(dbTools: Tool[]) {
     else          custom.push(t);
   }
   return [
-    { label: "执行类",      tools: SDK_EXEC },
-    { label: "写入/编辑类", tools: SDK_WRITE },
-    { label: "系统工具",    tools: sys },
-    { label: "自定义工具",  tools: custom },
+    { label: t("Execution", "Execução"),      tools: SDK_EXEC },
+    { label: t("Write/edit", "Escrita/edição"), tools: SDK_WRITE },
+    { label: t("System tools", "Tools do sistema"),    tools: sys },
+    { label: t("Custom tools", "Tools personalizadas"),  tools: custom },
   ].filter((g) => g.tools.length > 0);
 }
 
@@ -129,9 +130,9 @@ const defaultForm = (): RuleForm => ({
 // ---- small components ----
 
 function ActionBadge({ action }: { action: InterceptAction }) {
-  if (action === "allow") return <Badge variant="secondary">允许</Badge>;
-  if (action === "deny")  return <Badge variant="destructive">禁止</Badge>;
-  return <Badge variant="outline" className="border-amber-400 text-amber-600">申请</Badge>;
+  if (action === "allow") return <Badge variant="secondary">{t("Allow", "Permitir")}</Badge>;
+  if (action === "deny")  return <Badge variant="destructive">{t("Forbid", "Proibir")}</Badge>;
+  return <Badge variant="outline" className="border-amber-400 text-amber-600">{t("Ask", "Perguntar")}</Badge>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -172,7 +173,7 @@ function JudgeCard() {
       setCfg(j);
       setProfiles(ps);
     } catch (e) {
-      toast.error("加载模型兜底配置失败: " + (e as Error).message);
+      toast.error(t("Could not load the model fallback settings: ", "Falha ao carregar o fallback por modelo: ") + (e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -190,10 +191,10 @@ function JudgeCard() {
     setSaving(true);
     try {
       await api.interceptSetJudgeConfig(cfg);
-      toast.success("模型兜底配置已保存");
+      toast.success(t("Model fallback settings saved", "Fallback por modelo salvo"));
       await load(); // 回读:提示词若清空则回填内置模板
     } catch (e) {
-      toast.error("保存失败: " + (e as Error).message);
+      toast.error(t("Save failed: ", "Falha ao salvar: ") + (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -206,9 +207,9 @@ function JudgeCard() {
       await api.interceptSetJudgeConfig({ ...cfg, prompt: "" });
       const j = await api.interceptGetJudgeConfig();
       setCfg(j);
-      toast.success("已恢复内置默认模板");
+      toast.success(t("Built-in default template restored", "Template padrão restaurado"));
     } catch (e) {
-      toast.error("恢复失败: " + (e as Error).message);
+      toast.error(t("Restore failed: ", "Falha ao restaurar: ") + (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -225,14 +226,14 @@ function JudgeCard() {
         <div className="flex items-center gap-2.5">
           <BotIcon className={`h-5 w-5 shrink-0 ${cfg.enabled ? "text-violet-600" : "text-muted-foreground"}`} />
           <div>
-            <p className="text-sm font-semibold leading-tight">模型兜底审批</p>
+            <p className="text-sm font-semibold leading-tight">{t("Model fallback approval", "Aprovação por modelo (fallback)")}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              在<span className="font-medium text-foreground">拦截范围</span>内、且<span className="font-medium text-foreground">没有任何拦截规则命中</span>的命令，才由模型做语义判断（放行 / 转人工 / 拦截）
+              {t("Within the ", "Dentro do ")}<span className="font-medium text-foreground">{t("interception scope", "escopo de interceptação")}</span>{t(" and ", " e quando ")}<span className="font-medium text-foreground">{t("no rule matched", "nenhuma regra casou")}</span>{t(", the model judges the command semantically (allow / escalate to a human / block)", ", o modelo julga o comando pelo sentido (permitir / passar para humano / bloquear)")}
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-xs text-muted-foreground">{cfg.enabled ? "已启用" : "未启用"}</span>
+          <span className="text-xs text-muted-foreground">{cfg.enabled ? t("Enabled", "Ativado") : t("Disabled", "Desativada")}</span>
           <Switch checked={cfg.enabled} disabled={loading} onCheckedChange={(v) => patch({ enabled: v })} />
         </div>
       </div>
@@ -244,21 +245,21 @@ function JudgeCard() {
             <CardContent className="flex h-full flex-col gap-2 p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium">审批提示词</p>
-                  <p className="text-xs text-muted-foreground">模型据此判定 ALLOW / ASK / DENY，可直接编辑</p>
+                  <p className="text-sm font-medium">{t("Approval prompt", "Prompt de aprovação")}</p>
+                  <p className="text-xs text-muted-foreground">{t("The model decides ALLOW / ASK / DENY from it; editable", "O modelo decide ALLOW / ASK / DENY com base nele; editável")}</p>
                 </div>
                 <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={restorePrompt} disabled={saving}>
-                  恢复默认模板
+                  {t("Restore default template", "Restaurar template padrão")}
                 </Button>
               </div>
               <Textarea
                 className="min-h-[22rem] flex-1 resize-none font-mono text-xs leading-relaxed"
                 value={cfg.prompt}
                 onChange={(e) => patch({ prompt: e.target.value })}
-                placeholder="留空使用内置模板"
+                placeholder={t("Empty uses the built-in template", "Vazio usa o template padrão")}
                 spellCheck={false}
               />
-              <p className="text-right text-[11px] text-muted-foreground">{cfg.prompt.length} 字</p>
+              <p className="text-right text-[11px] text-muted-foreground">{cfg.prompt.length}{t(" characters", " caracteres")}</p>
             </CardContent>
           </Card>
 
@@ -266,21 +267,21 @@ function JudgeCard() {
           <Card className="lg:col-span-2">
             <CardContent className="space-y-5 p-4">
               <div className="space-y-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">判定模型与策略</p>
-                <Field label="审批模型">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t("Judge model and policy", "Modelo julgador e política")}</p>
+                <Field label={t("Approval model", "Modelo de aprovação")}>
                   <Select value={String(cfg.profile_id || 0)} onValueChange={(v) => patch({ profile_id: Number(v) })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={FOLLOW_ACTIVE}>跟随激活配置</SelectItem>
+                      <SelectItem value={FOLLOW_ACTIVE}>{t("Follow the active config", "Seguir a config ativa")}</SelectItem>
                       {profiles.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
-                          {p.name}（{p.model}）
+                          {p.name}{t(" (", " (")}{p.model}{t(")", ")")}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="模型判定超时（秒）">
+                <Field label={t("Model decision timeout (seconds)", "Timeout da decisão do modelo (segundos)")}>
                   <Input
                     type="number"
                     min={1}
@@ -291,13 +292,13 @@ function JudgeCard() {
                     }}
                   />
                 </Field>
-                <Field label="模型失败时（出错 / 超时 / 无法解析）">
+                <Field label={t("When the model fails (error / timeout / unparseable)", "Quando o modelo falha (erro / timeout / resposta ilegível)")}>
                   <Select value={cfg.fail_action} onValueChange={(v) => patch({ fail_action: v as JudgeConfig["fail_action"] })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="allow">放行</SelectItem>
-                      <SelectItem value="ask">转人工审批</SelectItem>
-                      <SelectItem value="deny">拦截</SelectItem>
+                      <SelectItem value="allow">{t("Allow", "Permitir")}</SelectItem>
+                      <SelectItem value="ask">{t("Escalate to human approval", "Passar para aprovação humana")}</SelectItem>
+                      <SelectItem value="deny">{t("Block", "Bloquear")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -306,8 +307,8 @@ function JudgeCard() {
               <Separator />
 
               <div className="space-y-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">人工审批（模型判为「转人工」时）</p>
-                <Field label="审批等待超时（秒）">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t("Human approval (when the model says \"ask\")", "Aprovação humana (quando o modelo diz \"perguntar\")")}</p>
+                <Field label={t("Approval wait timeout (seconds)", "Tempo de espera da aprovação (segundos)")}>
                   <Input
                     type="number"
                     min={5}
@@ -318,12 +319,12 @@ function JudgeCard() {
                     }}
                   />
                 </Field>
-                <Field label="超时后默认动作">
+                <Field label={t("Default action on timeout", "Ação padrão no timeout")}>
                   <Select value={cfg.ask_timeout_action} onValueChange={(v) => patch({ ask_timeout_action: v as JudgeConfig["ask_timeout_action"] })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="deny">拦截</SelectItem>
-                      <SelectItem value="allow">放行</SelectItem>
+                      <SelectItem value="deny">{t("Block", "Bloquear")}</SelectItem>
+                      <SelectItem value="allow">{t("Allow", "Permitir")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -335,7 +336,7 @@ function JudgeCard() {
 
       <div className="flex justify-end">
         <Button size="sm" onClick={save} disabled={saving || loading}>
-          {saving ? "保存中…" : "保存配置"}
+          {saving ? t("Saving…", "Salvando…") : t("Save settings", "Salvar configuração")}
         </Button>
       </div>
     </div>
@@ -378,7 +379,7 @@ export default function InterceptPage() {
       const r = await api.interceptRules();
       setRules(r);
     } catch {
-      toast.error("加载拦截规则失败");
+      toast.error(t("Could not load interception rules", "Falha ao carregar as regras de interceptação"));
     } finally {
       setLoading(false);
     }
@@ -425,17 +426,17 @@ export default function InterceptPage() {
   }
 
   async function handleSave() {
-    if (!form.name.trim())    { toast.error("名称不能为空"); return; }
-    if (!form.pattern.trim()) { toast.error("模式不能为空"); return; }
-    if (regexErr)             { toast.error("正则表达式语法无效"); return; }
+    if (!form.name.trim())    { toast.error(t("The name cannot be empty", "O nome não pode ficar vazio")); return; }
+    if (!form.pattern.trim()) { toast.error(t("The pattern cannot be empty", "O padrão não pode ficar vazio")); return; }
+    if (regexErr)             { toast.error(t("Invalid regular expression", "Expressão regular inválida")); return; }
     setSaving(true);
     try {
       if (editing) {
         await api.updateInterceptRule(editing.id, form);
-        toast.success("规则已更新");
+        toast.success(t("Rule updated", "Regra atualizada"));
       } else {
         await api.createInterceptRule(form);
-        toast.success("规则已创建");
+        toast.success(t("Rule created", "Regra criada"));
       }
       setOpen(false);
       load();
@@ -449,7 +450,7 @@ export default function InterceptPage() {
   async function handleDelete(id: number) {
     try {
       await api.deleteInterceptRule(id);
-      toast.success("规则已删除");
+      toast.success(t("Rule deleted", "Regra excluída"));
       load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -475,7 +476,7 @@ export default function InterceptPage() {
       setAllTools(tools);
       setEnabledTools(new Set(cfg.enabled_tools));
     } catch (e) {
-      toast.error("加载失败: " + (e as Error).message);
+      toast.error(t("Load failed: ", "Falha ao carregar: ") + (e as Error).message);
     } finally {
       setScopeLoading(false);
     }
@@ -493,11 +494,11 @@ export default function InterceptPage() {
     setScopeSaving(true);
     try {
       await api.interceptSetToolConfig([...enabledTools]);
-      toast.success("拦截范围已保存");
+      toast.success(t("Interception scope saved", "Escopo salvo"));
       setScopeTools([...enabledTools]);
       setScopeOpen(false);
     } catch (e) {
-      toast.error("保存失败: " + (e as Error).message);
+      toast.error(t("Save failed: ", "Falha ao salvar: ") + (e as Error).message);
     } finally {
       setScopeSaving(false);
     }
@@ -514,9 +515,9 @@ export default function InterceptPage() {
       <div className="flex items-center gap-2.5">
         <ShieldAlertIcon className="h-5 w-5 shrink-0" />
         <div>
-          <h1 className="text-lg font-semibold leading-tight">命令拦截</h1>
+          <h1 className="text-lg font-semibold leading-tight">{t("Command interception", "Interceptação de comandos")}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            工具执行前先按拦截规则匹配；未命中的命令可交由模型兜底判定
+            {t("Rules are matched before a tool runs; unmatched commands can go to the model fallback", "As regras são checadas antes da tool rodar; o que não casar pode ir para o modelo")}
           </p>
         </div>
       </div>
@@ -531,16 +532,16 @@ export default function InterceptPage() {
       >
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <ListFilterIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="shrink-0 font-medium">拦截范围</span>
+          <span className="shrink-0 font-medium">{t("interception scope", "escopo de interceptação")}</span>
           {scopeTools.length === 0 ? (
             <span className="text-amber-700 dark:text-amber-500">
-              未启用任何工具 — 拦截规则与模型兜底均不会生效
+              {t("No tool enabled: neither rules nor the model fallback will apply", "Nenhuma tool marcada: nem as regras nem o modelo vão valer")}
             </span>
           ) : (
             <>
-              <Badge variant="secondary" className="shrink-0">{scopeTools.length} 个工具</Badge>
-              <span className="truncate text-muted-foreground" title={scopeTools.join("、")}>
-                {scopeTools.join("、")}
+              <Badge variant="secondary" className="shrink-0">{scopeTools.length}{t(" tools", " tools")}</Badge>
+              <span className="truncate text-muted-foreground" title={scopeTools.join(t(", ", ", "))}>
+                {scopeTools.join(t(", ", ", "))}
               </span>
             </>
           )}
@@ -552,52 +553,52 @@ export default function InterceptPage() {
           onClick={openScope}
         >
           <ListFilterIcon className="h-4 w-4" />
-          调整范围
+          {t("Change scope", "Ajustar escopo")}
         </Button>
       </div>
 
       <Tabs defaultValue="rules" className="flex-1">
         <TabsList>
-          <TabsTrigger value="rules">拦截规则</TabsTrigger>
-          <TabsTrigger value="judge">模型配置</TabsTrigger>
+          <TabsTrigger value="rules">{t("Blocking rules", "Regras de bloqueio")}</TabsTrigger>
+          <TabsTrigger value="judge">{t("Model settings", "Configurar modelo")}</TabsTrigger>
         </TabsList>
 
         {/* ---- tab: 拦截规则 ---- */}
         <TabsContent value="rules" className="mt-4 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
-              按优先级（数字越大越先）逐条匹配，首条命中的规则生效
+              {t("Matched by priority (higher first); the first matching rule wins", "Avaliadas por prioridade (maior primeiro); vale a primeira que casar")}
             </p>
             <Button onClick={openNew} size="sm" className="shrink-0">
               <PlusIcon className="h-4 w-4" />
-              新建规则
+              {t("New rule", "Nova regra")}
             </Button>
           </div>
 
           <Card>
             <CardContent className="p-0">
           {loading ? (
-            <p className="p-6 text-sm text-muted-foreground">加载中…</p>
+            <p className="p-6 text-sm text-muted-foreground">{t("Loading…", "Carregando…")}</p>
           ) : rules.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
               <ShieldAlertIcon className="h-8 w-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">暂无规则</p>
+              <p className="text-sm text-muted-foreground">{t("No rules yet", "Nenhuma regra")}</p>
               <Button size="sm" variant="outline" onClick={openNew}>
                 <PlusIcon className="h-4 w-4" />
-                新建第一条规则
+                {t("Create the first rule", "Criar a primeira regra")}
               </Button>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[72px]">优先级</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead className="w-[90px]">目标</TableHead>
-                  <TableHead className="w-[80px]">类型</TableHead>
-                  <TableHead>模式</TableHead>
-                  <TableHead className="w-[72px]">策略</TableHead>
-                  <TableHead className="w-[64px] text-center">启用</TableHead>
+                  <TableHead className="w-[72px]">{t("Priority", "Prioridade")}</TableHead>
+                  <TableHead>{t("Name", "Nome")}</TableHead>
+                  <TableHead className="w-[90px]">{t("Goal", "Objetivo")}</TableHead>
+                  <TableHead className="w-[80px]">{t("Type", "Tipo")}</TableHead>
+                  <TableHead>{t("Pattern", "Padrão")}</TableHead>
+                  <TableHead className="w-[72px]">{t("Policy", "Política")}</TableHead>
+                  <TableHead className="w-[64px] text-center">{t("Enabled", "Ativa")}</TableHead>
                   <TableHead className="w-[80px]" />
                 </TableRow>
               </TableHeader>
@@ -610,12 +611,12 @@ export default function InterceptPage() {
                     <TableCell className="font-medium text-sm">{rule.name}</TableCell>
                     <TableCell>
                       <span className="text-xs text-muted-foreground">
-                        {rule.match_target === "tool_name" ? "工具名" : "输入内容"}
+                        {rule.match_target === "tool_name" ? t("Tool name", "Nome da tool") : t("Input content", "Conteúdo da entrada")}
                       </span>
                     </TableCell>
                     <TableCell>
                       <span className="text-xs text-muted-foreground">
-                        {rule.match_type === "regex" ? "正则" : "字符串"}
+                        {rule.match_type === "regex" ? t("Regex", "Regex") : t("String", "Texto")}
                       </span>
                     </TableCell>
                     <TableCell className="max-w-[220px]">
@@ -668,22 +669,22 @@ export default function InterceptPage() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="flex flex-col gap-0 p-0 sm:max-w-md">
           <SheetHeader className="border-b px-6 py-4">
-            <SheetTitle>{editing ? "编辑规则" : "新建规则"}</SheetTitle>
+            <SheetTitle>{editing ? t("Edit rule", "Editar regra") : t("New rule", "Nova regra")}</SheetTitle>
             <SheetDescription className="text-xs">
-              优先级越大越先匹配；首条命中规则生效，后续跳过
+              {t("Higher priority matches first; the first matching rule applies and the rest are skipped", "Prioridade maior é avaliada primeiro; a primeira que casar vale e o resto é ignorado")}
             </SheetDescription>
           </SheetHeader>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
-            <Field label="名称">
+            <Field label={t("Name", "Nome")}>
               <Input
-                placeholder="给规则起个名字"
+                placeholder={t("Give the rule a name", "Dê um nome à regra")}
                 value={form.name}
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Field>
 
-            <Field label="优先级（数字越大越先匹配）">
+            <Field label={t("Priority (higher matches first)", "Prioridade (maior primeiro)")}>
               <Input
                 type="number"
                 value={form.priority}
@@ -693,33 +694,33 @@ export default function InterceptPage() {
 
             <Separator />
 
-            <Field label="匹配目标">
+            <Field label={t("Match target", "Alvo da comparação")}>
               <Select
                 value={form.match_target}
                 onValueChange={(v) => set({ match_target: v as RuleForm["match_target"] })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="tool_name">工具名（tool_name）</SelectItem>
-                  <SelectItem value="tool_input">输入内容（tool_input JSON）</SelectItem>
+                  <SelectItem value="tool_name">{t("Tool name (tool_name)", "Nome da tool (tool_name)")}</SelectItem>
+                  <SelectItem value="tool_input">{t("Input content (tool_input JSON)", "Conteúdo da entrada (JSON de tool_input)")}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
 
-            <Field label="匹配类型">
+            <Field label={t("Match type", "Tipo de correspondência")}>
               <Select
                 value={form.match_type}
                 onValueChange={(v) => set({ match_type: v as RuleForm["match_type"] })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="string">字符串包含</SelectItem>
-                  <SelectItem value="regex">正则表达式</SelectItem>
+                  <SelectItem value="string">{t("Substring", "Contém o texto")}</SelectItem>
+                  <SelectItem value="regex">{t("Regular expression", "Expressão regular")}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
 
-            <Field label="模式">
+            <Field label={t("Pattern", "Padrão")}>
               <Input
                 placeholder={form.match_type === "regex" ? "^Bash$" : "rm -rf"}
                 value={form.pattern}
@@ -730,30 +731,30 @@ export default function InterceptPage() {
                 <p className="text-xs text-destructive mt-1">{regexErr}</p>
               )}
               {regexWarn && (
-                <p className="text-xs text-amber-600 mt-1">包含 Go RE2 扩展语法（如 <code className="font-mono">(?i)</code>），浏览器无法预览，提交后由服务端验证</p>
+                <p className="text-xs text-amber-600 mt-1">{t("Contains Go RE2 extended syntax (such as ", "Usa sintaxe estendida do Go RE2 (como ")}<code className="font-mono">(?i)</code>{t("); the browser cannot preview it, the server validates it on submit", "); o navegador não valida, o servidor confere ao salvar")}</p>
               )}
             </Field>
 
             <Separator />
 
-            <Field label="拦截策略">
+            <Field label={t("Interception policy", "Política de interceptação")}>
               <Select
                 value={form.action}
                 onValueChange={(v) => set({ action: v as InterceptAction })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="allow">允许 — 直接放行，跳过后续规则</SelectItem>
-                  <SelectItem value="deny">禁止 — 阻断，返回拒绝消息给模型</SelectItem>
-                  <SelectItem value="ask">向用户申请 — 等待审批</SelectItem>
+                  <SelectItem value="allow">{t("Allow: run it and skip later rules", "Permitir: executa e ignora as regras seguintes")}</SelectItem>
+                  <SelectItem value="deny">{t("Deny: block and return a refusal message to the model", "Proibir: bloqueia e devolve mensagem de recusa ao modelo")}</SelectItem>
+                  <SelectItem value="ask">{t("Ask the user: wait for approval", "Perguntar ao usuário: aguarda aprovação")}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
 
             {form.action !== "allow" && (
-              <Field label={form.action === "deny" ? "拒绝消息（返回给模型）" : "审批说明（可选）"}>
+              <Field label={form.action === "deny" ? t("Refusal message (returned to the model)", "Mensagem de recusa (devolvida ao modelo)") : t("Approval note (optional)", "Nota da aprovação (opcional)")}>
                 <Textarea
-                  placeholder={form.action === "deny" ? "操作被安全策略阻止" : ""}
+                  placeholder={form.action === "deny" ? t("Operation blocked by security policy", "Operação bloqueada pela política de segurança") : ""}
                   value={form.message}
                   onChange={(e) => set({ message: e.target.value })}
                   rows={2}
@@ -767,8 +768,8 @@ export default function InterceptPage() {
                 <Separator />
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">启用审批超时</p>
-                    <p className="text-xs text-muted-foreground">超时后自动处置，不再等待</p>
+                    <p className="text-sm font-medium">{t("Enable approval timeout", "Ativar timeout de aprovação")}</p>
+                    <p className="text-xs text-muted-foreground">{t("Decide automatically after the timeout instead of waiting", "Depois do tempo, decide sozinho em vez de esperar")}</p>
                   </div>
                   <Switch
                     checked={form.timeout_enabled}
@@ -777,7 +778,7 @@ export default function InterceptPage() {
                 </div>
                 {form.timeout_enabled && (
                   <div className="flex items-end gap-3">
-                    <Field label="超时时间（秒）">
+                    <Field label={t("Timeout (seconds)", "Tempo (segundos)")}>
                       <Input
                         type="number"
                         min={5}
@@ -789,15 +790,15 @@ export default function InterceptPage() {
                         }}
                       />
                     </Field>
-                    <Field label="超时动作">
+                    <Field label={t("Timeout action", "Ação no timeout")}>
                       <Select
                         value={form.timeout_action}
                         onValueChange={(v) => set({ timeout_action: v as "deny" | "allow" })}
                       >
                         <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="deny">自动拒绝</SelectItem>
-                          <SelectItem value="allow">自动允许</SelectItem>
+                          <SelectItem value="deny">{t("Deny automatically", "Negar automaticamente")}</SelectItem>
+                          <SelectItem value="allow">{t("Allow automatically", "Permitir automaticamente")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </Field>
@@ -814,14 +815,14 @@ export default function InterceptPage() {
                 checked={form.enabled}
                 onCheckedChange={(v) => set({ enabled: v })}
               />
-              <Label htmlFor="rule-enabled" className="cursor-pointer">启用此规则</Label>
+              <Label htmlFor="rule-enabled" className="cursor-pointer">{t("Enable this rule", "Ativar esta regra")}</Label>
             </div>
           </div>
 
           <SheetFooter className="border-t px-6 py-4 flex-row justify-end gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>取消</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t("Cancel", "Cancelar")}</Button>
             <Button onClick={handleSave} disabled={saving || !!regexErr}>
-              {saving ? "保存中…" : "保存"}
+              {saving ? t("Saving…", "Salvando…") : t("Save", "Salvar")}
             </Button>
           </SheetFooter>
         </SheetContent>
@@ -833,16 +834,16 @@ export default function InterceptPage() {
           <DialogHeader className="shrink-0 border-b px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
               <ListFilterIcon className="h-4 w-4" />
-              拦截范围
+              {t("interception scope", "escopo de interceptação")}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              只有启用拦截的工具才会进入规则匹配；其余工具直接放行
+              {t("Only tools with interception enabled are matched; the others run directly", "Só as tools marcadas passam pelas regras; as demais executam direto")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-5">
             {scopeLoading ? (
-              <p className="text-sm text-muted-foreground py-4">加载中…</p>
+              <p className="text-sm text-muted-foreground py-4">{t("Loading…", "Carregando…")}</p>
             ) : (
               toolGroups.map((group, gi) => (
                 <div key={group.label}>
@@ -878,9 +879,9 @@ export default function InterceptPage() {
           </div>
 
           <div className="shrink-0 border-t px-6 py-3 flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => setScopeOpen(false)}>取消</Button>
+            <Button variant="outline" size="sm" onClick={() => setScopeOpen(false)}>{t("Cancel", "Cancelar")}</Button>
             <Button size="sm" onClick={saveScope} disabled={scopeSaving || scopeLoading}>
-              {scopeSaving ? "保存中…" : "保存"}
+              {scopeSaving ? t("Saving…", "Salvando…") : t("Save", "Salvar")}
             </Button>
           </div>
         </DialogContent>
