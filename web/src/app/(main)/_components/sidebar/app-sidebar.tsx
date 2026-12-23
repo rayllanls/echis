@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { useShallow } from "zustand/react/shallow";
 
+import { EchisCobra, EchisWordmark } from "@/components/echis-brand";
 import {
   Sidebar,
   SidebarContent,
@@ -13,7 +14,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { APP_CONFIG } from "@/config/app-config";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { sidebarItems } from "@/navigation/sidebar/sidebar-items";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
@@ -41,11 +41,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild>
+            <SidebarMenuButton asChild className="h-14 group-data-[collapsible=icon]:p-0.5!">
               <Link prefetch={false} href="/function/tasks">
+                <EchisCobra size={44} className="group-data-[collapsible=icon]:hidden" />
+                <EchisWordmark className="h-5! w-25! group-data-[collapsible=icon]:hidden" />
+                {/* Menu recolhido: a versão simples, legível em tamanho pequeno. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.png" alt="Echis" width={40} height={40} className="shrink-0" />
-                <span className="font-semibold text-base">{APP_CONFIG.name}</span>
+                <img src="/echis.svg" alt="Echis" className="hidden size-7 shrink-0 group-data-[collapsible=icon]:block" />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/i18n";
+import { EchisCobra, EchisLicense, EchisWordmark } from "@/components/echis-brand";
 import { LanguageSwitcher } from "@/i18n/language-switcher";
 import { useEffect, useRef, useState } from "react";
 
@@ -70,7 +71,7 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const { token } = await api.login("ARTEX", password);
+      const { token } = await api.login("ECHIS", password);
       auth.setToken(token);
       window.location.replace("/function/tasks");
     } catch {
@@ -92,14 +93,15 @@ export default function LoginPage() {
     <div className="flex h-dvh">
       <LanguageSwitcher className="absolute top-4 right-4 z-10" />
       {/* Left panel */}
-      <div className="hidden flex-col items-center justify-center bg-primary p-12 text-center lg:flex lg:w-1/3">
-        <div className="relative flex items-center justify-center">
-          <div className="absolute size-80 rounded-full border border-primary-foreground/10" />
-          <div className="absolute size-60 rounded-full border border-primary-foreground/15" />
-          <div className="absolute size-40 rounded-full border border-primary-foreground/20" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Echis" width={160} height={160} className="relative" />
+      <div className="hidden flex-col items-center justify-center gap-10 border-r bg-sidebar p-12 text-center lg:flex lg:w-1/3">
+        <div className="relative flex size-80 items-center justify-center">
+          <div className="absolute size-80 rounded-full border border-primary/10" />
+          <div className="absolute size-60 rounded-full border border-primary/15" />
+          <div className="absolute size-40 rounded-full border border-primary/20" />
+          <EchisCobra size={288} className="relative" />
         </div>
+        <EchisWordmark className="w-72" />
+        <EchisLicense />
       </div>
 
       {/* Right panel */}
@@ -112,7 +114,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="username">{t("Username", "Usuário")}</Label>
-              <Input id="username" value="ARTEX" readOnly className="bg-muted text-muted-foreground" />
+              <Input id="username" value="ECHIS" readOnly className="bg-muted text-muted-foreground" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">{t("Password", "Senha")}</Label>

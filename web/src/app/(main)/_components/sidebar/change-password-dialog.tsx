@@ -67,7 +67,7 @@ export function ChangePasswordDialog({
           <DialogHeader>
             <DialogTitle>{t("Change password", "Alterar senha")}</DialogTitle>
             <DialogDescription>
-              {t("The username is always ", "O usuário é sempre ")}<b>ARTEX</b>{t(". Confirm your current password. Open sessions stay valid until they expire.", ". Confirme a senha atual. Sessões já abertas continuam válidas até expirar.")}
+              {t("The username is always ", "O usuário é sempre ")}<b>ECHIS</b>{t(". Confirm your current password. Open sessions stay valid until they expire.", ". Confirme a senha atual. Sessões já abertas continuam válidas até expirar.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 py-4">

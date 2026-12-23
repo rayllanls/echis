@@ -313,7 +313,7 @@ export default function NotifyPage() {
             <Label htmlFor="n-base">{t("Link-back address", "Endereço de retorno")}</Label>
             <Input
               id="n-base"
-              placeholder="https://artex.example.com"
+              placeholder="https://echis.example.com"
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
             />

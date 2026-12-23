@@ -109,7 +109,7 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
     },
     { key: "username", label: t("Account", "Conta"), kind: "text" },
     { key: "password", label: t("Password / app password", "Senha / senha de app"), kind: "password" },
-    { key: "from", label: t("Sender", "Remetente"), kind: "text", placeholder: "artex@example.com" },
+    { key: "from", label: t("Sender", "Remetente"), kind: "text", placeholder: "echis@example.com" },
     { key: "to", label: t("Recipients", "Destinatários"), kind: "list", help: t("Separate multiple addresses with commas", "Separe vários endereços por vírgula") },
     { key: "tls", label: t("Implicit TLS", "TLS implícito"), kind: "switch", help: t("On for port 465; off for 587 (STARTTLS is automatic)", "Ligado na porta 465; desligado na 587 (STARTTLS automático)") },
   ],

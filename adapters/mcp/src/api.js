@@ -14,7 +14,7 @@ export function loadConfig(env = process.env) {
   }
   return {
     base: url.origin,
-    username: env.ECHIS_USERNAME || 'ARTEX', // usuário fixo do servidor de base
+    username: env.ECHIS_USERNAME || 'ECHIS', // usuário fixo do servidor de base
     password: env.ECHIS_PASSWORD,
     token: env.ECHIS_TOKEN,
     allowWrites: env.ECHIS_ALLOW_WRITES === 'true',

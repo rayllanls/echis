@@ -45,9 +45,9 @@ import { cn } from "@/lib/utils";
 // ── chart constants ───────────────────────────────────────────────────────────
 
 const dailyTrendConfig = {
-  input: { label: t("Input", "Input"), color: "hsl(217 91% 60%)" },
-  output: { label: t("Output", "Output"), color: "hsl(263 70% 60%)" },
-  cacheRead: { label: t("Cache read", "Cache read"), color: "hsl(160 60% 45%)" },
+  input: { label: t("Input", "Input"), color: "var(--chart-1)" },
+  output: { label: t("Output", "Output"), color: "var(--chart-2)" },
+  cacheRead: { label: t("Cache read", "Cache read"), color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -699,19 +699,19 @@ export default function DashboardPage() {
                     label: t("Input (uncached)", "Input (sem cache)"),
                     value: displayedTokens.input - displayedTokens.cacheRead,
                     barColor: dailyTrendConfig.input.color!,
-                    text: "text-blue-400",
+                    text: "text-primary",
                   },
                   {
                     label: t("Cache hit", "Cache hit"),
                     value: displayedTokens.cacheRead,
                     barColor: dailyTrendConfig.cacheRead.color!,
-                    text: "text-emerald-400",
+                    text: "text-muted-foreground",
                   },
                   {
                     label: t("Output", "Output"),
                     value: displayedTokens.output,
                     barColor: dailyTrendConfig.output.color!,
-                    text: "text-violet-400",
+                    text: "text-foreground",
                   },
                 ].map(({ label, value, barColor, text }) => {
                   const pct = total > 0 ? (value / total) * 100 : 0;

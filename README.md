@@ -48,7 +48,7 @@ cp config.example.json config.json   # set the database connection
 ./start.sh
 ```
 
-Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ARTEX`. Restrict access to port 8787 with a firewall.
+Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`. Restrict access to port 8787 with a firewall.
 
 Do not use `docker-compose.yml` or `install.sh` yet: they still pull the upstream image, not this code.
 

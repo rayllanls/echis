@@ -48,7 +48,7 @@ cp config.example.json config.json   # preencha a conexão do banco
 ./start.sh
 ```
 
-Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ARTEX`. Restrinja o acesso à porta 8787 com o firewall.
+Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`. Restrinja o acesso à porta 8787 com o firewall.
 
 Ainda não use o `docker-compose.yml` nem o `install.sh`: eles baixam a imagem do projeto de origem, não este código.
 
