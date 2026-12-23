@@ -1,0 +1,32 @@
+# Roadmap do Echis
+
+O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
+
+**Ordem de trabalho:** 1) compilar a base; 2) isolar a execução de comandos; 3) só então as ferramentas novas.
+
+## Feito
+- [x] Marca Echis no login, no menu e no título
+- [x] Interface em inglês (padrão) e português, com termos técnicos no original: login, primeiro acesso, menu, dashboard, findings e lista de tarefas
+- [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
+
+## 1. Base
+- [ ] **BASE-01 · Compilar e testar o servidor em Go.** Ainda não foi compilado.
+- [ ] **BASE-02 · Traduzir o restante da interface:** detalhe da tarefa, demais páginas e painéis compartilhados.
+- [ ] **BASE-03 · Publicar imagem própria.** O `docker-compose.yml` e os scripts ainda apontam para a imagem e as versões do ARTEX.
+- [ ] **BASE-04 · README e documentação próprios**, mantendo o crédito e a licença.
+
+## 2. Segurança
+- [ ] **SEG-10 · Isolar a execução de comandos dos Agents (risco de RCE pelo alvo).** Há relatos públicos, de pesquisadores (NebuSec e Baldur Security), de que um alvo consegue levar o ARTEX a executar código dele dentro do contêiner da ferramenta. A revisão de código em 23/12/2026 mostrou que esta base tem as mesmas condições; não foi feito teste de exploração. Usar só em laboratório isolado até resolver.
+- [ ] **SEG-11 · Regras de escopo com bloqueio quando uma regra falhar.**
+
+## 3. Ferramentas e recursos
+- [ ] **PROD-16 · Nuclei na imagem, com os templates.** Versões fixas e alvo limitado ao escopo da tarefa.
+- [ ] **PROD-17 · Fuzzing com ffuf.** Versão fixa, limite de requisições e alvo restrito ao escopo.
+- [ ] **PROD-18 · Checklist de testes.** Skill própria baseada no OWASP WSTG, marcando testado, não testado ou não se aplica.
+- [ ] **PROD-19 · Teste de senhas (opcional, desligado por padrão).** Hydra para SSH, FTP, RDP e bancos de dados; John the Ripper para hashes. Só com escopo definido e limite de tentativas para não travar contas.
+- [ ] **PROD-20 · Wordlists sob demanda pela interface web.** A imagem leva só três listas pequenas (diretórios e arquivos comuns, nomes de parâmetros e mil senhas mais usadas). SecLists e rockyou são baixados por um botão, já prontos para uso, com tamanho visível, opção de remover, fonte e versão fixas, conferência de integridade e gravação no volume de dados. Quando faltar uma lista, a skill avisa a IA e o usuário.
+- [ ] **PROD-21 · sqlmap (opcional, desligado por padrão).** Só com escopo definido, `level` e `risk` moderados e limite de requisições; extração de dados e execução de comandos no alvo bloqueadas por padrão.
+- [ ] **PROD-11 · SAST (análise de código-fonte) ligada aos Agents.**
+- [ ] **PROD-01 · LLM local com Ollama.**
+- [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.**
+- [ ] **PROD-23 · Estabilidade, instalador para Windows e testes automáticos.**
