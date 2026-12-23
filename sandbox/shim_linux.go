@@ -223,7 +223,7 @@ func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error 
 	}
 	args = append(args, "--bind", tmp, "/tmp", "--ro-bind", output, output)
 	drafts := filepath.Join(st.Data, "drafts") // files attached before the task existed
-	for _, p := range []string{st.Skills, st.CACert, drafts} {
+	for _, p := range []string{st.Skills, st.CACert, drafts, st.Wordlists} {
 		if p != "" {
 			args = append(args, "--ro-bind-try", p, p)
 		}
@@ -245,6 +245,9 @@ func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error 
 		// Installs go to the home folder, where nothing of the system can be broken.
 		"PIP_USER": "1", "PIP_BREAK_SYSTEM_PACKAGES": "1", "npm_config_prefix": home + "/.local",
 		"NORMA_RIPGREP_NO_INSTALL": "1",
+	}
+	if fi, err := os.Stat(st.Wordlists); err == nil && fi.IsDir() {
+		set["ECHIS_WORDLISTS"] = st.Wordlists
 	}
 	for _, p := range st.Read {
 		if filepath.Base(p) == "ms-playwright" {

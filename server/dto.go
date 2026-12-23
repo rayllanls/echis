@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Autumn-27/artex/config"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/traffic"
 )
@@ -595,6 +596,7 @@ type LLMProfileDTO struct {
 	Proxy           string  `json:"proxy,omitempty"`
 	Model           string  `json:"model"`
 	APIKeyHint      string  `json:"api_key_hint,omitempty"`
+	KeyOptional     bool    `json:"key_optional"` // local endpoint: works without an API key
 	RatePerSecond   float64 `json:"rate_per_second"`
 	RatePerMinute   float64 `json:"rate_per_minute"`
 	ContextWindowK  int     `json:"context_window_k"`
@@ -633,6 +635,7 @@ func llmProfileDTO(p *db.LLMProfile) LLMProfileDTO {
 		Proxy:            p.Proxy,
 		Model:            p.Model,
 		APIKeyHint:       p.APIKeyHint,
+		KeyOptional:      config.KeyOptional(p.BaseURL),
 		RatePerSecond:    p.RatePerSecond,
 		RatePerMinute:    p.RatePerMinute,
 		ContextWindowK:   p.ContextWindowK,

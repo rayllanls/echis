@@ -79,9 +79,13 @@ function cooldownText(secs: number) {
 // "Is it healthy" as shown on a profile's card. A profile without a Key cannot send requests at all,
 // which matters more than the breaker; the other states come from the failover's breaker records (none
 // are created while failover is off, so "OK" then means no known failure).
+// Address of a local Ollama, which works without an API Key.
+const OLLAMA_URL = "http://127.0.0.1:11434/v1";
+// Below this the instructions and tools of the Agents do not leave room for the work.
+const MIN_CONTEXT_TOKENS = 32_000;
 type Health = { label: string; cls: string; hint?: string };
 function healthOf(p: LLMProfile, m?: LLMPoolMember): Health {
-  if (!p.api_key_hint) {
+  if (!p.api_key_hint && !p.key_optional) {
     return {
       label: t("No key configured", "Sem Key"),
       cls: "border-muted-foreground/40 text-muted-foreground",
@@ -368,6 +372,15 @@ function ProfileSheet({
 
   const profileId = profile ? Number(profile.id) : undefined;
 
+  function fillOllama() {
+    setName((n) => n || "Ollama");
+    setFormat("openai");
+    setBaseUrl(OLLAMA_URL);
+    setApiKey("");
+    setModel("");
+    setModels([]);
+  }
+
   async function loadModels() {
     if (loadingModels) return;
     setLoadingModels(true);
@@ -409,11 +422,30 @@ function ProfileSheet({
       );
       // Show the reply too: seeing that the model really said something is what makes the test equal
       // to a working conversation.
-      if (r.ok)
+      if (r.ok) {
         toast.success(t(`Connected · ${r.latency_ms ?? "?"}ms · ${r.model ?? model}`, `Conectado · ${r.latency_ms ?? "?"}ms · ${r.model ?? model}`), {
           description: r.reply ? t(`Reply: ${r.reply}`, `Resposta: ${r.reply}`) : undefined,
         });
-      else toast.error(t(`Connection failed: ${r.error ?? t("unknown", "desconhecido")}`, `Falha na conexão: ${r.error ?? t("unknown", "desconhecido")}`));
+        // Ollama tells the context it really loaded: the compaction must work with that number.
+        if (r.context_tokens) {
+          const k = Math.max(1, Math.floor(r.context_tokens / 1000));
+          if (!Number(cw) || Number(cw) > k) setCw(String(k));
+          if (r.context_tokens < MIN_CONTEXT_TOKENS)
+            toast.warning(
+              t(
+                `Ollama loaded this model with only ${r.context_tokens} tokens of context`,
+                `O Ollama carregou este modelo com só ${r.context_tokens} tokens de contexto`,
+              ),
+              {
+                duration: 15000,
+                description: t(
+                  "The Agents need at least 32000, better 64000. Ollama cuts the rest without an error. Start it with OLLAMA_CONTEXT_LENGTH=64000 and test again.",
+                  "Os Agents precisam de pelo menos 32000, melhor 64000. O Ollama corta o resto sem dar erro. Inicie com OLLAMA_CONTEXT_LENGTH=64000 e teste de novo.",
+                ),
+              },
+            );
+        }
+      } else toast.error(t(`Connection failed: ${r.error ?? t("unknown", "desconhecido")}`, `Falha na conexão: ${r.error ?? t("unknown", "desconhecido")}`));
     } catch (e) {
       toast.error(t(`Test error: ${(e as Error).message}`, `Erro no teste: ${(e as Error).message}`));
     } finally {
@@ -487,6 +519,19 @@ function ProfileSheet({
         </SheetHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+          {isNew && (
+            <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+              <p className="text-muted-foreground text-xs">
+                {t(
+                  "Model on this machine: with Ollama already running, no API Key is needed and the task data does not leave the machine.",
+                  "Modelo nesta máquina: com o Ollama já rodando, não precisa de API Key e os dados da tarefa não saem da máquina.",
+                )}
+              </p>
+              <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={fillOllama}>
+                {t("Use Ollama", "Usar Ollama")}
+              </Button>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="p-name">{t("Name", "Nome")}</Label>
@@ -608,6 +653,12 @@ function ProfileSheet({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
             />
+            <p className="text-muted-foreground text-xs">
+              {t(
+                "Not needed when the Base URL is on this machine or on the local network (Ollama, LM Studio, vLLM…).",
+                "Não precisa quando a Base URL está nesta máquina ou na rede local (Ollama, LM Studio, vLLM…).",
+              )}
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

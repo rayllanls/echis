@@ -822,8 +822,8 @@ function mockProfileResolution(profileID: number | undefined, source: TaskLLMRes
     format: profile.format,
     model: profile.model,
     source,
-    available: Boolean(profile.api_key_hint),
-    reason: profile.api_key_hint ? undefined : "The LLM profile has no API key",
+    available: Boolean(profile.api_key_hint || profile.key_optional),
+    reason: profile.api_key_hint || profile.key_optional ? undefined : "The LLM profile has no API key",
   };
 }
 
@@ -2281,6 +2281,12 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   }
   if (path === "/llm" && m === "GET") return D.llmConfig;
   if (path === "/llm" && m === "POST") return { ok: true };
+  if (path === "/wordlists")
+    return [
+      { id: "seclists", name: "SecLists", version: "2026.2", source: "https://github.com/danielmiessler/SecLists/tree/2026.2", download: 711099664, size: 1755051428, installed: false, downloading: false, done: 0 },
+      { id: "rockyou", name: "rockyou.txt", version: "SecLists 2026.2", source: "https://github.com/danielmiessler/SecLists/tree/2026.2/Passwords/Leaked-Databases", download: 53291283, size: 139921497, installed: true, downloading: false, done: 0 },
+    ];
+  if (seg[0] === "wordlists") return { ok: true };
   if (path === "/assistant") return { enabled: false };
   if (path === "/assistant/token") return m === "DELETE" ? { enabled: false } : { token: "echis_DEMO" };
   if (path === "/llm/test")

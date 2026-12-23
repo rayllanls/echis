@@ -102,9 +102,34 @@ It needs [passt](https://passt.top) (which brings `pasta`), `iproute2` and `/dev
 
 The agents use Nuclei and ffuf when they are installed (`nuclei` and `ffuf` in the PATH, and the [templates](https://github.com/projectdiscovery/nuclei-templates) in `/opt/nuclei-templates` or in the folder given by `ECHIS_NUCLEI_TEMPLATES`). The versions tested are in the [Dockerfile](Dockerfile). These two tools refuse a target that is not in the scope of the task; a command typed by the agent in the terminal is only checked against the blocking rules.
 
+Three more tools start turned off, because misusing them does more harm. Turn on the ones you need in **System → Tools**; tasks opened from then on have them. They need the program installed (`hydra`, `john`, `sqlmap`):
+
+| Tool | What it does | Limits |
+| --- | --- | --- |
+| `hydra_login` | Tries passwords on SSH, FTP, RDP, databases and others | Host in the scope. 5 passwords per account every 30 minutes, or 1,000 if the agent states that the account does not lock |
+| `john_crack` | Finds the password of hashes, on this machine | Up to 2 hours |
+| `sqlmap_test` | Checks a request for SQL injection | URL in the scope, `level` up to 3, `risk` up to 2, 10 requests per second. It does not read data or run commands on the target |
+
+Two blocking rules, which you can change in **System → Blocking rules**, keep the agents from doing the same in the terminal without these limits.
+
+Larger wordlists (SecLists and rockyou) are downloaded in **System → Wordlists** and stay in `data/wordlists`.
+
 ## Choose the model
 
 The agents only work once an LLM is configured, in the **LLM** page or with `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. With a hosted provider, task data is sent to that provider.
+
+### Local model with Ollama
+
+A model on your machine or local network needs no API key, and the task data stays there. Echis does not install Ollama: install it from [ollama.com](https://ollama.com/download), then:
+
+```bash
+OLLAMA_CONTEXT_LENGTH=64000 ollama serve
+ollama pull <model>   # choose one marked "tools" in the Ollama library
+```
+
+In **System → LLM**, create a config, click **Use Ollama**, load the list of models, test the connection and activate it. The test tells you if the model cannot call tools or if the context is too small: Ollama cuts what does not fit without an error, and the agents need at least 32,000 tokens. Small models follow the instructions of the agents poorly, so expect weaker results than with a large hosted model.
+
+If Echis runs in Docker and Ollama on the host, the address is `http://host.docker.internal:11434/v1`, and Ollama must listen beyond localhost (`OLLAMA_HOST=0.0.0.0`; keep the port closed to the rest of the network, since Ollama has no password). LM Studio, llama.cpp and vLLM work the same way through their OpenAI-format address.
 
 ## Layout
 

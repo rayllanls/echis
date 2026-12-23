@@ -23,7 +23,9 @@ Use the `ffuf_fuzz` tool, not the command line: it checks the scope of the task 
 
 They come from SecLists 2026.2 (MIT, see `wordlists/LICENSE`). For anything else, write a file in your working folder and pass its path. A short list made from the words of the target itself (product, routes, field names) usually finds more than a large generic one.
 
-If the test really needs a larger list that is not here, do not download one: say in the fact which list is missing and why, so that the user decides.
+The user may have downloaded larger ones: `ls "$ECHIS_WORDLISTS"` shows them. Pass `rockyou`, or the path inside SecLists, such as `seclists/Discovery/Web-Content/raft-medium-directories.txt`. Look at the size first (`wc -l`): at 50 requests per second, 30 minutes are 90,000 lines.
+
+If the list you need is not there, do not download it: say in the fact which one is missing and why, so that the user can download it in System → Wordlists.
 
 ## Examples
 

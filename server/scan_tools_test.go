@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/db"
@@ -146,5 +147,15 @@ func TestScanTools(t *testing.T) {
 		if h != strings.TrimPrefix(target.URL, "http://") {
 			t.Errorf("request with host %q", h)
 		}
+	}
+}
+
+func TestLastTextKeepsTheCause(t *testing.T) {
+	help := strings.Repeat("  -x  opção\n", 500)
+	if got := lastText("\x1b[31mwordlist missing\x1b[0m\n" + help + "bye"); !strings.HasPrefix(got, "wordlist missing\n") || !strings.HasSuffix(got, "bye") || len(got) > 1510 || !utf8.ValidString(got) {
+		t.Fatalf("%d %q", len(got), got)
+	}
+	if got := lastText(" short \n"); got != "short" {
+		t.Fatal(got)
 	}
 }

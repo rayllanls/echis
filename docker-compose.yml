@@ -46,6 +46,9 @@ services:
     # The network of a task with an allowlist (see "Network blocking" in the README).
     devices:
       - /dev/net/tun
+    # Lets Echis reach a local LLM (such as Ollama) running on the host.
+    extra_hosts:
+      - host.docker.internal:host-gateway
     restart: unless-stopped
 
 volumes:

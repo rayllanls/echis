@@ -56,6 +56,8 @@ type Options struct {
 	App    string // folder of the program and its configuration
 	Skills string
 	CACert string // certificate of the recording proxy (public part)
+	// Wordlists is the folder of the lists downloaded by the operator; commands read it.
+	Wordlists string
 }
 
 // state is what the shim needs to build the area.

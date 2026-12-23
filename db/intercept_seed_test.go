@@ -1,6 +1,7 @@
 package db
 
 import (
+	"encoding/json"
 	"regexp"
 	"testing"
 )
@@ -42,6 +43,33 @@ func TestDeleteEndpointPathPattern(t *testing.T) {
 	for _, s := range miss {
 		if re.MatchString(s) {
 			t.Errorf("blocked by mistake: %s", s)
+		}
+	}
+}
+
+func TestOptionalToolPatterns(t *testing.T) {
+	raw := func(command string) string {
+		b, _ := json.Marshal(map[string]string{"command": command})
+		return string(b)
+	}
+	for pattern, cases := range map[string]map[string]bool{
+		passwordProgramPattern: {
+			"hydra -l root -P x ssh://10.0.0.1": true, "cd /tmp && /usr/bin/hydra -L u ftp://x": true, "echo a\nhydra -l a": true,
+			"sudo medusa -h x": true, "x=$(ncrack ssh://x)": true, "curl http://hydra.lab/": false, "echo hydra": false,
+			"curl -d 'user=hydra' http://x": false, "cat hydra-20260101/found.json": false,
+		},
+		sqlmapDataPattern: {
+			"sqlmap -u http://x?id=1 --dump": true, "sqlmap -u x \\\n  --os-shell": true, "python3 sqlmap.py -u x --file-read=/etc/passwd": true,
+			"sqlmap -u 'http://x?a=1&b=2' --dump": true, "sqlmap -u x -a": true, "sqlmap -u x --batch --sql-query='select 1'": true,
+			"sqlmap -u http://x?id=1 --batch --dbs": false, "sqlmap -u x --answers=a": false, "tcpdump -i eth0; ls --all": false,
+			"sqlmap -u x --batch; tar --dump": false,
+		},
+	} {
+		re := regexp.MustCompile(pattern)
+		for command, want := range cases {
+			if got := re.MatchString(raw(command)); got != want {
+				t.Errorf("%q: match=%v, want %v", command, got, want)
+			}
 		}
 	}
 }

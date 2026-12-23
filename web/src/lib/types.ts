@@ -1049,6 +1049,7 @@ export interface LLMProfile {
   proxy?: string;
   model: string;
   api_key_hint?: string;
+  key_optional?: boolean; // local endpoint: works without an API Key
   rate_per_second: number;
   rate_per_minute: number;
   context_window_k?: number;
@@ -1681,4 +1682,18 @@ export interface CodeAlert {
 export interface CodeLine {
   number: number;
   text: string;
+}
+
+// A large wordlist that can be downloaded (System → Wordlists).
+export interface Wordlist {
+  id: "seclists" | "rockyou";
+  name: string;
+  version: string;
+  source: string;
+  download: number; // bytes
+  size: number; // bytes on disk
+  installed: boolean;
+  downloading: boolean;
+  done: number; // bytes downloaded
+  error?: string;
 }

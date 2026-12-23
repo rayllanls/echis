@@ -271,6 +271,9 @@ ON CONFLICT (name) DO NOTHING`,
 	if err := d.seedDefaultInterceptRulesV3(); err != nil {
 		return fmt.Errorf("seed intercept rules v3: %w", err)
 	}
+	if err := d.seedDefaultInterceptRulesV4(); err != nil {
+		return fmt.Errorf("seed intercept rules v3: %w", err)
+	}
 	if err := d.seedDefaultAssetInterceptRules(); err != nil {
 		return fmt.Errorf("seed asset intercept rules: %w", err)
 	}
@@ -609,4 +612,31 @@ WHERE NOT EXISTS (SELECT 1 FROM intercept_rules WHERE name = $1)`,
 		return fmt.Errorf("rule %q: %w", name, err)
 	}
 	return d.SetSetting("intercept_default_rules_v3", "done")
+}
+
+// Raw use of the programs behind the optional tools: hydra_login limits the attempts and sqlmap_test only
+// detects, and the terminal would be a way around both.
+const (
+	passwordProgramPattern = `(?i)(?:["';&|(]|\\n|\\u0026|\bsudo|\btime|\bxargs|\bnohup)\s*(?:[\w./-]*/)?(?:hydra|medusa|ncrack|patator)\s+[-\w]`
+	sqlmapDataPattern      = `(?i)\bsqlmap(?:\.py)?\b(?:[^\n;|]){0,1000}\s(?:-a\b|--(?:all|dump|dump-all|sql-shell|sql-query|sql-file|os-[a-z]+|file-(?:read|write|dest)|reg-[a-z]+|priv-esc|passwords|udf-inject|shared-lib|eval)\b)`
+)
+
+func (d *DB) seedDefaultInterceptRulesV4() error {
+	if v, _, _ := d.GetSetting("intercept_default_rules_v4"); v == "done" {
+		return nil
+	}
+	for _, r := range [][3]string{
+		{"[Built-in] Password guessing in the terminal", passwordProgramPattern,
+			"Guessing passwords in the terminal is forbidden, because it can lock accounts. Use the hydra_login tool; if you do not have it, the user has not turned it on in System → Tools"},
+		{"[Built-in] Data extraction with sqlmap", sqlmapDataPattern,
+			"Extracting data, reading files or running commands on the target with sqlmap is forbidden. Proving the injection is enough"},
+	} {
+		if _, err := d.Exec(`
+INSERT INTO intercept_rules(name, enabled, priority, match_target, match_type, pattern, action, message, timeout_enabled, timeout_seconds, timeout_action)
+SELECT $1, true, 80, 'tool_input', 'regex', $2, 'deny', $3, false, 60, 'deny'
+WHERE NOT EXISTS (SELECT 1 FROM intercept_rules WHERE name = $1)`, r[0], r[1], r[2]); err != nil {
+			return fmt.Errorf("rule %q: %w", r[0], err)
+		}
+	}
+	return d.SetSetting("intercept_default_rules_v4", "done")
 }

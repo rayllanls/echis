@@ -97,4 +97,34 @@ func TestAllowlistLimitsTheNetwork(t *testing.T) {
 	if out := c.ok("ffuf_fuzz", map[string]any{assistantTaskArg: id, "url": "http://" + target + "/FUZZ", "wordlist": "words.txt"}); !strings.Contains(out, "/admin") {
 		t.Errorf("the scanner did not reach the target: %s", out)
 	}
+	// The optional tools are off until the operator turns them on, and work in the isolated area.
+	port, _ := ftp(t, ip.String())
+	login := map[string]any{assistantTaskArg: id, "host": ip.String(), "service": "ftp", "port": port, "users": []string{"lab"}, "passwords": []string{"secret-7"}}
+	c.refused("", "hydra_login", login)
+	if _, err := s.m.pg.Exec(`UPDATE tools SET enabled=true WHERE key IN ('hydra_login','john_crack','sqlmap_test')`); err != nil {
+		t.Fatal(err)
+	}
+	defer s.m.pg.Exec(`UPDATE tools SET enabled=false WHERE key IN ('hydra_login','john_crack','sqlmap_test')`)
+	guide = c.ok("create_task", map[string]any{"description": "lab", "goal": "read http://" + target + "/", "targets": []string{"http://" + target + "/"}})
+	first, _, _ = strings.Cut(guide, "\n")
+	id = strings.TrimPrefix(first, assistantTaskArg+": ") // the tools of a task are chosen when it opens
+	defer s.engine.StopTask(id)
+	login[assistantTaskArg] = id
+	c.ok("insert_assets", map[string]any{assistantTaskArg: id, "assets": []map[string]any{{"type": "ip", "ip": ip.String()}}})
+	bash("echo password > mine.txt")
+	for _, x := range []struct {
+		name, want string
+		input      map[string]any
+	}{
+		{"hydra_login", `"password":"secret-7"`, login},
+		{"john_crack", "lab:password", map[string]any{assistantTaskArg: id, "wordlist": "mine.txt", "format": "md5crypt", "hashes": []string{"lab:$1$abcdefgh$G//4keteveJp0qb8z2DxG/"}}},
+		{"sqlmap_test", `"injections":[]`, map[string]any{assistantTaskArg: id, "url": "http://" + target + "/?id=1", "max_seconds": 5}},
+	} {
+		if _, err := exec.LookPath(strings.Split(x.name, "_")[0]); err != nil {
+			continue
+		}
+		if out := c.ok(x.name, x.input); !strings.Contains(out, x.want) {
+			t.Errorf("%s: %s", x.name, out)
+		}
+	}
 }

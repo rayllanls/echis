@@ -449,7 +449,23 @@ func (s *Server) assistantCreateTask(ctx context.Context, args json.RawMessage) 
 		return nil, err
 	}
 	log.Printf("[task] new task #%s for an external assistant, goal: %s", t.ID, a.Goal)
-	s.launchTask(t, a.Description+" "+a.Goal, false)
+	// The targets are also the scope of the task, which the scanners check.
+	taskID, _ := strconv.ParseInt(t.ID, 10, 64)
+	first := ""
+	for i, target := range a.Targets {
+		kind := map[string]string{"exact_domain": "subdomain", "exact_ip": "ip", "cidr": "cidr"}[rules[i].Kind]
+		if _, err := s.m.Assets().AddAgentScope(taskID, kind, rules[i].Pattern, rules[i].Note, "manual"); err != nil {
+			log.Printf("[task] target %q of task #%s did not enter the scope: %v", target, t.ID, err)
+		}
+		switch {
+		case kind == "cidr": // the assistant registers the hosts it finds in the range
+		case first == "":
+			first = target
+		default:
+			s.seed(t, target)
+		}
+	}
+	s.launchTask(t, first, false)
 	for i := 0; i < 50 && s.resolvedTaskStatus(t) != "running"; i++ { // launchTask starts it in the background
 		select {
 		case <-ctx.Done():

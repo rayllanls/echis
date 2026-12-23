@@ -46,6 +46,30 @@ func TestSeedAssociatesTargetAssetWithTask(t *testing.T) {
 	}
 }
 
+// With a local LLM the target may be another service of the same machine; only the LLM itself is kept
+// out of the scope.
+func TestSeedTargetBesideLocalLLM(t *testing.T) {
+	m, err := NewManager(t.TempDir(), "")
+	if err != nil {
+		t.Skipf("postgres unavailable (%v) — skipping", err)
+	}
+	t.Cleanup(func() { m.Close() })
+	s := &Server{m: m}
+	s.llmCfg.BaseURL = "http://127.0.0.1:11434/v1"
+	for target, want := range map[string]int{"http://127.0.0.1:11434": 0, "http://127.0.0.1:3000": 1} {
+		task, err := m.CreateTask("seed "+target, "seed", nil, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _, _ = m.DeleteTask(task.ID, DeleteTaskOptions{}) })
+		s.seed(task, target)
+		assets, err := m.Assets().QueryByTask(mustTaskID(t, task.ID), "", 20, 0)
+		if err != nil || len(assets) != want {
+			t.Fatalf("%s: %d assets, want %d (%v)", target, len(assets), want, err)
+		}
+	}
+}
+
 func TestDeleteTaskFilesRemovesOnlyOwnedWorkspaceAndTranscripts(t *testing.T) {
 	dataDir := t.TempDir()
 

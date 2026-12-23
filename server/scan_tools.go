@@ -34,6 +34,9 @@ const (
 
 const scanLimits = " It only runs against hosts in the scope of the task and has a limit of speed and time. Its results are leads: confirm each one by hand before calling report_finding."
 
+const wordlistHelp = "paths (4,750 common files and folders), parameters (6,450 names), passwords (the 1,000 most used), " +
+	"a list that the user downloaded, such as rockyou or seclists/Discovery/DNS/subdomains-top1million-5000.txt (ls \"$ECHIS_WORDLISTS\" shows them), or the path of a file in your working folder"
+
 // scanTools run known scanners with the target checked by the server, instead of leaving the target,
 // the speed and the safe options to the command written by the model.
 func (s *Server) scanTools() []actool.CoreTool {
@@ -70,7 +73,7 @@ func (s *Server) scanTools() []actool.CoreTool {
 				"See the web-fuzzing skill to choose the wordlist.",
 			objSchema(map[string]any{
 				"url":          strParam("Full http(s) URL, e.g. https://app.lab/FUZZ"),
-				"wordlist":     strParam("paths (4,750 common files and folders), parameters (6,450 names), passwords (the 1,000 most used), or the path of a file in your working folder"),
+				"wordlist":     strParam(wordlistHelp),
 				"method":       strParam("GET by default"),
 				"headers":      list("Headers, as \"Name: value\""),
 				"body":         strParam("Request body"),
@@ -87,7 +90,7 @@ func (s *Server) scanTools() []actool.CoreTool {
 // installedScanTools leaves out the scanners this machine does not have, so agents do not try them.
 func (s *Server) installedScanTools() []actool.CoreTool {
 	var out []actool.CoreTool
-	for _, t := range s.scanTools() {
+	for _, t := range append(s.scanTools(), s.optionalTools()...) {
 		program, _, _ := strings.Cut(t.Name(), "_")
 		if _, err := exec.LookPath(program); err == nil && (program != "nuclei" || nucleiTemplates() != "") {
 			out = append(out, t)
@@ -107,10 +110,6 @@ func nucleiTemplates() string {
 
 // checkScanTarget returns the reason to refuse the URL, or "".
 func (s *Server) checkScanTarget(ctx context.Context, raw string) string {
-	taskID := agent.RunInfoFrom(ctx).TaskID
-	if taskID <= 0 {
-		return "Scanners only run inside a task, because the task sets the scope"
-	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || strings.ContainsAny(raw, " \t\r\n") {
 		return "url must be one full http:// or https:// address, without spaces"
@@ -118,7 +117,15 @@ func (s *Server) checkScanTarget(ctx context.Context, raw string) string {
 	if u.User != nil {
 		return "url must not carry a user or password; send an Authorization header"
 	}
-	reason, err := s.m.Assets().CheckTaskTarget(taskID, u.Hostname(), raw)
+	return s.checkScanHost(ctx, u.Hostname(), raw)
+}
+
+func (s *Server) checkScanHost(ctx context.Context, host, raw string) string {
+	taskID := agent.RunInfoFrom(ctx).TaskID
+	if taskID <= 0 {
+		return "Scanners only run inside a task, because the task sets the scope"
+	}
+	reason, err := s.m.Assets().CheckTaskTarget(taskID, host, raw)
 	if err != nil {
 		return "The scope of the task could not be read, so the scan was not allowed: " + err.Error()
 	}
@@ -150,41 +157,68 @@ func (b *limitedOutput) Write(p []byte) (int, error) {
 func (s *Server) scan(ctx context.Context, tc *actool.ToolContext, read []string, seconds int, argv ...string) (lines []string, note string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(seconds)*time.Second)
 	defer cancel()
-	cmd := sandbox.Command(ctx, tc.WorkingDir, read, argv[0], argv[1:]...)
-	// Thousands of requests of a scanner would bury the rest of the recorded traffic, so they do not go
-	// through the recording proxy. The operator's own proxy still applies.
-	cmd.Env = withoutProxy(cmd.Env)
-	out, problem := &limitedOutput{limit: scanMaxOutput}, &limitedOutput{limit: 1 << 20}
-	cmd.Stdout, cmd.Stderr = out, problem
-	runErr := cmd.Run()
-	for line := range strings.Lines(out.String()) {
+	out, problem, code, runErr := runLimited(ctx, tc, read, nil, argv)
+	for line := range strings.Lines(out) {
 		if line = strings.TrimSpace(line); strings.HasPrefix(line, "{") {
 			lines = append(lines, line)
 		}
 	}
-	var exit *exec.ExitError
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		note = fmt.Sprintf("Stopped after %d seconds: the part that was not tested says nothing about the target", seconds)
 	case ctx.Err() != nil:
 		return nil, "", ctx.Err()
-	case errors.As(runErr, &exit):
-		return nil, "", fmt.Errorf("%s failed (exit code %d): %s", argv[0], exit.ExitCode(), lastText(problem.String()+"\n"+out.String()))
 	case runErr != nil:
 		return nil, "", runErr
+	case code != 0:
+		return nil, "", fmt.Errorf("%s failed (exit code %d): %s", argv[0], code, lastText(problem+"\n"+out))
 	}
-	if out.Len() >= scanMaxOutput {
+	if len(out) >= scanMaxOutput {
 		note = strings.TrimSpace(note + " The output was too large and part of it was lost.")
 	}
 	return lines, note, nil
 }
 
+// runLimited runs a program in the isolated area, keeping only the start of an output that is too large.
+func runLimited(ctx context.Context, tc *actool.ToolContext, read, env, argv []string) (stdout, stderr string, code int, err error) {
+	cmd := sandbox.Command(ctx, tc.WorkingDir, read, argv[0], argv[1:]...)
+	// Thousands of requests of a scanner would bury the rest of the recorded traffic, so they do not go
+	// through the recording proxy. The operator's own proxy still applies.
+	cmd.Env = append(withoutProxy(cmd.Env), env...)
+	out, problem := &limitedOutput{limit: scanMaxOutput}, &limitedOutput{limit: 1 << 20}
+	cmd.Stdout, cmd.Stderr = out, problem
+	err = cmd.Run()
+	if exit := (*exec.ExitError)(nil); errors.As(err, &exit) {
+		code, err = exit.ExitCode(), nil
+	}
+	return out.String(), problem.String(), code, err
+}
+
+// findWordlist turns the name given by the model into a file.
+func (s *Server) findWordlist(name string, tc *actool.ToolContext) (string, error) {
+	switch name {
+	case "":
+		return "", errors.New("wordlist is required")
+	case "paths", "parameters", "passwords":
+		return filepath.Join(s.skillDir, "web-fuzzing", "wordlists", name+".txt"), nil
+	}
+	if path, ok, err := s.wordlistPath(name); ok {
+		return path, err
+	}
+	if !filepath.IsAbs(name) {
+		name = filepath.Join(tc.WorkingDir, name)
+	}
+	return name, nil
+}
+
 var ansi = regexp.MustCompile("\x1b\\[[0-9;]*[A-Za-z]")
 
+// lastText shortens what a program wrote. The cause of an error is at the end for most of them, and in
+// the first lines for the ones that then print their whole help, such as ffuf.
 func lastText(s string) string {
 	s = strings.TrimSpace(ansi.ReplaceAllString(s, ""))
 	if len(s) > 1500 {
-		s = "…" + s[len(s)-1500:]
+		s = strings.ToValidUTF8(s[:400]+"\n…\n"+s[len(s)-1100:], "")
 	}
 	return s
 }
@@ -329,16 +363,9 @@ func (s *Server) runFfuf(ctx context.Context, in json.RawMessage, tc *actool.Too
 	if !strings.Contains(a.URL+a.Body+strings.Join(a.Headers, "\n"), "FUZZ") {
 		return actool.Errorf("Write FUZZ where the words go: in url, headers or body"), nil
 	}
-	words := a.Wordlist
-	switch a.Wordlist {
-	case "paths", "parameters", "passwords":
-		words = filepath.Join(s.skillDir, "web-fuzzing", "wordlists", a.Wordlist+".txt")
-	case "":
-		return actool.Errorf("wordlist is required"), nil
-	default:
-		if !filepath.IsAbs(words) {
-			words = filepath.Join(tc.WorkingDir, words)
-		}
+	words, err := s.findWordlist(a.Wordlist, tc)
+	if err != nil {
+		return actool.Errorf(err.Error()), nil
 	}
 	for name, v := range map[string]string{"match_codes": a.MatchCodes, "filter_codes": a.FilterCodes, "filter_size": a.FilterSize} {
 		if v != "" && !scanCodes.MatchString(v) {

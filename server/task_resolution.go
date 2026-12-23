@@ -29,7 +29,7 @@ func (s *Server) resolutionFromProfile(p *db.LLMProfile, source string) taskLLMR
 		Model:     p.Model,
 		Source:    source,
 	}
-	if p.APIKey == "" {
+	if !p.Usable() {
 		result.Reason = "The LLM profile has no API key"
 		return result
 	}

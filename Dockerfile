@@ -15,7 +15,7 @@ ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
 # Node 20.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bubblewrap passt iproute2 ripgrep curl wget vim git jq unzip \
+      ca-certificates bubblewrap passt iproute2 hydra john sqlmap ripgrep curl wget vim git jq unzip \
       dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \

@@ -14,6 +14,9 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - `wstg-checklist` skill: tracks which tests of the OWASP Web Security Testing Guide were done, were not done or do not apply.
 - `nuclei_scan` and `ffuf_fuzz` tools: Nuclei and ffuf with the target checked against the scope of the task and limits of speed and time. The `web-fuzzing` skill brings three small wordlists from SecLists.
 - Tasks run by Claude Code, Codex, OpenCode or another assistant through MCP, with the account it already has and no API key in Echis. The assistant uses the tools of the agents, with the same isolation, blocking rules, approvals and records. Settings and token in System → LLM.
+- System → Wordlists: SecLists 2026.2 and rockyou with one click, with the size shown, integrity check and removal. The agents use them in `ffuf_fuzz` and in their commands.
+- Optional tools, off until you turn them on in System → Tools: `hydra_login` (at most 5 passwords per account every 30 minutes), `john_crack` and `sqlmap_test` (only detects the injection).
+- Local models without an API key: Ollama, LM Studio, vLLM and others on this machine or on the local network. The connection test warns when the Ollama model cannot call tools or was loaded with a small context.
 - MCP server to look up tasks and findings (`adapters/mcp`), with instructions for Claude Code, Codex, OpenCode and Antigravity. The password can stay in a file, out of the settings of the assistant.
 
 ### Changed
@@ -25,6 +28,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 - Commands, scripts, file tools and local MCP servers of the agents run isolated from the machine with bubblewrap: they can write only in the folder of their task and cannot see the server's files. Without bubblewrap, commands are refused. See "Command isolation" in the README.
 - In a task with an allowlist, commands, scanners and local MCP servers only reach what is in it, now at the network level: other addresses are unreachable and other names are not resolved. Needs `passt`. See "Network blocking" in the README.
+- Two new blocking rules: guessing passwords in the terminal, and extracting data or running commands on the target with sqlmap.
 - The recording proxy no longer lets a WebSocket request leave the tunnel it came in and reach another host.
 - The file manager and the uploads no longer follow links left by a command in the folder of a task.
 - The database password and the LLM keys given as environment variables are no longer visible to the commands of the agents.
@@ -32,6 +36,12 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Asset blocking rules are also checked against the targets written in commands.
 - When a task has an allowlist, the URLs, addresses and ranges written in commands must be in it.
 - A blocking rule that is broken or cannot be read now blocks the call instead of letting it through.
+
+### Fixed
+
+- The targets given by an assistant when it creates a task are now the scope of the task. Before, the scanners refused them until the assistant registered them.
+- With an LLM on the same machine, other services of that machine can be a target; only the address and port of the LLM are kept out.
+- The error of a scanner now shows its cause instead of only the end of its help.
 
 ### Removed
 

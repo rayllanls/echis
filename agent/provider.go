@@ -148,7 +148,8 @@ func compactionConfig(windowTokens int) *compaction.Config {
 //	ARTEX_LLM_MODEL    = model id        (default: per provider)
 //	ARTEX_LLM_BASE_URL = endpoint        (optional)
 //	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
-//	ANTHROPIC_API_KEY / OPENAI_API_KEY         = credentials
+//	ANTHROPIC_API_KEY / OPENAI_API_KEY         = credentials (not needed for a local endpoint, with
+//	                       ARTEX_LLM_PROVIDER and ARTEX_LLM_BASE_URL set)
 func FromEnv() (Config, bool) {
 	prov := os.Getenv("ARTEX_LLM_PROVIDER")
 	anthKey := config.Secret("ANTHROPIC_API_KEY")
@@ -192,7 +193,7 @@ func FromEnv() (Config, bool) {
 			c.Model = "claude-opus-4-8"
 		}
 	}
-	if c.APIKey == "" {
+	if !c.Usable() {
 		return Config{}, false
 	}
 	return c, true
@@ -246,6 +247,12 @@ func isFalsy(s string) bool {
 	return false
 }
 
+// KeyOptional reports whether the endpoint is a local one, which works without an API key.
+func (c Config) KeyOptional() bool { return config.KeyOptional(c.BaseURL) }
+
+// Usable reports whether the config can send requests: it has a key or does not need one.
+func (c Config) Usable() bool { return c.APIKey != "" || c.KeyOptional() }
+
 // Provider returns the short provider name ("anthropic"/"openai").
 func (c Config) Provider() string {
 	switch c.Format {
@@ -265,10 +272,16 @@ func (c Config) NewProvider() (llm.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	key := c.APIKey
+	if key == "" && c.KeyOptional() {
+		// Local servers ignore the key. An empty one would make the SDK take OPENAI_API_KEY or
+		// ANTHROPIC_API_KEY from the environment and send it to them.
+		key = "none"
+	}
 	lc := llm.Config{
 		Format:     c.Format,
 		BaseURL:    c.BaseURL,
-		APIKey:     c.APIKey,
+		APIKey:     key,
 		Model:      c.Model,
 		HTTPClient: client,
 	}
@@ -469,7 +482,11 @@ func TestConnection(ctx context.Context, c Config) (time.Duration, string, error
 	if err != nil {
 		return 0, "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	limit := 30 * time.Second
+	if c.KeyOptional() {
+		limit = 3 * time.Minute // a local server first loads the model, and may run without a GPU
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	// Capture the raw wire data: what a connection test needs most is what the gateway really answered
 	// (status code + body), and that is lost once norma decodes the response into StreamEvents.

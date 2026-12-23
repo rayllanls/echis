@@ -29,6 +29,15 @@ const toolCols = `key, system, description, schema, agents, enabled, kind, exec,
 // startup — that's what keeps page edits from being wiped every restart. Use
 // UpsertToolForce for an explicit "reset to code default".
 func (d *DB) SeedTool(key, desc string, schema, agents json.RawMessage) error {
+	return d.seedTool(key, desc, schema, agents, true)
+}
+
+// SeedToolDisabled is SeedTool for a tool that the operator has to turn on.
+func (d *DB) SeedToolDisabled(key, desc string, schema, agents json.RawMessage) error {
+	return d.seedTool(key, desc, schema, agents, false)
+}
+
+func (d *DB) seedTool(key, desc string, schema, agents json.RawMessage, enabled bool) error {
 	if len(schema) == 0 {
 		schema = json.RawMessage("{}")
 	}
@@ -37,8 +46,8 @@ func (d *DB) SeedTool(key, desc string, schema, agents json.RawMessage) error {
 	}
 	_, err := d.Exec(`
 INSERT INTO tools(key, system, description, schema, agents, enabled)
-VALUES ($1, true, $2, $3, $4, true)
-ON CONFLICT (key) DO NOTHING`, key, desc, schema, agents)
+VALUES ($1, true, $2, $3, $4, $5)
+ON CONFLICT (key) DO NOTHING`, key, desc, schema, agents, enabled)
 	return err
 }
 

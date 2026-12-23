@@ -17,7 +17,7 @@ func TestPoolProfilesOrder(t *testing.T) {
 	if err != nil {
 		t.Skipf("postgres unavailable (%v) — skipping", err)
 	}
-	defer d.Close()
+	t.Cleanup(func() { d.Close() }) // runs after the cleanups below
 
 	mk := func(name string, priority int, exclude bool, key string) int64 {
 		id, err := d.SaveProfile(&LLMProfile{
@@ -34,6 +34,11 @@ func TestPoolProfilesOrder(t *testing.T) {
 	hi := mk("t-pool-hi", 9, false, "k2")
 	mk("t-pool-excluded", 99, true, "k3") // excluded despite the top priority
 	mk("t-pool-nokey", 50, false, "")     // no key → cannot serve anything
+	local, err := d.SaveProfile(&LLMProfile{Name: "t-pool-local", Format: "openai", Model: "m", BaseURL: "http://127.0.0.1:11434/v1", Priority: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Exec(`DELETE FROM llm_profiles WHERE id=$1`, local) })
 
 	chain, err := d.PoolProfiles()
 	if err != nil {
@@ -42,7 +47,7 @@ func TestPoolProfilesOrder(t *testing.T) {
 	var got []int64
 	for _, p := range chain {
 		switch p.Name {
-		case "t-pool-lo", "t-pool-hi":
+		case "t-pool-lo", "t-pool-hi", "t-pool-local":
 			got = append(got, p.ID)
 		case "t-pool-excluded":
 			t.Fatal("pool_exclude profile entered the failover chain")
@@ -50,8 +55,38 @@ func TestPoolProfilesOrder(t *testing.T) {
 			t.Fatal("keyless profile entered the failover chain")
 		}
 	}
-	if len(got) != 2 || got[0] != hi || got[1] != lo {
-		t.Fatalf("chain order = %v, want [hi=%d lo=%d]", got, hi, lo)
+	if len(got) != 3 || got[0] != hi || got[1] != local || got[2] != lo { // a local endpoint needs no key
+		t.Fatalf("chain order = %v, want [hi=%d local=%d lo=%d]", got, hi, local, lo)
+	}
+}
+
+// The key belongs to the provider it was typed for: moving the profile to a local endpoint drops it,
+// and every other edit without a key keeps it.
+func TestProfileKeyDoesNotFollowToLocalEndpoint(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		t.Skipf("postgres unavailable (%v) — skipping", err)
+	}
+	t.Cleanup(func() { d.Close() }) // runs after the cleanups below
+	p := &LLMProfile{Name: "t-key-move", Format: "openai", Model: "m", BaseURL: "https://api.example.com/v1", APIKey: "sk-hosted"}
+	if p.ID, err = d.SaveProfile(p); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Exec(`DELETE FROM llm_profiles WHERE id=$1`, p.ID) })
+	for _, step := range []struct{ base, key, want string }{
+		{"https://api.example.com/v2", "", "sk-hosted"},
+		{"http://127.0.0.1:11434/v1", "", ""},
+		{"http://127.0.0.1:11434/v1", "local-key", "local-key"},
+		{"http://127.0.0.1:11434/v1", "", "local-key"},
+	} {
+		p.BaseURL, p.APIKey = step.base, step.key
+		if _, err := d.SaveProfile(p); err != nil {
+			t.Fatal(err)
+		}
+		got, err := d.ProfileByID(p.ID)
+		if err != nil || got.APIKey != step.want {
+			t.Fatalf("%s: key %q, want %q (%v)", step.base, got.APIKey, step.want, err)
+		}
 	}
 }
 

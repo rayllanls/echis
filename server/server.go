@@ -45,6 +45,8 @@ type Server struct {
 	engine *Engine
 	ctx    context.Context
 	code   codeScans
+	lists  listDownloads
+	logins loginAttempts
 
 	skillDir string // root directory for skill subdirectories
 	jwtKey   []byte // HS256 signing key loaded from / generated into dataDir/jwt.key
@@ -341,7 +343,7 @@ func (s *Server) loadLLMConfig() (agent.Config, bool) {
 	cfg.MaxTokens, cfg.MaxTokensField = p.MaxTokens, p.MaxTokensField
 	cfg.SessionHeaderKey = p.SessionHeaderKey
 	s.applyProfileRetry(&cfg, p)
-	if cfg.APIKey == "" {
+	if !cfg.Usable() {
 		return cfg, false
 	}
 	s.cfgMu.Lock()
@@ -516,7 +518,7 @@ func (s *Server) loadProfileConfig(id int64) (agent.Config, bool) {
 	cfg.MaxTokens, cfg.MaxTokensField = p.MaxTokens, p.MaxTokensField
 	cfg.SessionHeaderKey = p.SessionHeaderKey
 	s.applyProfileRetry(&cfg, p)
-	if cfg.APIKey == "" {
+	if !cfg.Usable() {
 		return cfg, false
 	}
 	return cfg, true
@@ -778,6 +780,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/exploration/findings/{id}/retests", s.startFindingRetest)
 	mux.HandleFunc("PATCH /api/exploration/findings/{id}", s.patchFinding)
 	mux.HandleFunc("DELETE /api/exploration/findings/{id}", s.deleteFinding)
+	mux.HandleFunc("GET /api/wordlists", s.listWordlists)
+	mux.HandleFunc("POST /api/wordlists/{id}", s.downloadWordlist)
+	mux.HandleFunc("DELETE /api/wordlists/{id}", s.removeWordlist)
 	mux.HandleFunc("GET /api/code/scans", s.listCodeScans)
 	mux.HandleFunc("POST /api/code/scans", s.startCodeScan)
 	mux.HandleFunc("POST /api/code/scans/upload", s.uploadCodeScan)
@@ -1360,12 +1365,12 @@ func (s *Server) setLLM(w http.ResponseWriter, r *http.Request) {
 		}
 		cfg.ContextWindowK = k
 	}
-	if cfg.APIKey == "" {
+	if cfg.APIKey == "" && !cfg.KeyOptional() { // the key of another provider never goes to a local endpoint
 		s.cfgMu.Lock()
 		cfg.APIKey = s.llmCfg.APIKey // keep existing key if not re-entered
 		s.cfgMu.Unlock()
 	}
-	if cfg.APIKey == "" {
+	if !cfg.Usable() {
 		writeErr(w, 400, "api_key required")
 		return
 	}
@@ -1431,19 +1436,19 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 	if req.ProfileID != nil && (cfg.APIKey == "" || cfg.SessionHeaderKey == "") {
 		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
 			if cfg.APIKey == "" {
-				cfg.APIKey = p.APIKey
+				cfg.APIKey = storedKey(p, cfg.BaseURL)
 			}
 			if cfg.SessionHeaderKey == "" {
 				cfg.SessionHeaderKey = p.SessionHeaderKey
 			}
 		}
 	}
-	if cfg.APIKey == "" {
+	if cfg.APIKey == "" && !cfg.KeyOptional() { // the key of another provider never goes to a local endpoint
 		s.cfgMu.Lock()
 		cfg.APIKey = s.llmCfg.APIKey
 		s.cfgMu.Unlock()
 	}
-	if cfg.APIKey == "" {
+	if !cfg.Usable() {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "No API key was provided"})
 		return
 	}
@@ -1457,9 +1462,17 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 	}
 	// Return the model's actual reply, so "test passed" has evidence: it really spoke, not just HTTP
 	// 200.
-	writeJSON(w, 200, map[string]any{
+	out := map[string]any{
 		"ok": true, "latency_ms": lat.Milliseconds(), "model": cfg.Model, "reply": truncateReply(reply),
-	})
+	}
+	if info, ok := ollamaModel(r.Context(), cfg); ok {
+		if !info.Tools {
+			writeJSON(w, 200, map[string]any{"ok": false, "error": "The model answers, but it does not support tool calls, which the agents need. Choose a model marked \"tools\" in the Ollama library"})
+			return
+		}
+		out["context_tokens"] = info.Context
+	}
+	writeJSON(w, 200, out)
 }
 
 // truncateReply clips a connection-test reply for display. A model told to answer
@@ -1691,18 +1704,16 @@ func schemeForPort(p int) string {
 	return "http"
 }
 
-// llmHost returns the host of the configured LLM endpoint (to keep it out of scope).
-func (s *Server) llmHost() string {
+// llmAddress returns the host and port of the configured LLM endpoint (to keep it out of scope). The
+// port matters with a local LLM: the target may be another service of the same machine.
+func (s *Server) llmAddress() (string, int) {
 	s.cfgMu.Lock()
 	base := s.llmCfg.BaseURL
 	s.cfgMu.Unlock()
-	if base == "" {
-		return ""
+	if u, err := url.Parse(base); err == nil && u.Hostname() != "" {
+		return strings.ToLower(u.Hostname()), portOr(u.Port(), defaultPort(strings.ToLower(u.Scheme)))
 	}
-	if u, err := url.Parse(base); err == nil {
-		return strings.ToLower(u.Hostname())
-	}
-	return ""
+	return "", 0
 }
 
 func (s *Server) seed(t *Task, text string) {
@@ -1712,7 +1723,7 @@ func (s *Server) seed(t *Task, text string) {
 		return
 	}
 	// P0-1 guard: never treat the configured LLM gateway as a target.
-	if gw := s.llmHost(); gw != "" && host == gw {
+	if gw, gwPort := s.llmAddress(); host == gw && port == gwPort {
 		log.Printf("[seed] task %s: %q is the LLM gateway and cannot be a pentest target", t.ID, host)
 		return
 	}

@@ -24,6 +24,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/agent"
+	"github.com/Autumn-27/artex/config"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/skill"
@@ -862,6 +863,18 @@ func (s *Server) pgResetTool(w http.ResponseWriter, r *http.Request) {
 		}
 		schema, _ := json.Marshal(t.InputSchema())
 		if err := pg.UpsertToolForce(t.Name(), t.Description(), schema, scanToolAgents); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+		return
+	}
+	for _, t := range s.optionalTools() {
+		if t.Name() != key {
+			continue
+		}
+		schema, _ := json.Marshal(t.InputSchema())
+		if err := pg.UpdateTool(key, t.Description(), schema, scanToolAgents, false); err != nil {
 			writeErr(w, 500, err.Error())
 			return
 		}
@@ -2023,10 +2036,10 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 	apiKey := strings.TrimSpace(req.APIKey)
 	if apiKey == "" && req.ProfileID != nil {
 		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
-			apiKey = p.APIKey
+			apiKey = storedKey(p, req.BaseURL)
 		}
 	}
-	if apiKey == "" {
+	if apiKey == "" && !config.KeyOptional(req.BaseURL) {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "No API key was provided"})
 		return
 	}
@@ -2044,7 +2057,9 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 	}
 	bearerHdr := func() http.Header {
 		h := http.Header{}
-		h.Set("Authorization", "Bearer "+apiKey)
+		if apiKey != "" {
+			h.Set("Authorization", "Bearer "+apiKey)
+		}
 		return h
 	}
 	anthropicHdr := func() http.Header {

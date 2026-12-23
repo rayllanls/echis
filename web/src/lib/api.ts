@@ -108,6 +108,7 @@ import type {
   UsageStats,
   WorkspaceFile,
   WorkspaceListing,
+  Wordlist,
 } from "@/lib/types";
 
 function getToken(): string | null {
@@ -988,7 +989,7 @@ export const api = {
   ) =>
     // reply = what the model really answered (truncated); the backend fails a profile that answers
     // nothing
-    post<{ ok: boolean; error?: string; latency_ms?: number; model?: string; reply?: string }>("/llm/test", {
+    post<{ ok: boolean; error?: string; latency_ms?: number; model?: string; reply?: string; context_tokens?: number }>("/llm/test", {
       provider,
       model,
       base_url,
@@ -1029,6 +1030,9 @@ export const api = {
   // Clears the breaker so the next call tries the profile at once; no id = clear all.
   resetLLMPool: (id?: string) => post<LLMPoolStatus>("/llm/pool/reset", { id: id ? Number(id) : 0 }),
   // Global retry policy (attempts + interval of the five layers). All 0 = built-in defaults.
+  wordlists: () => get<Wordlist[]>("/wordlists"),
+  downloadWordlist: (id: string) => post<{ ok: boolean }>(`/wordlists/${id}`),
+  removeWordlist: (id: string) => del<{ ok: boolean }>(`/wordlists/${id}`),
   assistantStatus: () => get<{ enabled: boolean }>("/assistant"),
   assistantNewToken: () => post<{ token: string }>("/assistant/token", {}),
   assistantDropToken: () => del<{ enabled: boolean }>("/assistant/token"),

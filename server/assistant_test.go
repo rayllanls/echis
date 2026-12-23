@@ -104,7 +104,7 @@ func newAssistantTest(t *testing.T) (*Server, *mcpTester) {
 
 func (c *mcpTester) newTask(s *Server) (string, *Task) {
 	c.t.Helper()
-	guide := c.ok("create_task", map[string]any{"description": "lab", "goal": "read the flag", "targets": []string{"http://10.9.8.7:3000/", "lab.example.test"}})
+	guide := c.ok("create_task", map[string]any{"description": "lab", "goal": "read the flag", "targets": []string{"http://10.9.8.7:3000/", "lab.example.test", "10.9.9.0/30"}})
 	first, _, _ := strings.Cut(guide, "\n")
 	id := strings.TrimPrefix(first, assistantTaskArg+": ")
 	task, ok := s.m.Task(id)
@@ -191,6 +191,14 @@ func TestAssistantRunsTask(t *testing.T) {
 	}
 	if got := s.resolvedTaskStatus(task); got != "running" {
 		t.Fatalf("status = %s", got)
+	}
+
+	// Every target given at creation is in the scope, so the scanners accept it.
+	for host, in := range map[string]bool{"10.9.8.7": true, "lab.example.test": true, "10.9.8.8": false, "10.9.9.2": true, "other.lab.example.test": false} {
+		reason, err := s.m.Assets().CheckTaskTarget(mustTaskID(t, id), host, "http://"+host+"/")
+		if err != nil || (reason == "") != in {
+			t.Fatalf("%s in the scope = %q, %v; want %v", host, reason, err, in)
+		}
 	}
 
 	// Commands start in the folder of the task, under the rules of the task.

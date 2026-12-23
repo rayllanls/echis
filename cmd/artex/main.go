@@ -120,9 +120,14 @@ func run() int {
 	if abs, err := filepath.Abs(skillDir); err == nil {
 		skillDir = abs
 	}
+	// The isolated area shows the real folder; a link to it would point nowhere there.
+	if real, err := filepath.EvalSymlinks(skillDir); err == nil {
+		skillDir = real
+	}
 	log.Printf("[config] Skill folder: %s", skillDir)
 	// Before any agent runs; from here on the "bash" of this process is the isolated one.
-	err = sandbox.Setup(sandbox.Options{Data: mgr.Dir(), App: config.BaseDir(), Skills: skillDir, CACert: mgr.RecordingCACert()})
+	err = sandbox.Setup(sandbox.Options{Data: mgr.Dir(), App: config.BaseDir(), Skills: skillDir, CACert: mgr.RecordingCACert(),
+		Wordlists: filepath.Join(mgr.Dir(), "wordlists")})
 	switch {
 	case err != nil:
 		log.Printf("[sandbox] The commands of the agents will be REFUSED because they cannot be isolated: %v. See \"Command isolation\" in the README.", err)

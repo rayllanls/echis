@@ -500,11 +500,16 @@ func (s *Server) seedOrchestrationTools() {
 		schema, _ := json.Marshal(t.InputSchema())
 		_ = s.m.PG().SeedTool(t.Name(), t.Description(), schema, scanToolAgents)
 	}
+	for _, t := range s.optionalTools() {
+		schema, _ := json.Marshal(t.InputSchema())
+		_ = s.m.PG().SeedToolDisabled(t.Name(), t.Description(), schema, scanToolAgents)
+	}
 	for _, t := range s.platformTools() {
 		schema, _ := json.Marshal(t.InputSchema())
 		_ = s.m.PG().SeedTool(t.Name(), t.Description(), schema, autoAgents)
 	}
 	s.refreshBuiltinToolSchemas()
+	s.refreshScanToolSchemas()
 	s.seedAutoDefaultBindings()
 	s.seedPlannerDefaultBindings()
 	s.seedPlannerListAssetsBinding()
@@ -564,6 +569,22 @@ func (s *Server) refreshBuiltinToolSchemas() {
 	}
 	_ = s.m.pg.SetSetting(flag, "true")
 	log.Printf("[tools] orchestration/platform tool schemas reset to the code defaults (once)")
+}
+
+// refreshScanToolSchemas brings the current text of the scanners to old databases (once per version).
+func (s *Server) refreshScanToolSchemas() {
+	const flag = "scan_tool_schema_refresh_v1_wordlists"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	for _, t := range s.scanTools() {
+		schema, _ := json.Marshal(t.InputSchema())
+		if err := s.m.pg.RefreshToolDefaults(t.Name(), t.Description(), schema); err != nil {
+			log.Printf("[tools] refresh %s: %v", t.Name(), err)
+			return
+		}
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
 }
 
 // unbindGoalMetDefault removes goal_met's default "planner" binding ONCE (guarded by
