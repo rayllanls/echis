@@ -46,6 +46,11 @@ func (s *Server) startTaskEngine(t *Task) {
 	if ctx.Err() != nil || s.engine.IsDeleting(t.ID) {
 		return
 	}
+	if t.External {
+		s.addRawGoal(t) // the assistant breaks it down with set_goals, if it needs to
+		s.engine.Run(s.ctx, t)
+		return
+	}
 	s.engine.emitActivity(t, db.Activity{Worker: "planner", Kind: "round",
 		Summary: "Round 0: goal breakdown"})
 	goals := s.createGoals(ctx, t, func(r db.Activity) {
@@ -72,8 +77,8 @@ func (s *Server) occupiesConcurrencySlot(t *Task) bool {
 		return false
 	}
 	lifecycle := t.lifecycleSnapshot()
-	if lifecycle.Queued || lifecycle.Paused || isTerminalStatus(lifecycle.Status) {
-		return false
+	if t.External || lifecycle.Queued || lifecycle.Paused || isTerminalStatus(lifecycle.Status) {
+		return false // an external task does not use the LLM that the limit protects
 	}
 	// Deletion temporarily pauses the Engine but has not committed yet. Preserve
 	// the task's slot until PostgreSQL deletion succeeds; otherwise FIFO promotion
@@ -173,7 +178,7 @@ func (s *Server) admitTaskWhen(t *Task, mode string, requirePaused bool) (queued
 
 	readyBacklog := enabled && s.hasReadyQueuedTask(t.ID)
 	atCapacity := enabled && s.runningTaskCount(t.ID) >= limit
-	shouldQueue := enabled && (!ready || readyBacklog || atCapacity)
+	shouldQueue := enabled && !t.External && (!ready || readyBacklog || atCapacity)
 
 	// Install the execution barrier before reviving a terminal/paused task. Without
 	// this ordering, its already-running worker loops can claim the newly-opened
@@ -365,6 +370,19 @@ func (s *Server) reviveTask(t *Task) {
 	}
 }
 
+// addRawGoal stores the goal of the task, as written, as its only goal.
+func (s *Server) addRawGoal(t *Task) {
+	g := strings.TrimSpace(t.Goal)
+	if g == "" {
+		return
+	}
+	origin, _ := t.Store.OriginFactID()
+	id, _ := t.Store.AddNode(db.KindGoal, map[string]any{"text": g}, 0, "open", "system", nil)
+	if origin > 0 && id > 0 {
+		_ = t.Store.Link(origin, db.RelSpawns, id) // goal descends from the task root (origin fact)
+	}
+}
+
 // createGoals materializes the goal node(s) under the task root (rel objective).
 // Decomposition is done ENTIRELY by the LLM (the project requires an LLM). There is
 // no rule-based fallback splitter — it only ever produced garbage (shredded URLs,
@@ -401,11 +419,7 @@ func (s *Server) createGoals(ctx context.Context, t *Task, emit func(db.Activity
 		// only path that writes here — decomposed goals are already persisted by the tool.
 		if g := strings.TrimSpace(t.Goal); g != "" {
 			log.Printf("[goals] task %s: the LLM returned no goals; using the original goal as the only one", t.ID)
-			origin, _ := t.Store.OriginFactID()
-			id, _ := t.Store.AddNode(db.KindGoal, map[string]any{"text": g}, 0, "open", "system", nil)
-			if origin > 0 && id > 0 {
-				_ = t.Store.Link(origin, db.RelSpawns, id) // goal descends from the task root (origin fact)
-			}
+			s.addRawGoal(t)
 			specs = []goalSpec{{Text: g}}
 		}
 	}

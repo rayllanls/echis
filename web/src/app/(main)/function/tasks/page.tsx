@@ -2840,7 +2840,7 @@ function CategoryManagementSheet({
       }
       onChanged();
     } catch (error) {
-      toast.error(t(`Could not ${selectedView === "new" ? t("create", "criar") : t("update", "atualizar")} category: ${(error as Error).message}`, `Falha ao ${selectedView === "new" ? t("create", "criar") : t("update", "atualizar")} categoria: ${(error as Error).message}`));
+      toast.error(t(`Could not ${selectedView === "new" ? t("Create", "Criar") : t("update", "atualizar")} category: ${(error as Error).message}`, `Falha ao ${selectedView === "new" ? t("create", "criar") : t("update", "atualizar")} categoria: ${(error as Error).message}`));
     } finally {
       setSaving(false);
     }
@@ -3095,6 +3095,7 @@ function CreateTaskSheet({
   const [sourceTaskIDs, setSourceTaskIDs] = React.useState<string[]>([]);
   const [companyIDs, setCompanyIDs] = React.useState<number[]>([]);
   const [llmProfileIDs, setLLMProfileIDs] = React.useState<string[]>([]);
+  const [external, setExternal] = React.useState(false); // run by an assistant connected through MCP instead of the Agents
   const [creating, setCreating] = React.useState(false);
   const [timeoutMin, setTimeoutMin] = React.useState(""); // task-level timeout (minutes); empty/0 = no limit
   const [heartbeatMin, setHeartbeatMin] = React.useState("10"); // planner heartbeat (minutes); default 10, minimum 10 (same as the backend)
@@ -3162,11 +3163,12 @@ function CreateTaskSheet({
         categoryId: categoryID,
         description: description.trim(),
         goal: goal.trim(),
-        llmProfileIds: llmProfileIDs.map(Number),
+        llmProfileIds: external ? [] : llmProfileIDs.map(Number),
+        external,
         sourceTaskIds: sourceTaskIDs,
         companyIds: companyIDs,
         timeoutSeconds: timeoutSec,
-        seedFirstIntent,
+        seedFirstIntent: seedFirstIntent && !external,
         planHeartbeatSeconds: heartbeatSec,
         coverageEnabled,
         interceptRules: interceptRules
@@ -3182,6 +3184,7 @@ function CreateTaskSheet({
       setSourceTaskIDs([]);
       setCompanyIDs([]);
       setLLMProfileIDs([]);
+      setExternal(false);
       setTimeoutMin("");
       setHeartbeatMin("10");
       setSeedFirstIntent(false);
@@ -3336,16 +3339,35 @@ function CreateTaskSheet({
               </FieldDescription>
             </Field>
             <Field>
-              <FieldLabel htmlFor="llm-profiles">{t("LLM profile chain", "Cadeia de perfis LLM")}</FieldLabel>
-              <TaskLLMProfileChain
-                profiles={profiles}
-                value={llmProfileIDs}
-                onValueChange={setLLMProfileIDs}
-                inputId="llm-profiles"
-                portalContainer={sheetContentRef}
-              />
-              <FieldDescription>{t("Failover follows the list order; the first item is current and the next is used only when quota is clearly exhausted.", "O failover segue a ordem da lista; o primeiro é o atual e só troca quando a cota acaba.")}</FieldDescription>
+              <FieldLabel htmlFor="run-by">{t("Who runs it", "Quem executa")}</FieldLabel>
+              <Select value={external ? "assistant" : "agents"} onValueChange={(v) => setExternal(v === "assistant")}>
+                <SelectTrigger id="run-by">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="agents">{t("Agents of Echis (LLM with API key)", "Agents do Echis (LLM com API key)")}</SelectItem>
+                  <SelectItem value="assistant">{t("Claude Code, Codex or another assistant (MCP)", "Claude Code, Codex ou outro assistente (MCP)")}</SelectItem>
+                </SelectContent>
+              </Select>
+              {external && (
+                <FieldDescription>
+                  {t("The task waits for the assistant. After creating it, ask the assistant to open the task by its number. To connect one: System → LLM.", "A tarefa espera o assistente. Depois de criar, peça para ele abrir a tarefa pelo número. Para conectar um: Sistema → LLM.")}
+                </FieldDescription>
+              )}
             </Field>
+            {!external && (
+              <Field>
+                <FieldLabel htmlFor="llm-profiles">{t("LLM profile chain", "Cadeia de perfis LLM")}</FieldLabel>
+                <TaskLLMProfileChain
+                  profiles={profiles}
+                  value={llmProfileIDs}
+                  onValueChange={setLLMProfileIDs}
+                  inputId="llm-profiles"
+                  portalContainer={sheetContentRef}
+                />
+                <FieldDescription>{t("Failover follows the list order; the first item is current and the next is used only when quota is clearly exhausted.", "O failover segue a ordem da lista; o primeiro é o atual e só troca quando a cota acaba.")}</FieldDescription>
+              </Field>
+            )}
 
             {/* Advanced parameters are collapsed by default: timeout/heartbeat/first intent only take
                 space when opened, which keeps the usual path clean. */}
@@ -3423,7 +3445,7 @@ function CreateTaskSheet({
           </SheetClose>
           <Button onClick={createTask} disabled={creating || uploading}>
             {creating && <Spinner data-icon="inline-start" />}
-            {creating ? t("Creating", "Criando") : t("create", "criar")}
+            {creating ? t("Creating", "Criando") : t("Create", "Criar")}
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -31,6 +31,7 @@ import { api } from "@/lib/api";
 import type { LLMPoolMember, LLMPoolStatus, LLMProfile, LLMRetryOverride } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+import { AssistantPanel } from "./_components/assistant";
 import { ProfileRetryFields, RetryPolicyPanel, ZERO_OVERRIDE } from "./_components/retry";
 
 // The thinking switch (thinking.type) and the thinking effort (reasoning_effort) are two INDEPENDENT
@@ -784,6 +785,7 @@ function ProfileSheet({
 export default function LLMPage() {
   const [profiles, setProfiles] = React.useState<LLMProfile[]>([]);
   const [pool, setPool] = React.useState<LLMPoolStatus | null>(null);
+  const [tab, setTab] = React.useState("profiles");
   const [poolOpen, setPoolOpen] = React.useState(false);
   // The open state and the content of the drawer are kept apart: editing does not change on close,
   // otherwise the title would flash from "Edit X" to "New" during the closing animation. editing =
@@ -873,9 +875,10 @@ export default function LLMPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="profiles" className="flex-1">
+      <Tabs value={tab} onValueChange={setTab} className="flex-1">
         <TabsList>
           <TabsTrigger value="profiles">{t("Model settings", "Configurar modelo")}</TabsTrigger>
+          <TabsTrigger value="assistant">{t("Claude Code / Codex (no API key)", "Claude Code / Codex (sem API key)")}</TabsTrigger>
           <TabsTrigger value="retry">{t("Retry and backoff", "Retry e backoff")}</TabsTrigger>
         </TabsList>
 
@@ -971,9 +974,19 @@ export default function LLMPage() {
             {profiles.length === 0 && (
               <div className="col-span-full rounded-lg border border-dashed p-10 text-center text-muted-foreground text-sm">
                 {t("No model config yet; click \"New\" at the top right to create one.", "Nenhuma config de modelo; clique em \"Nova\" no canto superior direito.")}
+                <p className="mt-2">
+                  {t("No API key? ", "Sem API key? ")}
+                  <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setTab("assistant")}>
+                    {t("Connect Claude Code, Codex or another assistant", "Conecte o Claude Code, o Codex ou outro assistente")}
+                  </button>
+                </p>
               </div>
             )}
           </div>
+        </TabsContent>
+
+        <TabsContent value="assistant" className="mt-4">
+          <AssistantPanel />
         </TabsContent>
 
         <TabsContent value="retry" className="mt-4">

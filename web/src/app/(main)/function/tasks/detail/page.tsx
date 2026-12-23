@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -367,7 +368,13 @@ function TaskDetailInner() {
             {task.id}
           </code>
           <Separator orientation="vertical" className="mx-1 hidden h-4 sm:block" />
-          <TaskLLMControl task={task} profiles={profiles} onUpdated={load} />
+          {task.external ? (
+            <Badge variant="outline" title={t(`Ask the assistant to open task ${task.id} in Echis`, `Peça para o assistente abrir a tarefa ${task.id} no Echis`)}>
+              {t("Run by an assistant (MCP)", "Feita por um assistente (MCP)")}
+            </Badge>
+          ) : (
+            <TaskLLMControl task={task} profiles={profiles} onUpdated={load} />
+          )}
           <StatusBadge domain={terminal ? "task" : "engine"} value={terminal ? task.status : engineMode} dot />
           {canArchive ? (
             <AlertDialog>

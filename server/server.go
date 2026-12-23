@@ -54,6 +54,8 @@ type Server struct {
 	// free slots off the same snapshot and over-promote past the limit.
 	concMu sync.Mutex
 
+	assistants assistantSessions // tasks run by assistants connected through MCP
+
 	cfgMu     sync.Mutex
 	chatAgent *agent.ChatAgent // conversational runner for the chat page; nil w/o LLM
 	// llmProv is the fully-decorated global provider (recorder + failover chain)
@@ -914,6 +916,10 @@ func (s *Server) Handler() http.Handler {
 	// Skill visibility (by name; more specific, wins over the wildcard route above)
 	mux.HandleFunc("GET /api/visibility/skill/{name}", s.pgSkillVisibility)
 	mux.HandleFunc("POST /api/visibility/skill/toggle", s.pgToggleSkillVisibility)
+	// Assistants connected through MCP
+	mux.HandleFunc("GET /api/assistant", s.assistantStatus)
+	mux.HandleFunc("POST /api/assistant/token", s.assistantNewToken)
+	mux.HandleFunc("DELETE /api/assistant/token", s.assistantDropToken)
 	// LLM profiles
 	mux.HandleFunc("GET /api/llm/profiles", s.pgListProfiles)
 	mux.HandleFunc("POST /api/llm/profiles", s.pgSaveProfile)
@@ -957,6 +963,7 @@ func (s *Server) Handler() http.Handler {
 	api := cors(s.withLanguage(s.requireAuth(mux)))
 	root := http.NewServeMux()
 	root.Handle("/api/", api)
+	root.HandleFunc("/mcp", s.assistantMCP) // its own token; see assistant.go
 	root.Handle("/", s.webuiHandler())
 	return root
 }
@@ -1023,7 +1030,7 @@ func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
 	running := s.engine.ReadyFor(t) && s.engine.Started(t.ID) && !paused
 	// A live event-driven engine with no work is healthy idle. Only a persisted
 	// running intent without any corresponding LLM call can be considered stalled.
-	stalled := running && activeCalls == 0 && inFlight > 0 && last > 0 && time.Now().Unix()-last > 120
+	stalled := running && !t.External && activeCalls == 0 && inFlight > 0 && last > 0 && time.Now().Unix()-last > 120
 
 	// engine_mode follows the spec enum (exploring|paused|stalled|idle).
 	engineMode := "idle"
@@ -1032,7 +1039,7 @@ func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
 		engineMode = "paused"
 	case stalled:
 		engineMode = "stalled"
-	case running && activeCalls > 0:
+	case running && (activeCalls > 0 || t.External && time.Now().Unix()-last < 120):
 		engineMode = "exploring"
 	}
 	out["engine_mode"] = engineMode
@@ -1480,6 +1487,7 @@ type createTaskReq struct {
 	PlanHeartbeatSeconds int      `json:"plan_heartbeat_seconds"`      // planner heartbeat interval (seconds); 0/missing = default 600 (10min); minimum = default = 600, lower values are raised to 600
 	SeedFirstIntent      *bool    `json:"seed_first_intent,omitempty"` // issue a seed intent at creation (content = description + goal) so a worker starts without the first planner round; missing/null = off, i.e. plan first and then execute. Only an explicit true turns it on (a CTF is often solved by one work, which saves the planner round).
 	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`  // asset coverage; missing/null = on (true). false = no coverage calculation/display/automatic scope + hides add_task_scope/list_untested_assets. Company links are not affected.
+	External             bool     `json:"external,omitempty"`          // run by an assistant connected through MCP instead of the Agents; the LLM profiles are ignored
 	// InterceptRules are task-level asset block/allow rules (entered at creation, stored in
 	// task_intercept_rules, not in the global table).
 	InterceptRules []taskInterceptRuleReq `json:"intercept_rules,omitempty"`
@@ -1496,6 +1504,9 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(req.LLMProfileIDs) == 0 && req.LLMProfileID != nil {
 		req.LLMProfileIDs = []int64{*req.LLMProfileID}
+	}
+	if req.External {
+		req.LLMProfileIDs = nil
 	}
 	if err := s.validateTaskProfileIDs(req.LLMProfileIDs); err != nil {
 		writeErr(w, 400, err.Error())
@@ -1539,6 +1550,7 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 		SourceTaskIDs: sourceIDs, CompanyIDs: req.CompanyIDs, LLMProfileIDs: req.LLMProfileIDs,
 		TimeoutSeconds: req.TimeoutSeconds, PlanHeartbeatSeconds: req.PlanHeartbeatSeconds,
 		CoverageEnabled: req.CoverageEnabled,
+		External:        req.External,
 		InterceptRules:  interceptRules,
 	})
 	if err != nil {

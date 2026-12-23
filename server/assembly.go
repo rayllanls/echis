@@ -75,7 +75,7 @@ func wireAgentAugment(pg *db.DB, skillDir string, hostTools func() ([]actool.Cor
 			want := idSet(mcpIDs)
 			all, _ := pg.ListMCP()
 			for _, m := range all {
-				if !m.Enabled {
+				if agent.RunInfoFrom(ctx).NoMCP || !m.Enabled {
 					continue
 				}
 				directVisible := want[m.ID]

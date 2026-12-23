@@ -285,6 +285,7 @@ export const api = {
     seedFirstIntent?: boolean;
     planHeartbeatSeconds?: number;
     coverageEnabled?: boolean;
+    external?: boolean;
     interceptRules?: AssetInterceptRuleInput[];
   }) =>
     post<Task>("/tasks", {
@@ -298,6 +299,7 @@ export const api = {
       timeout_seconds: input.timeoutSeconds ?? 0,
       seed_first_intent: input.seedFirstIntent ?? false,
       plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = the backend uses the default 600 (10min)
+      external: input.external ?? false,
       coverage_enabled: input.coverageEnabled ?? true, // on by default; false = asset coverage off
       intercept_rules: input.interceptRules ?? [], // task-level asset intercept rules
     }),
@@ -1027,6 +1029,9 @@ export const api = {
   // Clears the breaker so the next call tries the profile at once; no id = clear all.
   resetLLMPool: (id?: string) => post<LLMPoolStatus>("/llm/pool/reset", { id: id ? Number(id) : 0 }),
   // Global retry policy (attempts + interval of the five layers). All 0 = built-in defaults.
+  assistantStatus: () => get<{ enabled: boolean }>("/assistant"),
+  assistantNewToken: () => post<{ token: string }>("/assistant/token", {}),
+  assistantDropToken: () => del<{ enabled: boolean }>("/assistant/token"),
   llmRetryPolicy: () => get<LLMRetryPolicy>("/llm/retry-policy"),
   saveLLMRetryPolicy: (p: LLMRetryPolicy) => post<LLMRetryPolicy>("/llm/retry-policy", p),
   fetchLLMModels: (provider: string, base_url: string, api_key: string, proxy = "", profile_id?: number) =>

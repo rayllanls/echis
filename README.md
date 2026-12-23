@@ -30,6 +30,22 @@ Also included: traffic recording as evidence, command interception rules with ap
 
 **Task scope guides the agents but does not block the network.** To actually stop a tool from leaving the lab, use a firewall or a network with no route to the internet.
 
+## Without an API key: Claude Code, Codex and other assistants
+
+There are two ways to give Echis a model:
+
+- **API key**: register an LLM in **System → LLM** and the agents of Echis run the task.
+- **The account you already have**: Claude Code, Codex, OpenCode or Antigravity connects to Echis through MCP and runs the task itself.
+
+For the second one, open **System → LLM → Claude Code / Codex**, create the token and copy the settings of your assistant. Then ask it, for example: "Use Echis to test my lab at http://10.0.0.5 and get access to the admin panel". You can also create the task in Echis, choose the assistant in **Who runs it**, and ask the assistant to open it by its number.
+
+The assistant works with the same tools as the agents, so command isolation, blocking rules, approvals, the record of each step and the findings also apply. The targets given when it creates the task become the allowlist of the task. Keep in mind:
+
+- Isolation and rules cover only the tools of Echis. The assistant still has its own terminal on your machine; it is told not to test with it, but only the permissions of the assistant can prevent that.
+- What the tools return, including content of the target, goes to the provider of the assistant.
+- The token gives access to the tasks run by assistants, with their commands and findings, but not to the panel. Treat it like a password.
+- The MCP servers registered in Echis are not offered to the assistant, which has its own.
+
 ## Project status
 
 Early stage. The interface is available in English (default) and Portuguese; messages from the server, reports and notifications follow the chosen language. It is built and tested on Kali Linux in WSL2; the Docker image has not been built yet.
@@ -86,7 +102,7 @@ The agents only work once an LLM is configured, in the **LLM** page or with `ANT
 | `intercept/`, `guard/` | Rules and approval before a tool runs |
 | `sandbox/` | Isolation of the commands of the agents |
 | `skills/` | Skills available to the agents |
-| `adapters/mcp/` | MCP server to read tasks and findings from coding assistants |
+| `adapters/mcp/` | Separate MCP server, only to look up and control tasks; to run them, use the one built into Echis |
 
 Internal names such as the `artex` binary and the `ARTEX_*` variables are kept for now. What is planned: [ROADMAP.md](ROADMAP.md) (in Portuguese).
 

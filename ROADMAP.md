@@ -10,7 +10,8 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [x] README próprio em inglês e português, com crédito ao ARTEX e a licença
 - [x] Atualização automática desativada: ela ainda apontava para as versões do ARTEX
 - [x] Análise de código (SAST) na interface: Semgrep, Gitleaks, TruffleHog e Trivy sobre um repositório Git ou uma pasta, com revisão dos alertas e relatórios em PDF, CSV e SARIF
-- [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
+- [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`)
+- [x] Tarefas executadas pelo Claude Code, Codex e outros assistentes pelo MCP, sem API key: tela em Sistema → LLM e escolha "Quem executa" na criação da tarefa
 
 ## 1. Base
 - [ ] **BASE-01 · Compilar e testar o servidor em Go.** Compila e roda (Kali no WSL2, PostgreSQL 18). Todos os testes passam. Falta conferir as telas com uma tarefa real.
@@ -32,6 +33,6 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [ ] **PROD-21 · sqlmap (opcional, desligado por padrão).** Só com escopo definido, `level` e `risk` moderados e limite de requisições; extração de dados e execução de comandos no alvo bloqueadas por padrão.
 - [ ] **PROD-11 · Ligar o SAST aos Agents.** Os Agents já leem as análises e os alertas, com o trecho do código e sem o valor dos segredos, e ligam o alerta ao finding que o comprova. Falta conferir com uma tarefa real.
 - [ ] **PROD-01 · LLM local com Ollama.**
-- [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.** Já feito: Claude Code (Linux e Windows com WSL2), Codex e OpenCode conectaram em um servidor Echis real; o passo a passo dos quatro está em `adapters/mcp/README.md`. Falta: conferir a conexão no Antigravity, que exige login em uma conta Google.
+- [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.** Já feito: Claude Code (Linux e Windows com WSL2), Codex e OpenCode conectaram em um servidor Echis real; o passo a passo está na tela Sistema → LLM. O MCP embutido (`/mcp`) executa a tarefa inteira, conferido com chamadas diretas. Falta: uma tarefa inteira conduzida por um assistente real; conferir a conexão no Antigravity, que exige login em uma conta Google.
 - [ ] **PROD-23 · Estabilidade, instalador para Windows e testes automáticos.**
 - [ ] **PROD-24 · Demo em `echis.app/demo`.** Página estática dentro do site (repositório `echis_site`), em inglês e português, que reproduz passo a passo uma execução gravada contra o OWASP Juice Shop em laboratório. Sem Agent real, sem backend e sem LLM; revisar a gravação para não conter chaves, tokens nem endereços internos, e avisar na tela que é uma demonstração. Depende do servidor compilado, para gravar a execução. Pronto quando: a página abrir em `echis.app/demo` e percorrer a execução inteira.

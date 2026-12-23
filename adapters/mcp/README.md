@@ -1,5 +1,7 @@
 # Echis MCP server
 
+> To have the assistant run the test itself, without an API key, use the MCP server built into Echis: System → LLM → Claude Code / Codex. It needs none of the steps below.
+
 Lets a coding assistant read tasks and findings from Echis. Creating, pausing and resuming tasks stays off until you allow it.
 
 | Tool | What it does |

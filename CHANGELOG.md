@@ -13,6 +13,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Agents can read the code analysis alerts and tie each one to the finding that proves it.
 - `wstg-checklist` skill: tracks which tests of the OWASP Web Security Testing Guide were done, were not done or do not apply.
 - `nuclei_scan` and `ffuf_fuzz` tools: Nuclei and ffuf with the target checked against the scope of the task and limits of speed and time. The `web-fuzzing` skill brings three small wordlists from SecLists.
+- Tasks run by Claude Code, Codex, OpenCode or another assistant through MCP, with the account it already has and no API key in Echis. The assistant uses the tools of the agents, with the same isolation, blocking rules, approvals and records. Settings and token in System → LLM.
 - MCP server to look up tasks and findings (`adapters/mcp`), with instructions for Claude Code, Codex, OpenCode and Antigravity. The password can stay in a file, out of the settings of the assistant.
 
 ### Changed

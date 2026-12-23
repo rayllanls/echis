@@ -38,6 +38,7 @@ export interface Task {
   source_task_ids?: string[]; // directly related tasks inherited as read-only context
   archive_blocked_by_task_id?: string; // live direct dependent that must be archived first
   company_ids?: number[]; // associated company scopes; current company assets join the task at creation
+  external?: boolean; // run by an assistant connected through MCP, not by the Agents
   coverage_enabled?: boolean; // asset coverage switch (set on creation, on by default); false = coverage is not calculated/shown
 }
 

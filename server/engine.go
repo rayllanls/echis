@@ -741,6 +741,9 @@ func (e *Engine) Ready() bool {
 // An explicit task profile chain can be runnable even when no global default
 // provider is configured, so task status must not rely on Ready alone.
 func (e *Engine) ReadyFor(t *Task) bool {
+	if t != nil && t.External {
+		return true // the LLM is the one of the assistant
+	}
 	p, w := e.snapshotFor(t)
 	return p != nil && w != nil
 }
@@ -758,6 +761,12 @@ func (e *Engine) Run(ctx context.Context, t *Task) {
 	if _, loaded := e.started.LoadOrStore(t.ID, true); loaded {
 		e.deleteMu.RUnlock()
 		t.Notify() // already running — just nudge a planning round
+		return
+	}
+	if t.External { // the assistant plans and executes; only the time limit runs here
+		e.deleteMu.RUnlock()
+		e.touch(t.ID)
+		e.startDeadlineCoordinator(ctx, t)
 		return
 	}
 	rt := e.registerTaskRoutines(ctx, t.ID, 1+workers)

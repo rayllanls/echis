@@ -205,6 +205,10 @@ func (e *Engine) settleTask(ctx context.Context, t *Task) {
 		}
 	}
 
+	if t.External {
+		e.cancelExec(t.ID, agent.AbortSettleDrainTimeout) // also stops what the assistant left in the background
+	}
+
 	// 5. One final planner round (task timeout prompt, last goal verdict, no new intents).
 	met := e.runFinalPlannerRound(ctx, t)
 	if !e.beginTaskOperation(t.ID) {
@@ -236,6 +240,11 @@ func (e *Engine) settleTask(ctx context.Context, t *Task) {
 func (e *Engine) runFinalPlannerRound(ctx context.Context, t *Task) (met bool) {
 	if e.IsDeleting(t.ID) {
 		return false
+	}
+	if t.External {
+		goals, err := t.Store.ListByKind(db.KindGoal, 1)
+		open, openErr := t.Store.HasOpenGoal()
+		return err == nil && openErr == nil && len(goals) > 0 && !open
 	}
 	planner, _ := e.snapshotFor(t)
 	for planner == nil {
