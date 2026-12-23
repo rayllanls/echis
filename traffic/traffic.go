@@ -396,6 +396,25 @@ func (s *sink) Response(f *mproxy.Flow) {
 	s.t.record(f)
 }
 
+// Requestheaders keeps a WebSocket request in the tunnel where it came. The proxy library opens a new
+// connection to the Host of the request, which may not be the one the tunnel was allowed for.
+func (s *sink) Requestheaders(f *mproxy.Flow) {
+	if f.Request == nil || f.Request.URL == nil || f.ConnContext == nil || !f.ConnContext.ClientConn.Tls ||
+		!strings.EqualFold(f.Request.Header.Get("Upgrade"), "websocket") {
+		return
+	}
+	address := func(host string) string {
+		if _, _, err := net.SplitHostPort(host); err != nil {
+			host = net.JoinHostPort(strings.Trim(host, "[]"), "443")
+		}
+		return strings.ToLower(host)
+	}
+	if c := f.ConnContext.ServerConn; c == nil || address(c.Address) != address(f.Request.URL.Host) {
+		f.Response = &mproxy.Response{StatusCode: http.StatusForbidden, Header: http.Header{},
+			Body: []byte("[Echis] the Host of a WebSocket request must be the one the connection was opened for\n")}
+	}
+}
+
 // RequestError fires when a request through an established MITM tunnel fails. If
 // the failure looks proxy/protocol-caused (h2 quirks, HEAD-with-body, protocol
 // errors) — not a plain target-unreachable error — we flag the host for

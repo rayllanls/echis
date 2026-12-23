@@ -43,6 +43,9 @@ services:
       - seccomp=unconfined
       - apparmor=unconfined
       - systempaths=unconfined
+    # The network of a task with an allowlist (see "Network blocking" in the README).
+    devices:
+      - /dev/net/tun
     restart: unless-stopped
 
 volumes:

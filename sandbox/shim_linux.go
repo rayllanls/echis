@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -34,8 +35,18 @@ func init() {
 			if err != nil {
 				return err
 			}
-			return st.run("", []string{"--ro-bind", exe, insideTool}, []string{insideTool})
+			st.Net = false // these tools only touch files
+			return st.run("", []string{"--unshare-net", "--ro-bind", exe, insideTool}, []string{insideTool})
 		})
+	case netName:
+		if len(os.Args) < 2 {
+			os.Exit(1)
+		}
+		if err := stage(os.Args[1], os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
 	case mcpName:
 		shim(func(st *state) error {
 			if len(os.Args) < 5 {
@@ -97,7 +108,7 @@ func (st *state) run(home string, extra, argv []string) error {
 		home = filepath.Join(root, ".home")
 		_ = os.Mkdir(home, 0o755) // the root is ours; whatever a command left there is only its own home
 	}
-	return st.exec(rel, home, cwd, append([]string{"--bind", filepath.Join(st.DataReal, rel), root}, extra...), argv)
+	return st.exec(rel, rel, home, cwd, append([]string{"--bind", filepath.Join(st.DataReal, rel), root}, extra...), argv)
 }
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
@@ -123,9 +134,9 @@ func (st *state) runMCP(name, owner, keep string, argv []string) error {
 			return err
 		}
 		binds = append(binds, "--bind", filepath.Join(st.DataReal, sub), filepath.Join(st.Data, sub))
-		cwd = dir
+		cwd, owner = dir, sub
 	}
-	return st.exec(rel, home, cwd, binds, argv)
+	return st.exec(rel, owner, home, cwd, binds, argv)
 }
 
 func covers(parent, child string) bool {
@@ -133,8 +144,8 @@ func covers(parent, child string) bool {
 }
 
 // exec replaces this process with the isolated command. rel names the owner of /tmp and of the saved
-// outputs.
-func (st *state) exec(rel, home, cwd string, binds, argv []string) error {
+// outputs, and owner the task or chat whose network it uses ("" = the one of this machine).
+func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error {
 	if len(argv) == 0 {
 		return fmt.Errorf("no command")
 	}
@@ -154,7 +165,14 @@ func (st *state) exec(rel, home, cwd string, binds, argv []string) error {
 			}
 		}
 	}
-	if os.Geteuid() == 0 {
+	var area netReply
+	if st.Net && owner != "" {
+		var err error
+		if area, err = st.askNetwork(owner); err != nil {
+			return err
+		}
+	}
+	if os.Geteuid() == 0 || area.PID != 0 { // whoever enters a network of a task also is root there
 		// Without real privileges, looking like root only makes tools choose what cannot work.
 		args = append(args, "--uid", "1000", "--gid", "1000")
 	}
@@ -180,8 +198,12 @@ func (st *state) exec(rel, home, cwd string, binds, argv []string) error {
 		}
 	}
 	args = append(args, "--proc", "/proc", "--dev", "/dev")
-	if real, err := filepath.EvalSymlinks("/etc/resolv.conf"); err == nil && !covers("/etc", real) {
-		args = append(args, "--ro-bind", real, real)
+	if real, err := filepath.EvalSymlinks("/etc/resolv.conf"); err == nil {
+		if area.PID != 0 {
+			args = append(args, "--ro-bind", filepath.Join(st.Data, "bin", "resolv.conf"), real)
+		} else if !covers("/etc", real) {
+			args = append(args, "--ro-bind", real, real)
+		}
 	}
 	// The program's own folders may be inside a readable one (/opt/echis): hide them.
 	for _, p := range readable {
@@ -237,7 +259,7 @@ func (st *state) exec(rel, home, cwd string, binds, argv []string) error {
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
 		if _, replaced := set[name]; !replaced && !slices.Contains(st.Hide, name) {
-			env = append(env, kv)
+			env = append(env, throughRelay(area.Proxies, kv))
 		}
 	}
 	for name, value := range set {
@@ -247,8 +269,25 @@ func (st *state) exec(rel, home, cwd string, binds, argv []string) error {
 
 	// --die-with-parent follows the thread that started bubblewrap, and Go moves work between threads.
 	// A plain shell in between dies exactly when the server kills or loses the command.
-	argv = append(append([]string{"bash", "-c", `"$@"; exit $?`, "echis", st.Bwrap}, args...), argv...)
+	command := []string{"bash", "-c", `"$@"; exit $?`, "echis"}
+	if area.PID != 0 {
+		command = append(command, "nsenter", "-U", "-n", "--preserve-credentials", "--target", strconv.Itoa(area.PID))
+		for i := range argv {
+			argv[i] = throughRelay(area.Proxies, argv[i])
+		}
+	}
+	argv = append(append(append(command, st.Bwrap), args...), argv...)
 	return syscall.Exec("/bin/bash", argv, env)
+}
+
+// throughRelay changes the address of a proxy of the server ("x" or "name=x") to its relay.
+func throughRelay(proxies map[string]string, text string) string {
+	for proxy, relay := range proxies {
+		if before, ok := strings.CutSuffix(text, proxy); ok && (before == "" || strings.HasSuffix(before, "=")) {
+			return before + relay
+		}
+	}
+	return text
 }
 
 // killTogether makes cancelling cmd kill all of its processes at once, not only the first one.

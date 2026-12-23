@@ -10,12 +10,12 @@
 #   cp -r web/out server/webui/dist
 #   CGO_ENABLED=0 GOARCH=amd64 go build -tags embedui -o dist/amd64/artex ./cmd/artex
 #   docker build -t artex:local .
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
-# Node 20.x comes from NodeSource: bookworm's own apt nodejs is 18 and Playwright needs >=20.
+# Node 20.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bubblewrap ripgrep curl wget vim git jq unzip \
+      ca-certificates bubblewrap passt iproute2 ripgrep curl wget vim git jq unzip \
       dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \

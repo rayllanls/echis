@@ -16,7 +16,7 @@ Echis coordinates LLM agents that plan, run and record security tests in an isol
 > For study, research and validation in a locally isolated environment only. Do not use it against websites, online services or production networks. See [License and disclaimer](#license-and-disclaimer).
 
 > [!IMPORTANT]
-> A malicious target may be able to manipulate an agent into running code. That code runs isolated from the machine and cannot read its files, but it shares the network. See [Command isolation](#command-isolation).
+> A malicious target may be able to manipulate an agent into running code. That code runs isolated from the machine and cannot read its files. Give each task an allowlist, so that it cannot reach the rest of the network either. See [Command isolation](#command-isolation) and [Network blocking](#network-blocking).
 
 ## How it works
 
@@ -28,7 +28,7 @@ You can talk to the **Main Agent** while the task runs. Two linked graphs hold t
 
 Also included: traffic recording as evidence, command interception rules with approval, retests, reports, MCP servers and skills.
 
-**Task scope guides the agents but does not block the network.** To actually stop a tool from leaving the lab, use a firewall or a network with no route to the internet.
+**Task scope guides the agents but does not block the network.** What blocks is the allowlist of the task: see [Network blocking](#network-blocking).
 
 ## Without an API key: Claude Code, Codex and other assistants
 
@@ -52,7 +52,7 @@ Early stage. The interface is available in English (default) and Portuguese; mes
 
 ## Build from source
 
-You need Linux (on Windows, use WSL2) with Git, Node.js, Go, PostgreSQL and bubblewrap.
+You need Linux (on Windows, use WSL2) with Git, Node.js, Go, PostgreSQL, bubblewrap and passt.
 
 ```bash
 git clone https://github.com/rayllanls/echis.git
@@ -75,7 +75,7 @@ Each command, script, file tool and local MCP server used by an agent runs in an
 - It can write only in the folder of its task or chat, and in a `/tmp` of its own.
 - It can read the system's programs, the skills and the files attached to the task. The configuration, the login key, your home folder and the other tasks do not exist there.
 - It has no root. `apt` and `sudo` do not work, and nmap uses the scans that need no root (`-sT`). `pip`, `npm` and `go install` install in the folder of the task.
-- The network is shared, because agents need to reach the target. Services that listen on this machine are reachable too, so protect them with a password.
+- Without an allowlist in the task, the network is shared: services that listen on this machine are reachable too, so protect them with a password.
 
 If the area cannot be made, commands are refused and the server log says why. Two variables change this:
 
@@ -83,6 +83,20 @@ If the area cannot be made, commands are refused and the server log says why. Tw
 | --- | --- |
 | `ECHIS_SANDBOX_READ` | More folders the commands may read, separated by `:`, such as tools installed in your home |
 | `ECHIS_SANDBOX=off` | Turns the isolation off. Use it only on a disposable machine with no sensitive data |
+
+## Network blocking
+
+In a task with an allowlist, the commands, the scanners and the local MCP servers only reach what is in it, even when the target is put together while the command runs:
+
+- Other addresses are unreachable, including this machine and the local network. If `localhost` or `127.0.0.1` is a target, its ports open, except the one of Echis. A URL rule opens only its port.
+- Only names in the allowlist are resolved, and the way to their addresses opens at that moment. The other names never leave the machine.
+- The proxy that records the traffic checks the target too.
+- Rules changed during the task apply within seconds. IP and CIDR blocking rules win over the allowlist.
+- Downloads from other sites, such as `pip install`, also fail. Add the site to the allowlist if the task needs it.
+
+Limits: the network sees addresses, not pages. The path of a URL rule is only checked in the text of the commands, and other sites hosted at an allowed address can be reached. A task without an allowlist is not limited, and blocking rules alone do not close the network. Reading pages with WebFetch is outside this, because the agents use it for documentation.
+
+It needs [passt](https://passt.top) (which brings `pasta`), `iproute2` and `/dev/net/tun`. Without them, the commands of tasks with an allowlist are refused. `ECHIS_NETWORK_BLOCK=off` turns the blocking off and leaves only the check of the text.
 
 ## Scanners
 

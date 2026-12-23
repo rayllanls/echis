@@ -14,7 +14,7 @@ import (
 // packages are avoided when running `go test ./...`.
 func TestMain(m *testing.M) {
 	dsn, _, err := db.DSN()
-	if err != nil {
+	if err != nil || os.Getenv(networkTestEnv) != "" { // a child of a test that already has the lock
 		os.Exit(m.Run())
 	}
 	conn, err := sql.Open("pgx", dsn)

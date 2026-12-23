@@ -24,6 +24,8 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 ### Security
 
 - Commands, scripts, file tools and local MCP servers of the agents run isolated from the machine with bubblewrap: they can write only in the folder of their task and cannot see the server's files. Without bubblewrap, commands are refused. See "Command isolation" in the README.
+- In a task with an allowlist, commands, scanners and local MCP servers only reach what is in it, now at the network level: other addresses are unreachable and other names are not resolved. Needs `passt`. See "Network blocking" in the README.
+- The recording proxy no longer lets a WebSocket request leave the tunnel it came in and reach another host.
 - The file manager and the uploads no longer follow links left by a command in the folder of a task.
 - The database password and the LLM keys given as environment variables are no longer visible to the commands of the agents.
 - The blocking rules now apply to the planner and the main agent too, not only to workers and chat.

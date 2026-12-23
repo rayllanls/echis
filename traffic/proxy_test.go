@@ -1,6 +1,16 @@
 package traffic
 
-import "testing"
+import (
+	"bufio"
+	"crypto/tls"
+	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestValidateProxyURL(t *testing.T) {
 	ok := []string{
@@ -76,5 +86,77 @@ func TestProxyAddr(t *testing.T) {
 		if got != c.want {
 			t.Errorf("ProxyAddr(%q) = %q, want %q", c.addr, got, c.want)
 		}
+	}
+}
+
+// A WebSocket request inside a tunnel used to go to its own Host, whatever the tunnel was opened for: a
+// way around whoever checks where the tunnels go.
+func TestWebSocketStaysInItsTunnel(t *testing.T) {
+	reached := make(chan string, 4)
+	site := func(name string) *httptest.Server {
+		s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			reached <- name + " " + r.Header.Get("Upgrade")
+			w.WriteHeader(http.StatusTeapot)
+		}))
+		t.Cleanup(s.Close)
+		return s
+	}
+	allowed, other := site("allowed"), site("other")
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	tr, err := Open(t.TempDir(), addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tr.Close()
+	go func() { _ = tr.Start() }()
+	host := func(s *httptest.Server) string { return strings.TrimPrefix(s.URL, "https://") }
+	ask := func(hostHeader string) string {
+		t.Helper()
+		var c net.Conn
+		for range 50 {
+			if c, err = net.Dial("tcp", addr); err == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+		fmt.Fprintf(c, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n", host(allowed), host(allowed))
+		if res, err := http.ReadResponse(bufio.NewReader(c), nil); err != nil || res.StatusCode != 200 {
+			t.Fatalf("CONNECT: %v %v", res, err)
+		}
+		s := tls.Client(c, &tls.Config{InsecureSkipVerify: true})
+		fmt.Fprintf(s, "GET /ws HTTP/1.1\r\nHost: %s\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n", hostHeader)
+		res, err := http.ReadResponse(bufio.NewReader(s), nil)
+		if err != nil {
+			return err.Error()
+		}
+		return res.Status
+	}
+	status := ask(host(other))
+	select {
+	case got := <-reached:
+		t.Fatalf("the request reached %q (%s)", got, status)
+	default:
+	}
+	if !strings.HasPrefix(status, "403") {
+		t.Errorf("got %q, want 403", status)
+	}
+	ask(host(allowed))
+	select {
+	case got := <-reached:
+		if !strings.HasPrefix(got, "allowed") {
+			t.Errorf("got %q", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("a WebSocket request to the host of the tunnel must go through")
 	}
 }

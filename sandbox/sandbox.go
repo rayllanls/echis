@@ -13,7 +13,8 @@
 // The tools that read and write files run inside the server, where checking the path is not enough: a
 // command can swap a folder for a link between the check and the use. They run in the area as well.
 //
-// The network is shared: agents need to reach the target.
+// The network is shared, because agents need to reach the target, except in tasks with an allowlist: their
+// commands only reach what is in it (see network_linux.go).
 package sandbox
 
 import (
@@ -46,6 +47,7 @@ const (
 	execName = "echis-exec"
 	mcpName  = "echis-mcp"
 	toolName = "echis-tool"
+	netName  = "echis-net" // the process inside the network of a task
 )
 
 // Options says where the server keeps its things.
@@ -65,6 +67,7 @@ type state struct {
 	Hide     []string // variables of the server that must not go in
 	Read     []string // extra readable paths
 	Broken   string   // why the area cannot be made; every command is refused
+	Net      bool     // ask the server which network each command uses
 }
 
 var active *state
@@ -181,7 +184,7 @@ func (st *state) export() error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{bashName, execName, mcpName, toolName} {
+	for _, name := range []string{bashName, execName, mcpName, toolName, netName} {
 		link := filepath.Join(dir, name)
 		if err := os.Remove(link); err != nil && !os.IsNotExist(err) {
 			return err
@@ -235,6 +238,9 @@ const outputDir = "tool-output"
 
 // RemoveOwned deletes what is kept outside the folder of a task or chat ("tasks/7", "sessions/x").
 func RemoveOwned(data, rel string) error {
+	if nets != nil {
+		nets.remove(rel)
+	}
 	if err := os.RemoveAll(filepath.Join(data, outputDir, rel)); err != nil {
 		return err
 	}
@@ -290,7 +296,8 @@ var fileTools = map[string]func() actool.CoreTool{
 // Note tells the model what the area allows; it goes in the description of Bash.
 const Note = "\n\nCommands run in an isolated area, as an ordinary user. Only the folder of this task and /tmp can be written, and other files of the machine do not exist here. " +
 	"There is no root: apt and sudo do not work, and scans that need raw packets (nmap -sS, -O) are not available, so use nmap -sT. " +
-	"pip, npm and go install work and stay in the folder of the task."
+	"pip, npm and go install work and stay in the folder of the task. " +
+	"When the task has an allowlist, commands only reach its targets: other names are not resolved, other addresses are unreachable, and downloads from other sites fail. That is a limit of the task, not a problem of the target."
 
 // Describe adds the limits of the area to the description of Bash.
 func Describe(t actool.CoreTool) actool.CoreTool {

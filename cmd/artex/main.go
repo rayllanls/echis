@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
@@ -127,6 +128,7 @@ func run() int {
 		log.Printf("[sandbox] The commands of the agents will be REFUSED because they cannot be isolated: %v. See \"Command isolation\" in the README.", err)
 	case sandbox.Enabled():
 		log.Printf("[sandbox] The commands of the agents run isolated from this machine")
+		limitNetwork(mgr, *addr)
 	default:
 		log.Printf("[sandbox] ISOLATION IS OFF (ECHIS_SANDBOX=off): the commands of the agents can read everything the server can")
 	}
@@ -161,6 +163,21 @@ func run() int {
 	defer cancel()
 	_ = httpSrv.Shutdown(shutdownCtx)
 	return code
+}
+
+// limitNetwork applies the allowlist of the tasks to the network of their commands. Only
+// ECHIS_NETWORK_BLOCK=off leaves it out: when it cannot be applied, those commands are refused.
+func limitNetwork(mgr *server.Manager, addr string) {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("ECHIS_NETWORK_BLOCK")), "off") {
+		log.Printf("[sandbox] NETWORK BLOCKING IS OFF (ECHIS_NETWORK_BLOCK=off): the allowlist of a task is only checked in the text of the commands")
+		return
+	}
+	if err := mgr.LimitNetwork(addr); err != nil {
+		log.Fatalf("[sandbox] the network blocking could not start: %v", err)
+	}
+	if problem := sandbox.NetworkProblem(); problem != "" {
+		log.Printf("[sandbox] Tasks with an allowlist will have their commands REFUSED because the network cannot be limited: %s. See \"Network blocking\" in the README.", problem)
+	}
 }
 
 // shutdownContext deliberately does not derive from signalCtx. If it did, the

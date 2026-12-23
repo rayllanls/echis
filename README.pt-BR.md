@@ -16,7 +16,7 @@ O Echis coordena agentes de LLM que planejam, executam e registram testes de seg
 > Só para estudo, pesquisa e validação em ambiente local isolado. Não use contra sites, serviços online ou redes de produção. Veja [Licença e isenção](#licença-e-isenção).
 
 > [!IMPORTANT]
-> Um alvo malicioso pode conseguir manipular um agente para executar código. Esse código roda isolado da máquina e não lê os arquivos dela, mas compartilha a rede. Veja [Isolamento dos comandos](#isolamento-dos-comandos).
+> Um alvo malicioso pode conseguir manipular um agente para executar código. Esse código roda isolado da máquina e não lê os arquivos dela. Dê a cada tarefa uma lista permitida (allowlist), para que ele também não alcance o resto da rede. Veja [Isolamento dos comandos](#isolamento-dos-comandos) e [Bloqueio de rede](#bloqueio-de-rede).
 
 ## Como funciona
 
@@ -28,7 +28,7 @@ Você pode conversar com o **Main Agent** durante a tarefa. Dois grafos ligados 
 
 Também inclui: gravação de tráfego como evidência, regras de interceptação de comandos com aprovação, retest, relatórios, servidores MCP e skills.
 
-**O escopo da tarefa orienta os agentes, mas não bloqueia a rede.** Para impedir de fato que uma ferramenta saia do laboratório, use firewall ou uma rede sem saída para a internet.
+**O escopo da tarefa orienta os agentes, mas não bloqueia a rede.** Quem bloqueia é a allowlist da tarefa: veja [Bloqueio de rede](#bloqueio-de-rede).
 
 ## Sem API key: Claude Code, Codex e outros assistentes
 
@@ -52,7 +52,7 @@ Em fase inicial. A interface está em inglês (padrão) e português; as mensage
 
 ## Compilar a partir do código
 
-Você precisa de Linux (no Windows, use o WSL2) com Git, Node.js, Go, PostgreSQL e bubblewrap.
+Você precisa de Linux (no Windows, use o WSL2) com Git, Node.js, Go, PostgreSQL, bubblewrap e passt.
 
 ```bash
 git clone https://github.com/rayllanls/echis.git
@@ -75,7 +75,7 @@ Cada comando, script, ferramenta de arquivo e servidor MCP local usado por um ag
 - Só escreve na pasta da própria tarefa ou conversa, e em um `/tmp` só dela.
 - Lê os programas do sistema, as skills e os arquivos anexados à tarefa. A configuração, a chave de login, a sua pasta pessoal e as outras tarefas não existem ali.
 - Não tem root. `apt` e `sudo` não funcionam, e o nmap usa as varreduras que não precisam de root (`-sT`). `pip`, `npm` e `go install` instalam na pasta da tarefa.
-- A rede é compartilhada, porque os agentes precisam alcançar o alvo. Os serviços abertos nesta máquina também ficam ao alcance deles; proteja-os com senha.
+- Sem allowlist na tarefa, a rede é compartilhada: os serviços abertos nesta máquina também ficam ao alcance dos agentes; proteja-os com senha.
 
 Se a área não puder ser criada, os comandos são recusados e o log do servidor diz o motivo. Duas variáveis mudam isso:
 
@@ -83,6 +83,20 @@ Se a área não puder ser criada, os comandos são recusados e o log do servidor
 | --- | --- |
 | `ECHIS_SANDBOX_READ` | Mais pastas que os comandos podem ler, separadas por `:`, como ferramentas instaladas na sua pasta pessoal |
 | `ECHIS_SANDBOX=off` | Desliga o isolamento. Use só em máquina descartável, sem dados sensíveis |
+
+## Bloqueio de rede
+
+Em uma tarefa com allowlist, os comandos, os scanners e os servidores MCP locais só alcançam o que está nela, mesmo quando o alvo é montado durante a execução:
+
+- Os outros endereços ficam inalcançáveis, inclusive esta máquina e a rede local. Se `localhost` ou `127.0.0.1` for um alvo, as portas dele abrem, menos a do Echis. Uma regra de URL abre só a porta dela.
+- Só os nomes da allowlist são resolvidos, e o caminho até os endereços deles abre nessa hora. Os outros nomes nem saem da máquina.
+- O proxy que grava o tráfego também confere o alvo.
+- Regras alteradas durante a tarefa valem em segundos. Regras de bloqueio de IP e CIDR vencem a allowlist.
+- Downloads de outros sites, como `pip install`, também falham. Coloque o site na allowlist se a tarefa precisar dele.
+
+Limites: a rede enxerga endereços, não páginas. O caminho de uma regra de URL só é conferido no texto dos comandos, e outros sites hospedados em um endereço permitido podem ser alcançados. Tarefa sem allowlist não é limitada, e regras de bloqueio sozinhas não fecham a rede. A leitura de páginas pelo WebFetch fica fora disso, porque os agentes a usam para documentação.
+
+Precisa do [passt](https://passt.top) (que traz o `pasta`), do `iproute2` e de `/dev/net/tun`. Sem eles, os comandos das tarefas com allowlist são recusados. `ECHIS_NETWORK_BLOCK=off` desliga o bloqueio e deixa só a conferência do texto.
 
 ## Scanners
 
