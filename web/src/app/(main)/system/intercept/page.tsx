@@ -228,7 +228,7 @@ function JudgeCard() {
           <div>
             <p className="text-sm font-semibold leading-tight">{t("Model fallback approval", "Aprovação por modelo (fallback)")}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {t("Within the ", "Dentro do ")}<span className="font-medium text-foreground">{t("interception scope", "escopo de interceptação")}</span>{t(" and ", " e quando ")}<span className="font-medium text-foreground">{t("no rule matched", "nenhuma regra casou")}</span>{t(", the model judges the command semantically (allow / escalate to a human / block)", ", o modelo julga o comando pelo sentido (permitir / passar para humano / bloquear)")}
+              {t("For commands within the ", "Dentro do ")}<span className="font-medium text-foreground">{t("interception scope", "escopo de interceptação")}</span>{t(" when ", " e quando ")}<span className="font-medium text-foreground">{t("no rule matched", "nenhuma regra casou")}</span>{t(", the model judges the command semantically (allow / escalate to a human / block)", ", o modelo julga o comando pelo sentido (permitir / passar para humano / bloquear)")}
             </p>
           </div>
         </div>
@@ -532,7 +532,7 @@ export default function InterceptPage() {
       >
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <ListFilterIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="shrink-0 font-medium">{t("interception scope", "escopo de interceptação")}</span>
+          <span className="shrink-0 font-medium">{t("Interception scope", "Escopo de interceptação")}</span>
           {scopeTools.length === 0 ? (
             <span className="text-amber-700 dark:text-amber-500">
               {t("No tool enabled: neither rules nor the model fallback will apply", "Nenhuma tool marcada: nem as regras nem o modelo vão valer")}
@@ -834,7 +834,7 @@ export default function InterceptPage() {
           <DialogHeader className="shrink-0 border-b px-6 py-4">
             <DialogTitle className="flex items-center gap-2">
               <ListFilterIcon className="h-4 w-4" />
-              {t("interception scope", "escopo de interceptação")}
+              {t("Interception scope", "Escopo de interceptação")}
             </DialogTitle>
             <DialogDescription className="text-xs">
               {t("Only tools with interception enabled are matched; the others run directly", "Só as tools marcadas passam pelas regras; as demais executam direto")}
