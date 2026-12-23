@@ -41,6 +41,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 - The targets given by an assistant when it creates a task are now the scope of the task. Before, the scanners refused them until the assistant registered them.
 - With an LLM on the same machine, other services of that machine can be a target; only the address and port of the LLM are kept out.
+- When the server crashes, the commands of the agents end with it instead of going on unrecorded.
 - The error of a scanner now shows its cause instead of only the end of its help.
 
 ### Removed

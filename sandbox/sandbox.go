@@ -48,6 +48,8 @@ const (
 	mcpName  = "echis-mcp"
 	toolName = "echis-tool"
 	netName  = "echis-net" // the process inside the network of a task
+
+	guardName = "echis-guard" // ends the commands when the server ends
 )
 
 // Options says where the server keeps its things.
@@ -69,6 +71,7 @@ type state struct {
 	Hide     []string // variables of the server that must not go in
 	Read     []string // extra readable paths
 	Broken   string   // why the area cannot be made; every command is refused
+	Server   int      // process of the server
 	Net      bool     // ask the server which network each command uses
 }
 
@@ -104,7 +107,7 @@ func Setup(o Options) error {
 			*p = abs
 		}
 	}
-	st := &state{Options: o, Path: os.Getenv("PATH")}
+	st := &state{Options: o, Path: os.Getenv("PATH"), Server: os.Getpid()}
 	active = st
 	err := st.prepare()
 	if err != nil {
@@ -114,7 +117,10 @@ func Setup(o Options) error {
 		return exportErr
 	}
 	if err == nil {
-		if err = st.check(); err != nil {
+		if err = st.check(); err == nil {
+			err = startGuard()
+		}
+		if err != nil {
 			st.Broken = err.Error()
 			_ = st.export()
 		}
@@ -186,7 +192,7 @@ func (st *state) export() error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{bashName, execName, mcpName, toolName, netName} {
+	for _, name := range []string{bashName, execName, mcpName, toolName, netName, guardName} {
 		link := filepath.Join(dir, name)
 		if err := os.Remove(link); err != nil && !os.IsNotExist(err) {
 			return err

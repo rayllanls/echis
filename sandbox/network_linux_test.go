@@ -239,11 +239,12 @@ func TestNetworkFailsClosed(t *testing.T) {
 	l := newNetLab(t)
 	port := web(t, "127.0.0.1", "server-page")
 	command := "curl -sS -m5 http://127.0.0.1:" + port
-	l.fail = fmt.Errorf("the database is away")
+	setFail := func(err error) { l.mu.Lock(); l.fail = err; l.mu.Unlock() }
+	setFail(fmt.Errorf("the database is away"))
 	if out := bash(t, l.dir, command); !strings.Contains(out, "database is away") || strings.Contains(out, "-page") {
 		t.Errorf("without the rules the command must be refused: %s", out)
 	}
-	l.fail = nil
+	setFail(nil)
 	l.set("tasks/7", &Network{})
 	t.Run("without pasta", func(t *testing.T) {
 		path := os.Getenv("PATH")

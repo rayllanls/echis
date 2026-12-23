@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -378,5 +379,63 @@ for line in sys.stdin:
 			t.Errorf("tools = %v %v, want %s", tools[0].Description(), err, c.want)
 		}
 		client.Close()
+	}
+}
+
+// After a crash of the server its commands end too; the ones of another server do not.
+func TestCommandsEndWithTheServer(t *testing.T) {
+	const crash = "ECHIS_TEST_CRASH"
+	if mark := os.Getenv(crash); mark != "" { // the server that crashes
+		_, task := lab(t)
+		if err := Command(t.Context(), task, nil, "sh", "-c", "echo ready > ready; exec sleep "+mark).Start(); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 100; i++ {
+			if _, err := os.Stat(filepath.Join(task, "ready")); err == nil {
+				time.Sleep(200 * time.Millisecond)
+				_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		t.Fatal("the command did not start")
+	}
+	_, task := lab(t)
+	running := func(mark string) bool { return exec.Command("pgrep", "-x", "-f", "sleep "+mark).Run() == nil }
+	mark := strconv.Itoa(1_000_000 + os.Getpid())
+	ours := strconv.Itoa(2_000_000 + os.Getpid())
+	keep := Command(t.Context(), task, nil, "sleep", ours)
+	if err := keep.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = keep.Cancel(); _ = keep.Wait() }()
+	cmd := exec.Command(os.Args[0], "-test.run=^TestCommandsEndWithTheServer$")
+	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "PATH=") }), "PATH="+active.Path, crash+"="+mark)
+	started := make(chan bool, 1)
+	go func() {
+		for i := 0; i < 200; i++ {
+			if running(mark) {
+				started <- true
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		started <- false
+	}()
+	out, err := cmd.CombinedOutput()
+	if exit := (*exec.ExitError)(nil); !errors.As(err, &exit) || exit.Sys().(syscall.WaitStatus).Signal() != syscall.SIGKILL {
+		t.Fatalf("the server did not crash: %v %s", err, out)
+	}
+	if !<-started {
+		t.Fatal("the command was never seen running")
+	}
+	for i := 0; i < 60 && running(mark); i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if running(mark) {
+		_ = exec.Command("pkill", "-x", "-f", "sleep "+mark).Run()
+		t.Fatal("the command survived the server")
+	}
+	if !running(ours) {
+		t.Fatal("the command of another server was ended")
 	}
 }

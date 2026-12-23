@@ -1,0 +1,80 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: echis_test
+          POSTGRES_PASSWORD: echis_test
+          POSTGRES_DB: echis_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U echis_test"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE: postgres://echis_test:echis_test@127.0.0.1:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The isolation tests need them, and hydra, john and sqlmap are the optional tools. Ubuntu forbids
+      # ordinary programs from creating the isolated area unless this setting is changed.
+      - name: Install the programs used by the tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends bubblewrap passt iproute2 hydra john sqlmap ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: go vet ./...
+      # Each package gets its own database: the tasks left by one would be resumed by the next.
+      - name: Tests
+        run: |
+          failed=0
+          for package in $(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...); do
+            name=test_$(basename "$package")
+            psql -q "$DATABASE/echis_test" -c "CREATE DATABASE $name"
+            ARTEX_PG_DSN="$DATABASE/$name?sslmode=disable" go test -race -timeout 10m "$package" > out.txt 2>&1 || { failed=1; cat out.txt; }
+            grep -E '^(ok|FAIL|panic)' out.txt || true
+          done
+          exit $failed
+      - name: Build for the other systems
+        run: |
+          for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/artex; done
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            adapters/mcp/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npx --no-install tsc --noEmit
+        working-directory: web
+      - run: node --test src/lib/*.test.mjs
+        working-directory: web
+      - run: npm run build:static
+        working-directory: web
+      - run: npm ci && npm test
+        working-directory: adapters/mcp

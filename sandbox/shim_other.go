@@ -6,6 +6,8 @@ import "os/exec"
 
 func killTogether(*exec.Cmd) {}
 
+func startGuard() error { return nil }
+
 // Outside Linux every command is refused (see prepare), so there is no network to limit.
 type networks struct{}
 

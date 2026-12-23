@@ -47,6 +47,13 @@ func init() {
 			os.Exit(1)
 		}
 		os.Exit(0)
+	case guardName:
+		if len(os.Args) == 2 {
+			if server, err := strconv.Atoi(os.Args[1]); err == nil {
+				guard(server)
+			}
+		}
+		os.Exit(0)
 	case mcpName:
 		shim(func(st *state) error {
 			if len(os.Args) < 5 {
@@ -272,7 +279,7 @@ func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error 
 
 	// --die-with-parent follows the thread that started bubblewrap, and Go moves work between threads.
 	// A plain shell in between dies exactly when the server kills or loses the command.
-	command := []string{"bash", "-c", `"$@"; exit $?`, "echis"}
+	command := []string{"bash", "-c", wrapper, wrapperName(st.Server)}
 	if area.PID != 0 {
 		command = append(command, "nsenter", "-U", "-n", "--preserve-credentials", "--target", strconv.Itoa(area.PID))
 		for i := range argv {
@@ -282,6 +289,8 @@ func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error 
 	argv = append(append(append(command, st.Bwrap), args...), argv...)
 	return syscall.Exec("/bin/bash", argv, env)
 }
+
+const wrapper = `"$@"; exit $?`
 
 // throughRelay changes the address of a proxy of the server ("x" or "name=x") to its relay.
 func throughRelay(proxies map[string]string, text string) string {
