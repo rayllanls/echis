@@ -1,6 +1,7 @@
 package sast
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -154,6 +155,111 @@ func parseGitleaks(raw []byte) ([]Alert, error) {
 		})
 	}
 	return alerts, nil
+}
+
+// ---- TruffleHog: exposed secrets, optionally checked against their service ----
+
+type trufflehog struct{}
+
+func (trufflehog) name() string { return "trufflehog" }
+
+// These detectors take the address to connect to from the scanned code, which is
+// untrusted: checking them would let it point the server at any host. They are
+// searched but never checked.
+const trufflehogHosts = "URI,Postgres,MongoDB,JDBC,Redis,FTP,LDAP,SQLServer,RabbitMQ,CouchBase"
+
+func (trufflehog) run(ctx context.Context, root string, opt Options) ([]Alert, int, error) {
+	exclude := filepath.Join(opt.WorkDir, "trufflehog-exclude")
+	if err := os.WriteFile(exclude, []byte(`(^|[/\\])\.git[/\\]`+"\n"), 0o600); err != nil {
+		return nil, 0, err
+	}
+	passes := [][]string{{"--no-verification"}}
+	if opt.VerifySecrets {
+		passes = [][]string{{"--exclude-detectors", trufflehogHosts}, {"--no-verification", "--include-detectors", trufflehogHosts}}
+	}
+	var alerts []Alert
+	for i, pass := range passes {
+		// --no-ignore-tag: code under test must not silence its own alerts.
+		args := append([]string{"filesystem", "--json", "--no-color", "--no-update", "--no-ignore-tag",
+			"--concurrency", strconv.Itoa(min(max(runtime.NumCPU()/4, 1), 4)), "--exclude-paths", exclude}, pass...)
+		out, stderr, code, err := execute(ctx, opt, nil, "trufflehog", append(args, "--", root)...)
+		if err != nil {
+			return nil, 0, err
+		}
+		log, finished := trufflehogLog(stderr)
+		if code != 0 {
+			return nil, 0, failure("trufflehog", code, log)
+		}
+		if !finished {
+			return nil, 0, fmt.Errorf("trufflehog did not report the end of the scan")
+		}
+		found, err := parseTrufflehog(out, opt.VerifySecrets && i == 0)
+		if err != nil {
+			return nil, 0, err
+		}
+		alerts = append(alerts, found...)
+	}
+	return alerts, 0, nil
+}
+
+// trufflehogLog keeps only the fixed messages of the log, because its other fields
+// may quote a secret, and tells whether the scan reached its end.
+func trufflehogLog(stderr string) (messages string, finished bool) {
+	var out []string
+	for _, line := range strings.Split(stderr, "\n") {
+		var entry struct{ Msg string }
+		if json.Unmarshal([]byte(line), &entry) == nil && entry.Msg != "" {
+			out = append(out, entry.Msg)
+			finished = finished || entry.Msg == "finished scanning"
+		}
+	}
+	return strings.Join(out, "\n"), finished
+}
+
+// parseTrufflehog reads one JSON object per line. The output has the secrets in
+// plain text: only the fields below are read and errors never quote the input.
+func parseTrufflehog(raw []byte, checked bool) ([]Alert, error) {
+	var working, others []Alert
+	for _, line := range bytes.Split(raw, []byte("\n")) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		var r struct {
+			SourceMetadata struct {
+				Data struct {
+					Filesystem struct {
+						File string
+						Line int
+					}
+				}
+			}
+			DetectorName, DetectorDescription, VerificationError string
+			Verified                                             bool
+		}
+		if err := json.Unmarshal(line, &r); err != nil || r.DetectorName == "" {
+			return nil, fmt.Errorf("unreadable trufflehog output")
+		}
+		at := r.SourceMetadata.Data.Filesystem
+		a := Alert{
+			RuleID: r.DetectorName, Category: CategorySecret, Severity: SeverityHigh, Title: r.DetectorName + " credential",
+			Message: r.DetectorDescription, File: at.File, Line: at.Line, EndLine: at.Line, CWE: "CWE-798",
+		}
+		if r.Verified {
+			a.Severity = SeverityCritical
+			a.Title += " (working)"
+			a.Message += "\n\nThe service accepted this credential: it works. Revoke it."
+			working = append(working, a)
+			continue
+		}
+		if checked && r.VerificationError != "" {
+			a.Message += "\n\nIt was not possible to check whether it still works."
+		} else if checked {
+			a.Message += "\n\nThe check did not confirm that it works."
+		}
+		others = append(others, a)
+	}
+	// Repeats on the same line are dropped later; the working one must win.
+	return append(working, others...), nil
 }
 
 // ---- Trivy: vulnerable dependencies and insecure configuration ----

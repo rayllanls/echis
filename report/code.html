@@ -90,5 +90,5 @@ pre i{color:#888;font-style:normal;user-select:none}
 </tbody></table>{{end}}
 
 <h2>{{t "limits"}}</h2>
-<p>{{t "limitStatic"}}</p><p>{{t "limitHistory"}}</p><p>{{t "limitEmpty"}}</p><p>{{t "limitEnglish"}}</p>
+<p>{{t "limitStatic"}}</p><p>{{t "limitHistory"}}</p><p>{{if .R.Scan.VerifySecrets}}{{t "limitChecked"}}{{else}}{{t "limitNotChecked"}}{{end}}</p><p>{{t "limitEmpty"}}</p><p>{{t "limitEnglish"}}</p>
 </body></html>

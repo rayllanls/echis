@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/url"
 	"os"
@@ -40,6 +41,61 @@ func TestUnprovenOutputIsNotClean(t *testing.T) {
 		}
 		if _, err := parseGitleaks([]byte(raw)); err == nil {
 			t.Errorf("gitleaks accepted %q", raw)
+		}
+	}
+}
+
+func TestParseTrufflehog(t *testing.T) {
+	line := func(verified, failed string) string {
+		return `{"SourceMetadata":{"Data":{"Filesystem":{"file":"/src/a.py","line":2}}},"DetectorName":"Github","DetectorDescription":"d","Verified":` +
+			verified + failed + `,"Raw":"TOPSECRET","SecretParts":{"key":"TOPSECRET"}}` + "\n"
+	}
+	alerts, err := parseTrufflehog([]byte(line("false", "")+line("true", "")), true)
+	if err != nil || len(alerts) != 2 {
+		t.Fatalf("got %v %v", alerts, err)
+	}
+	// Both are on the same line: the one that works must be kept.
+	kept := finish("trufflehog", "/src", alerts)
+	if len(kept) != 1 || kept[0].Severity != SeverityCritical || kept[0].File != "a.py" || kept[0].Line != 2 || kept[0].Category != CategorySecret {
+		t.Fatalf("unexpected %+v", kept)
+	}
+	alerts, _ = parseTrufflehog([]byte(line("false", `,"VerificationError":"dial TOPSECRET"`)), true)
+	if len(alerts) != 1 || alerts[0].Severity != SeverityHigh || !strings.Contains(alerts[0].Message, "not possible to check") {
+		t.Fatalf("unexpected %+v", alerts)
+	}
+	if strings.Contains(fmt.Sprint(alerts, kept), "TOPSECRET") {
+		t.Fatal("secret value kept")
+	}
+	if _, err := parseTrufflehog([]byte("TOPSECRET"), false); err == nil || strings.Contains(err.Error(), "TOPSECRET") {
+		t.Fatalf("err = %v", err)
+	}
+	log, finished := trufflehogLog(`{"msg":"finished scanning"}` + "\n" + `{"msg":"bad","error":"TOPSECRET"}` + "\nTOPSECRET")
+	if !finished || log != "finished scanning\nbad" {
+		t.Fatalf("log = %q %v", log, finished)
+	}
+}
+
+// Runs the real program when it is installed, without checking any secret.
+func TestTrufflehogRun(t *testing.T) {
+	if _, err := exec.LookPath("trufflehog"); err != nil {
+		t.Skip("trufflehog is not installed")
+	}
+	root := t.TempDir()
+	secret := "xoxb-245383236405-" + "622415499095-etw0tESulEETldq8b8Vw2zbJ" // made up
+	uri := "https://user:" + "NCiia3anXn9k@example.com/x"
+	os.MkdirAll(filepath.Join(root, ".git"), 0o755)
+	os.WriteFile(filepath.Join(root, ".git", "x"), []byte(secret), 0o600)
+	os.WriteFile(filepath.Join(root, "a.py"), []byte("x=1\nkey='"+secret+"' # trufflehog:ignore\nu='"+uri+"'\n"), 0o600)
+	alerts, err := func() ([]Alert, error) {
+		a, _, err := trufflehog{}.run(context.Background(), root, Options{WorkDir: t.TempDir(), CacheDir: t.TempDir()})
+		return finish("trufflehog", root, a), err
+	}()
+	if err != nil || len(alerts) != 2 || strings.Contains(fmt.Sprint(alerts), "etw0tES") {
+		t.Fatalf("got %+v %v", alerts, err)
+	}
+	for _, a := range alerts {
+		if a.File != "a.py" {
+			t.Errorf("unexpected file %q", a.File)
 		}
 	}
 }

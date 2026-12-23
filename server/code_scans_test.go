@@ -67,7 +67,7 @@ func TestCodeScanAPI(t *testing.T) {
 		call("POST", "/scans", body, 400, nil)
 	}
 
-	scan, err := pg.CreateCodeScan(ctx, "folder", "app")
+	scan, err := pg.CreateCodeScan(ctx, "folder", "app", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestCodeScanAPI(t *testing.T) {
 		t.Fatal("deleting a scan removed the operator's folder")
 	}
 
-	queued, err := pg.CreateCodeScan(ctx, "folder", "app")
+	queued, err := pg.CreateCodeScan(ctx, "folder", "app", false)
 	if err != nil {
 		t.Fatal(err)
 	}

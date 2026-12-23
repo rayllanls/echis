@@ -1363,13 +1363,20 @@ export const api = {
 
   // ---- code analysis (SAST) ----
   codeScans: () => get<{ scans: CodeScan[]; folders: string[] }>("/code/scans"),
-  startCodeScan: (kind: "git" | "folder", source: string) => post<CodeScan>("/code/scans", { kind, source }),
-  uploadCodeScan: async (files: File[]) => {
-    if (MOCK) return post<CodeScan>("/code/scans", { kind: "upload", source: files[0].webkitRelativePath.split("/")[0] });
+  startCodeScan: (kind: "git" | "folder", source: string, verify_secrets: boolean) =>
+    post<CodeScan>("/code/scans", { kind, source, verify_secrets }),
+  uploadCodeScan: async (files: File[], verify_secrets: boolean) => {
+    if (MOCK) {
+      return post<CodeScan>("/code/scans", {
+        kind: "upload",
+        source: files[0].webkitRelativePath.split("/")[0],
+        verify_secrets,
+      });
+    }
     const body = new FormData();
     for (const f of files) body.append(encodeURIComponent(f.webkitRelativePath), f);
     const token = getToken();
-    const r = await fetch("/api/code/scans/upload", {
+    const r = await fetch(`/api/code/scans/upload?verify_secrets=${verify_secrets}`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body,

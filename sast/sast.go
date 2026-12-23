@@ -90,7 +90,9 @@ type Options struct {
 	WorkDir      string
 	CacheDir     string
 	SemgrepRules []string // registry packs or local paths
-	Timeout      time.Duration
+	// VerifySecrets sends each secret found to its own service to learn whether it still works.
+	VerifySecrets bool
+	Timeout       time.Duration
 }
 
 type scanner interface {
@@ -98,7 +100,7 @@ type scanner interface {
 	run(ctx context.Context, root string, opt Options) (alerts []Alert, warnings int, err error)
 }
 
-func scanners() []scanner { return []scanner{semgrep{}, gitleaks{}, trivy{}} }
+func scanners() []scanner { return []scanner{semgrep{}, gitleaks{}, trufflehog{}, trivy{}} }
 
 // Names lists the supported scanners in display order.
 func Names() []string {

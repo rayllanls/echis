@@ -9,7 +9,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [x] Telas da interface em inglês (padrão) e português, com termos técnicos no original. Conferidas só em parte, com dados de demonstração.
 - [x] README próprio em inglês e português, com crédito ao ARTEX e a licença
 - [x] Atualização automática desativada: ela ainda apontava para as versões do ARTEX
-- [x] Análise de código (SAST) na interface: Semgrep, Gitleaks e Trivy sobre um repositório Git ou uma pasta, com revisão dos alertas e relatórios em PDF, CSV e SARIF
+- [x] Análise de código (SAST) na interface: Semgrep, Gitleaks, TruffleHog e Trivy sobre um repositório Git ou uma pasta, com revisão dos alertas e relatórios em PDF, CSV e SARIF
 - [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
 
 ## 1. Base

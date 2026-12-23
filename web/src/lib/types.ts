@@ -1635,7 +1635,7 @@ export type CodeSeverity = "critical" | "high" | "medium" | "low";
 export type CodeCategory = "code" | "secret" | "dependency" | "config";
 export type CodeTriage = "new" | "likely" | "unlikely" | "false_positive";
 export interface CodeScannerResult {
-  scanner: "semgrep" | "gitleaks" | "trivy";
+  scanner: "semgrep" | "gitleaks" | "trufflehog" | "trivy";
   status: "ok" | "failed" | "missing" | "cancelled";
   alerts: number;
   warnings: number;
@@ -1649,6 +1649,8 @@ export interface CodeScan {
   commit: string;
   status: "queued" | "running" | "completed" | "partial" | "failed" | "stopped";
   error: string;
+  // The operator allowed sending the secrets found to their services.
+  verify_secrets: boolean;
   scanners: CodeScannerResult[];
   counts: Partial<Record<CodeSeverity, number>>;
   created_at: string;

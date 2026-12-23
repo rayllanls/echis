@@ -1452,6 +1452,7 @@ CREATE TABLE IF NOT EXISTS code_scans (
     started_at TIMESTAMPTZ,
     finished_at TIMESTAMPTZ
 );
+ALTER TABLE code_scans ADD COLUMN IF NOT EXISTS verify_secrets BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE code_scans DROP CONSTRAINT IF EXISTS code_scans_source_kind_check;
 ALTER TABLE code_scans ADD CONSTRAINT code_scans_source_kind_check CHECK (source_kind IN ('git','folder','upload'));
 CREATE TABLE IF NOT EXISTS code_alerts (

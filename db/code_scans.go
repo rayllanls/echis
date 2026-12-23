@@ -12,17 +12,19 @@ import (
 
 // CodeScan is one run of the code scanners over a Git repository or local folder.
 type CodeScan struct {
-	ID         int64           `json:"id"`
-	SourceKind string          `json:"source_kind"` // git | folder | upload
-	Source     string          `json:"source"`
-	Commit     string          `json:"commit"`
-	Status     string          `json:"status"` // queued | running | completed | partial | failed | stopped
-	Error      string          `json:"error"`
-	Scanners   json.RawMessage `json:"scanners"` // []sast.Result
-	Counts     json.RawMessage `json:"counts"`   // alerts by severity
-	CreatedAt  time.Time       `json:"created_at"`
-	StartedAt  *time.Time      `json:"started_at"`
-	FinishedAt *time.Time      `json:"finished_at"`
+	ID         int64  `json:"id"`
+	SourceKind string `json:"source_kind"` // git | folder | upload
+	Source     string `json:"source"`
+	Commit     string `json:"commit"`
+	Status     string `json:"status"` // queued | running | completed | partial | failed | stopped
+	Error      string `json:"error"`
+	// VerifySecrets: the operator allowed sending the secrets found to their services.
+	VerifySecrets bool            `json:"verify_secrets"`
+	Scanners      json.RawMessage `json:"scanners"` // []sast.Result
+	Counts        json.RawMessage `json:"counts"`   // alerts by severity
+	CreatedAt     time.Time       `json:"created_at"`
+	StartedAt     *time.Time      `json:"started_at"`
+	FinishedAt    *time.Time      `json:"finished_at"`
 }
 
 // CodeAlert is an unconfirmed scanner result. FindingID is set only after the
@@ -36,14 +38,14 @@ type CodeAlert struct {
 	sast.Alert
 }
 
-const codeScanCols = `s.id, s.source_kind, s.source, s.commit_sha, s.status, s.error, s.scanners,
+const codeScanCols = `s.id, s.source_kind, s.source, s.commit_sha, s.status, s.error, s.verify_secrets, s.scanners,
 	COALESCE((SELECT jsonb_object_agg(severity, n) FROM (SELECT severity, count(*) n FROM code_alerts WHERE scan_id=s.id GROUP BY severity) c), '{}'::jsonb),
 	s.created_at, s.started_at, s.finished_at`
 
 func scanCodeScan(row interface{ Scan(...any) error }) (*CodeScan, error) {
 	s := &CodeScan{}
 	var scanners, counts []byte
-	err := row.Scan(&s.ID, &s.SourceKind, &s.Source, &s.Commit, &s.Status, &s.Error, &scanners, &counts, &s.CreatedAt, &s.StartedAt, &s.FinishedAt)
+	err := row.Scan(&s.ID, &s.SourceKind, &s.Source, &s.Commit, &s.Status, &s.Error, &s.VerifySecrets, &scanners, &counts, &s.CreatedAt, &s.StartedAt, &s.FinishedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -51,8 +53,8 @@ func scanCodeScan(row interface{ Scan(...any) error }) (*CodeScan, error) {
 	return s, err
 }
 
-func (d *DB) CreateCodeScan(ctx context.Context, kind, source string) (*CodeScan, error) {
-	return scanCodeScan(d.QueryRowContext(ctx, `WITH s AS (INSERT INTO code_scans(source_kind, source) VALUES ($1,$2) RETURNING *) SELECT `+codeScanCols+` FROM s`, kind, source))
+func (d *DB) CreateCodeScan(ctx context.Context, kind, source string, verifySecrets bool) (*CodeScan, error) {
+	return scanCodeScan(d.QueryRowContext(ctx, `WITH s AS (INSERT INTO code_scans(source_kind, source, verify_secrets) VALUES ($1,$2,$3) RETURNING *) SELECT `+codeScanCols+` FROM s`, kind, source, verifySecrets))
 }
 
 func (d *DB) GetCodeScan(ctx context.Context, id int64) (*CodeScan, error) {

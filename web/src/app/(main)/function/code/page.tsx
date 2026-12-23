@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,6 +69,7 @@ const STATUS_CLASS: Record<CodeScan["status"], string> = {
 const SCANNER_LABEL = {
   semgrep: t("Vulnerable code", "Código vulnerável"),
   gitleaks: t("Secrets", "Segredos"),
+  trufflehog: t("Secrets, by service", "Segredos, por serviço"),
   trivy: t("Dependencies and configuration", "Dependências e configuração"),
 };
 
@@ -200,6 +202,7 @@ function NewScan({ folders, onStarted }: { folders: string[]; onStarted: (scan: 
   const [folder, setFolder] = React.useState("");
   const [files, setFiles] = React.useState<File[]>([]);
   const picker = React.useRef<HTMLInputElement>(null);
+  const [verify, setVerify] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const source = kind === "git" ? address.trim() : folder;
   const upload = kind === "folder" && files.length > 0;
@@ -218,8 +221,9 @@ function NewScan({ folders, onStarted }: { folders: string[]; onStarted: (scan: 
     e.preventDefault();
     setBusy(true);
     try {
-      onStarted(await (upload ? api.uploadCodeScan(files) : api.startCodeScan(kind, source)));
+      onStarted(await (upload ? api.uploadCodeScan(files, verify) : api.startCodeScan(kind, source, verify)));
       setAddress("");
+      setVerify(false);
       setFiles([]);
     } catch (err) {
       toast.error(message(err));
@@ -318,6 +322,24 @@ function NewScan({ folders, onStarted }: { folders: string[]; onStarted: (scan: 
                 "O código é copiado para este servidor e removido quando você exclui a análise. Pastas como .git e node_modules ficam de fora.",
               )}
         </p>
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id="code-verify"
+            checked={verify}
+            disabled={busy}
+            onCheckedChange={(v) => setVerify(v === true)}
+            className="mt-0.5"
+          />
+          <label htmlFor="code-verify" className="text-sm">
+            {t("Check whether the secrets found still work", "Testar se os segredos encontrados ainda funcionam")}
+            <span className="block text-muted-foreground text-xs">
+              {t(
+                "Each secret is sent to its own service, such as GitHub or AWS, which may record the access. Only use it on code you are authorized to test.",
+                "Cada segredo é enviado ao próprio serviço, como GitHub ou AWS, que pode registrar o acesso. Use só em código que você tem autorização para testar.",
+              )}
+            </span>
+          </label>
+        </div>
       </form>
     </Card>
   );
@@ -360,6 +382,14 @@ function ScanDetail({ scan, onChanged }: { scan: CodeScan; onChanged: () => Prom
             )}
           </div>
         </div>
+        {scan.verify_secrets && (
+          <p className="text-muted-foreground text-xs">
+            {t(
+              "This scan checks whether the secrets still work.",
+              "Esta análise testa se os segredos ainda funcionam.",
+            )}
+          </p>
+        )}
         {scan.error && <p className="break-words text-destructive text-sm">{scan.error}</p>}
         {scan.status === "partial" && (
           <p className="text-amber-700 text-sm dark:text-amber-400">
@@ -378,7 +408,7 @@ function ScanDetail({ scan, onChanged }: { scan: CodeScan; onChanged: () => Prom
           </p>
         )}
         {scan.scanners.length > 0 && (
-          <div className="grid gap-2 md:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {scan.scanners.map((r) => (
               <ScannerCard key={r.scanner} result={r} />
             ))}

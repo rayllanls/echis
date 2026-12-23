@@ -86,6 +86,7 @@ func (s *Server) startCodeScan(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Kind   string `json:"kind"`
 		Source string `json:"source"`
+		Verify bool   `json:"verify_secrets"`
 	}
 	if !decodeConversationRequest(w, r, &req) {
 		return
@@ -104,7 +105,7 @@ func (s *Server) startCodeScan(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	scan, err := pg.CreateCodeScan(r.Context(), req.Kind, req.Source)
+	scan, err := pg.CreateCodeScan(r.Context(), req.Kind, req.Source, req.Verify)
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
@@ -154,7 +155,7 @@ func (s *Server) uploadCodeScan(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	scan, err := pg.CreateCodeScan(r.Context(), "upload", name)
+	scan, err := pg.CreateCodeScan(r.Context(), "upload", name, r.URL.Query().Get("verify_secrets") == "true")
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
@@ -216,7 +217,7 @@ func (s *Server) runCodeScan(ctx context.Context, cancel context.CancelFunc, tur
 		finish(codeStop(ctx, "failed"), err.Error(), "", nil, nil)
 		return
 	}
-	alerts, results := sast.Run(ctx, tree, sast.Options{WorkDir: work, CacheDir: cache, SemgrepRules: s.semgrepRules()})
+	alerts, results := sast.Run(ctx, tree, sast.Options{WorkDir: work, CacheDir: cache, SemgrepRules: s.semgrepRules(), VerifySecrets: scan.VerifySecrets})
 	finish(codeStop(ctx, codeScanStatus(results)), "", commit, results, alerts)
 }
 

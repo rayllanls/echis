@@ -6,6 +6,7 @@ const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOStr
 const results: CodeScannerResult[] = [
   { scanner: "semgrep", status: "ok", alerts: 3, warnings: 1, seconds: 41.2 },
   { scanner: "gitleaks", status: "ok", alerts: 1, warnings: 0, seconds: 1.8 },
+  { scanner: "trufflehog", status: "ok", alerts: 0, warnings: 0, seconds: 3.6 },
   { scanner: "trivy", status: "ok", alerts: 2, warnings: 0, seconds: 12.4 },
 ];
 
@@ -134,6 +135,7 @@ let scans: CodeScan[] = [
     commit: "9f2c1ab47de05c3b8a6612f04e7d9b35c8a1f0e2",
     status: "completed",
     error: "",
+    verify_secrets: false,
     scanners: results,
     counts: counts(alerts),
     created_at: at(95),
@@ -171,6 +173,7 @@ export function mockCode(m: string, seg: string[], q: URLSearchParams, b: Record
       commit: "",
       status: "running",
       error: "",
+      verify_secrets: b.verify_secrets === true,
       scanners: [],
       counts: {},
       created_at: now,
