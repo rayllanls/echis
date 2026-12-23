@@ -32,7 +32,7 @@ Também inclui: gravação de tráfego como evidência, regras de interceptaçã
 
 ## Estado do projeto
 
-Em fase inicial. A interface está em inglês (padrão) e português nas telas principais; algumas páginas ainda estão sendo traduzidas. O servidor em Go ainda não foi compilado nem testado neste repositório.
+Em fase inicial. A interface está em inglês (padrão) e português; as mensagens geradas pelo servidor ainda não foram traduzidas. O servidor em Go ainda não foi compilado nem testado neste repositório.
 
 ## Compilar a partir do código
 

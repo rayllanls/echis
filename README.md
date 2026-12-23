@@ -32,7 +32,7 @@ Also included: traffic recording as evidence, command interception rules with ap
 
 ## Project status
 
-Early stage. The interface is available in English (default) and Portuguese on the main screens; some pages are still being translated. The Go server has not yet been built or tested in this repository.
+Early stage. The interface is available in English (default) and Portuguese; messages produced by the server are not translated yet. The Go server has not yet been built or tested in this repository.
 
 ## Build from source
 
