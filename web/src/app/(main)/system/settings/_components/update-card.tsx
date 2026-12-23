@@ -274,7 +274,7 @@ export function UpdateCard() {
           <p className="text-xs text-muted-foreground">
             {t("Updating under Docker only replaces the program, not the image tools such as playwright / nmap, and ", "No Docker a atualização só troca o programa, não as tools da imagem (playwright / nmap), e ")}
             <span className="font-mono"> docker compose up -d </span>
-            {t("recreating the container reverts to the image's version. To upgrade the image too, run ", "recriar o container volta à versão da imagem. Para atualizar a imagem também, rode ")}
+            {t(" recreating the container reverts to the image's version. To upgrade the image too, run ", " recriar o container volta à versão da imagem. Para atualizar a imagem também, rode ")}
             <span className="font-mono"> docker compose pull artex &amp;&amp; docker compose up -d artex</span>{t(".", ".")}
           </p>
         )}

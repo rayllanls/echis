@@ -311,7 +311,7 @@ export function RetryPolicyPanel() {
   return (
     <div className="grid gap-4">
       <div className="rounded-lg border bg-muted/30 p-3 text-muted-foreground text-xs leading-relaxed">
-        {t("A failed model call goes through five retry layers, from inner to outer:", "A falha de uma chamada ao modelo passa por cinco camadas de retry, de dentro para fora:")}
+        {t("A failed model call goes through five retry layers, from inner to outer: ", "A falha de uma chamada ao modelo passa por cinco camadas de retry, de dentro para fora: ")}
         <span className="text-foreground">{t(" connection → empty response → safe window on same provider → rotation breaker → intent rerun", " conexão → resposta vazia → janela segura no mesmo provider → circuit breaker → repetição da intenção")}</span>
         {t(". An outer layer runs only when the inner one is exhausted, so attempts are ", ". A camada externa só entra quando a interna esgota, então as tentativas se ")}
         <span className="text-foreground">{t("multiplied", "multiplicam")}</span>

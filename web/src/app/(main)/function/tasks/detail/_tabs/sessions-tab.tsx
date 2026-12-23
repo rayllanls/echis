@@ -2119,8 +2119,8 @@ export function SessionsTab({ taskId }: { taskId: string }) {
                 {deleteMode === "hard" ? (
                   <>
                     <strong>{t("Hard delete", "Exclusão definitiva")}</strong>{t(" physically removes the intent and the downstream nodes ", " remove fisicamente o intent e os nós abaixo ")}<strong>{t("supported only by it", "que dependem só dele")}</strong>
-                    {t(" (down to the leaves, to avoid orphan data); shared nodes, goals and root task facts are kept.", " (até as pontas, sem deixar dados órfãos); nós compartilhados, objetivos e fatos raiz são mantidos.")}
-                    <strong>{t("This cannot be undone.", "Não dá para desfazer.")}</strong>{t("The planner is notified and replans.", "O planner é avisado e replaneja.")}
+                    {t(" (down to the leaves, to avoid orphan data); shared nodes, goals and root task facts are kept. ", " (até as pontas, sem deixar dados órfãos); nós compartilhados, objetivos e fatos raiz são mantidos. ")}
+                    <strong>{t("This cannot be undone.", "Não dá para desfazer.")}</strong>{t(" The planner is notified and replans.", " O planner é avisado e replaneja.")}
                   </>
                 ) : (
                   <>

@@ -202,7 +202,7 @@ function ToolEditor({
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">
         {trafficGated && (
           <div className="border-amber-500/40 bg-amber-500/10 text-muted-foreground rounded-md border px-3 py-2 text-xs">
-            {t("This tool depends on", "Esta tool depende de")}<b>{t("Traffic capture", "Captura de tráfego")}</b>{t(". Turn on traffic capture in \"System settings\" before binding it to an Agent and enabling it.", ". Ative a captura de tráfego em \"Configuração do sistema\" antes de vinculá-la a um Agent e ativar.")}
+            {t("This tool depends on ", "Esta tool depende de ")}<b>{t("Traffic capture", "Captura de tráfego")}</b>{t(". Turn on traffic capture in \"System settings\" before binding it to an Agent and enabling it.", ". Ative a captura de tráfego em \"Configuração do sistema\" antes de vinculá-la a um Agent e ativar.")}
           </div>
         )}
         {/* binding + switch */}

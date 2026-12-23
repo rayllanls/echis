@@ -302,7 +302,7 @@ export default function SystemSettingsPage() {
               {t("Automatic traffic linking by Agents", "Vínculo automático de tráfego pelos Agents")}
             </CardTitle>
             <CardDescription id="agent-traffic-binding-description">
-              {t("Off by default. When on, the report Agent triggered by a new finding checks existing HTTP requests/responses and links the matching traffic before writing the report.", "Desligado por padrão. Ligado, o Agent de relatório acionado por um achado novo confere requests/responses HTTP e vincula o tráfego antes de escrever.")}
+              {t("Off by default. When on, the report Agent triggered by a new finding checks existing HTTP requests/responses and links the matching traffic before writing the report. ", "Desligado por padrão. Ligado, o Agent de relatório acionado por um achado novo confere requests/responses HTTP e vincula o tráfego antes de escrever. ")}
               <b>{t("Reading packets and the extra tool calls use more tokens.", "Ler pacotes e as chamadas extras consomem mais tokens.")}</b>
               <br />
               {t("Reporting still works for TCP, uncaptured or unmatched traffic. This switch does not affect capture, manual linking or saved evidence. Applies from the next Agent round; turning it off rejects new automatic links at once.", "Com TCP, sem captura ou sem tráfego correspondente, o relatório continua normal. Não afeta a captura, o vínculo manual nem evidências salvas. Vale a partir da próxima rodada; desligar recusa novos vínculos na hora.")}
@@ -332,9 +332,9 @@ export default function SystemSettingsPage() {
               {t("All Agents'", "Todo o ")}<b>{t("target traffic", "tráfego ao alvo")}</b>{t(" goes out through this proxy (hides the source IP / jump host). Supports ", " dos Agents sai por este proxy (esconde o IP de origem / jump host). Aceita ")}<b>http / https / socks5</b>{t(", with", ", com autenticação")}{" "}
               <code>user:pass</code>{t(" authentication. Empty = direct.", ". Vazio = direto.")}
               <br />
-              {t("On", "Ligada")}<b>{t("Traffic capture", "Captura de tráfego")}</b>{t(" capture, it is the recording proxy's", " a captura, ele é o ")}<b>{t("upstream", "upstream")}</b>{t(" (traffic is still fully recorded, then leaves through this proxy); with capture off, it is injected into the Agents' bash / WebFetch. Independent of the web search proxy and the LLM proxy.", " do proxy gravador (o tráfego é gravado e depois sai por ele); sem captura, é injetado no bash / WebFetch dos Agents. Independe do proxy de busca e do de LLM.")}
+              {t("On ", "Ligada ")}<b>{t("Traffic capture", "Captura de tráfego")}</b>{t(" capture, it is the recording proxy's ", " a captura, ele é o ")}<b>{t("upstream", "upstream")}</b>{t(" (traffic is still fully recorded, then leaves through this proxy); with capture off, it is injected into the Agents' bash / WebFetch. Independent of the web search proxy and the LLM proxy.", " do proxy gravador (o tráfego é gravado e depois sai por ele); sem captura, é injetado no bash / WebFetch dos Agents. Independe do proxy de busca e do de LLM.")}
               <br />
-              <b>{t("Hint", "Dica")}</b>{t("Note: socks5 with ", "Atenção: socks5 com ")}<b>{t("capture off", "captura desligada")}</b>{t(" depends on each command line tool supporting ", " depende de cada ferramenta de linha de comando suportar ")}<code>ALL_PROXY</code>{t(" (curl does, some tools may ignore it). If you mainly use socks5, turn capture on: the MITM dials it itself, transparently to the tools.", " (curl suporta, algumas podem ignorar). Se usa mais socks5, ligue a captura: o MITM faz a conexão e as tools nem percebem.")}
+              <b>{t("Hint", "Dica")}</b>{t(" Note: socks5 with ", " Atenção: socks5 com ")}<b>{t("capture off", "captura desligada")}</b>{t(" depends on each command line tool supporting ", " depende de cada ferramenta de linha de comando suportar ")}<code>ALL_PROXY</code>{t(" (curl does, some tools may ignore it). If you mainly use socks5, turn capture on: the MITM dials it itself, transparently to the tools.", " (curl suporta, algumas podem ignorar). Se usa mais socks5, ligue a captura: o MITM faz a conexão e as tools nem percebem.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
@@ -432,7 +432,7 @@ export default function SystemSettingsPage() {
               {t("Web search", "Busca na web")}
             </CardTitle>
             <CardDescription>
-              {t("This is the ", "Esta é a ")}<b>{t("master switch + source settings", "chave geral e a fonte")}</b>{t(" of web search. Only when it is on can you choose, in ", ". Só com ela ligada dá para escolher, na ")}<b>{t("each Agent's settings", "configuração de cada Agent")}</b>{t(", whether it uses search", ", se ele usa a busca")}
+              {t("This is the ", "Esta é a ")}<b>{t("master switch + source settings", "chave geral e a fonte")}</b>{t(" of web search. Only when it is on can you choose, in ", ". Só com ela ligada dá para escolher, na ")}<b>{t("each Agent's settings", "configuração de cada Agent")}</b>{t(", whether to enable ", ", se ele usa a busca ")}
               <b>web_search</b>{t(" (returns title/link/snippet only, no page body; WebFetch fetches pages). Web search does ", " (traz só título/link/resumo; o conteúdo é com o WebFetch). A busca ")}<b>{t("not", "não")}</b>
               {t(" use the recording proxy and is independent of traffic capture.", " passa pelo proxy gravador e independe da captura de tráfego.")}
               <br />

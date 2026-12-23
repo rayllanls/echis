@@ -456,7 +456,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <ListChecksIcon className="size-4 text-primary" />{t(" Goals", " Objetivos")}
+            <ListChecksIcon className="size-4 text-primary" />{t(" Goals ", " Objetivos ")}
             <span className="text-muted-foreground text-xs font-normal">
               {t(" (final verifiable goals, ", " (objetivos finais verificáveis, ")}{goals.length}{t("; adding or editing notifies the planner and revives the task)", "; adicionar ou editar avisa o planner e reativa a tarefa)")}
             </span>
@@ -579,7 +579,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldAlertIcon className="size-4 text-amber-500" />{t(" Constraints", " Restrições")}
+            <ShieldAlertIcon className="size-4 text-amber-500" />{t(" Constraints ", " Restrições ")}
             <span className="text-muted-foreground text-xs font-normal">
               {t(" (limits of planner/worker exploration, ", " (limites da exploração do planner/worker, ")}{constraints.length}{t("; changes apply at the next planning round)", "; mudanças valem no próximo planejamento)")}
             </span>
@@ -706,7 +706,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <TargetIcon className="size-4 text-emerald-500" />{t(" Asset test coverage", " Cobertura de teste dos ativos")}
+              <TargetIcon className="size-4 text-emerald-500" />{t(" Asset test coverage ", " Cobertura de teste dos ativos ")}
               <span className="text-muted-foreground text-xs font-normal">{t(" (rough estimate, for reference)", " (estimativa, só para referência)")}</span>
             </CardTitle>
           </CardHeader>
@@ -739,7 +739,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <CoinsIcon className="size-4 text-amber-500" />{t(" LLM token usage", " Token usage do LLM")}
+            <CoinsIcon className="size-4 text-amber-500" />{t(" LLM token usage ", " Token usage do LLM ")}
             <span className="text-muted-foreground text-xs font-normal">
               {t(" (by model", " (por modelo")}{tokenTotals.calls > 0 ? t(`, ${tokenTotals.calls} calls`, `, ${tokenTotals.calls} chamadas`) : ""}{t(")", ")")}
             </span>
@@ -810,7 +810,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheckIcon className="size-4 text-emerald-500" />{t(" Test scope", " Escopo de teste")}
+            <ShieldCheckIcon className="size-4 text-emerald-500" />{t(" Test scope ", " Escopo de teste ")}
             <span className="text-muted-foreground text-xs font-normal">
               {t(" (coverage denominator and authorization boundary, ", " (base da cobertura e limite da autorização, ")}{scope.length}{t(" entries)", " itens)")}
             </span>
@@ -1007,7 +1007,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
         <Card className="border-red-500/30">
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangleIcon className="size-4 text-red-500" />{t(" Blocked or failed intents", " Intents bloqueados ou com erro")}
+              <AlertTriangleIcon className="size-4 text-red-500" />{t(" Blocked or failed intents ", " Intents bloqueados ou com erro ")}
               <span className="text-xs font-normal text-muted-foreground">{t(" (", " (")}{blocked.length}{t(" entries, can be rerun)", " itens, podem ser reexecutados)")}</span>
             </CardTitle>
             <Button size="sm" variant="outline" disabled={rerunning.has("__all__")} onClick={() => void rerunAll()}>
@@ -1169,7 +1169,7 @@ function TaskInterceptRulesCard({ taskId }: { taskId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheckIcon className="size-4 text-sky-500" />{t(" Task asset block / allow", " Bloqueio / permissão de ativos da tarefa")}
+          <ShieldCheckIcon className="size-4 text-sky-500" />{t(" Task asset block / allow ", " Bloqueio / permissão de ativos da tarefa ")}
           <span className="text-muted-foreground text-xs font-normal">
             {t(" (this task only, not global; block first, then allow; ", " (só nesta tarefa; primeiro bloqueio, depois permissão; ")}{rules.length}{t(" entries)", " itens)")}
           </span>

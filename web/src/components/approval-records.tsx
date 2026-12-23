@@ -861,7 +861,7 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
         <section className="overflow-hidden rounded-xl border">
           <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 font-medium text-sm">
             <ShieldAlertIcon className="size-4" />
-            {t("Pending (", "Pendentes (")}{pending.length}{t(")", ")")}<span className="text-muted-foreground text-xs">{t("Expand to allow or deny", "Abra para permitir ou negar")}</span>
+            {t("Pending (", "Pendentes (")}{pending.length}{t(") ", ") ")}<span className="text-muted-foreground text-xs">{t("Expand to allow or deny", "Abra para permitir ou negar")}</span>
           </div>
           <ApprovalTable rows={pending} busy={deciding} decide={decide} revision={revision} label={t("Pending approvals", "Aprovações pendentes")} />
         </section>
