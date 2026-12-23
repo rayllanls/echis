@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { BellIcon, PlusIcon, SendIcon, Trash2Icon } from "lucide-react";
@@ -59,13 +60,13 @@ export default function NotifyPage() {
         setBaseURL(m.public_base_url);
         setDigestMin(m.digest_interval_min);
       })
-      .catch((e) => toast.error("读取推送配置失败：" + (e as Error).message));
+      .catch((e) => toast.error(t("Could not read notification settings: ", "Falha ao ler a configuração de notificações: ") + (e as Error).message));
     // 渠道列表加载失败要报出来：静默失败会显示成「一个渠道都没有」，
     // 用户会以为配置丢了，比直接报错更让人慌。
     api
       .notifyChannels()
       .then(setChannels)
-      .catch((e) => toast.error("读取渠道列表失败：" + (e as Error).message));
+      .catch((e) => toast.error(t("Could not read the channel list: ", "Falha ao ler os canais: ") + (e as Error).message));
   }, []);
   React.useEffect(() => {
     load();
@@ -165,7 +166,7 @@ export default function NotifyPage() {
 
   async function saveForm() {
     if (!form.name.trim()) {
-      toast.error("请填写渠道名称");
+      toast.error(t("Enter a channel name", "Informe o nome do canal"));
       return;
     }
     setSaving(true);
@@ -181,16 +182,16 @@ export default function NotifyPage() {
       };
       if (editing) {
         await api.notifyUpdateChannel(editing.id, payload);
-        toast.success("已保存");
+        toast.success(t("Saved", "Salvo"));
         setOpen(false);
       } else {
         await api.notifyCreateChannel(payload);
-        toast.success("已添加渠道");
+        toast.success(t("Channel added", "Canal adicionado"));
         setOpen(false);
       }
       load();
     } catch (e) {
-      toast.error("保存失败：" + (e as Error).message);
+      toast.error(t("Save failed: ", "Falha ao salvar: ") + (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -201,10 +202,10 @@ export default function NotifyPage() {
     setTesting(true);
     try {
       const r = await api.notifyTestChannel(editing.id);
-      toast.success(`已发出测试消息（${r.latency_ms} ms），请到群里确认`);
+      toast.success(t(`Test message sent (${r.latency_ms} ms); check the group`, `Mensagem de teste enviada (${r.latency_ms} ms); confira no grupo`));
     } catch (e) {
       // 后端把渠道返回的原始错误如实回传，这是排查配置的唯一线索，原样展示。
-      toast.error("测试失败：" + (e as Error).message, { duration: 12000 });
+      toast.error(t("Test failed: ", "Teste falhou: ") + (e as Error).message, { duration: 12000 });
     } finally {
       setTesting(false);
     }
@@ -213,11 +214,11 @@ export default function NotifyPage() {
   async function removeChannel(ch: NotificationChannel) {
     try {
       await api.notifyDeleteChannel(ch.id);
-      toast.success(`已删除：${ch.name}`);
+      toast.success(t(`Deleted: ${ch.name}`, `Excluído: ${ch.name}`));
       setOpen(false);
       load();
     } catch (e) {
-      toast.error("删除失败：" + (e as Error).message);
+      toast.error(t("Delete failed: ", "Falha ao excluir: ") + (e as Error).message);
     }
   }
 
@@ -226,7 +227,7 @@ export default function NotifyPage() {
       await api.notifyUpdateChannel(ch.id, { enabled: !ch.enabled });
       load();
     } catch (e) {
-      toast.error("操作失败：" + (e as Error).message);
+      toast.error(t("Action failed: ", "Falha na ação: ") + (e as Error).message);
     }
   }
 
@@ -235,9 +236,9 @@ export default function NotifyPage() {
     try {
       await api.setSettings({ notify_enabled: on });
       setMeta((m) => (m ? { ...m, enabled: on } : m));
-      toast.success(on ? "推送已开启" : "推送已暂停");
+      toast.success(on ? t("Notifications on", "Notificações ativadas") : t("Notifications paused", "Notificações pausadas"));
     } catch (e) {
-      toast.error("操作失败：" + (e as Error).message);
+      toast.error(t("Action failed: ", "Falha na ação: ") + (e as Error).message);
     } finally {
       setGlobalSaving(false);
     }
@@ -250,10 +251,10 @@ export default function NotifyPage() {
       const n = Number(digestMin);
       if (Number.isFinite(n) && n > 0) patch.notify_digest_interval_min = n;
       await api.setSettings(patch);
-      toast.success("已保存");
+      toast.success(t("Saved", "Salvo"));
       load();
     } catch (e) {
-      toast.error("保存失败：" + (e as Error).message);
+      toast.error(t("Save failed: ", "Falha ao salvar: ") + (e as Error).message);
     } finally {
       setGlobalSaving(false);
     }
@@ -267,21 +268,21 @@ export default function NotifyPage() {
     <div className="flex flex-1 flex-col gap-4 md:gap-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">通知推送</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("Notifications", "Notificações")}</h1>
           <p className="text-muted-foreground text-sm">
-            发现漏洞时推送到钉钉 / 飞书 / 企业微信等渠道 · 每个渠道可独立设推送时机与过滤规则
+            {t("Push findings to DingTalk / Feishu / WeCom and other channels · each channel has its own timing and filters", "Envia achados para DingTalk / Feishu / WeCom e outros canais · cada um com momento e filtros próprios")}
           </p>
         </div>
         {meta && (
           // 用 div 而不是 label：Switch 自带 aria-label，外面再套一层 label
           // 既关联不到任何原生控件，又会让点击文字看起来应该能切换。
           <div className="flex shrink-0 items-center gap-2 text-sm">
-            <span className="text-muted-foreground">总开关</span>
+            <span className="text-muted-foreground">{t("Master switch", "Chave geral")}</span>
             <Switch
               checked={meta.enabled}
               disabled={globalSaving}
               onCheckedChange={toggleGlobal}
-              aria-label="推送总开关"
+              aria-label={t("Notification master switch", "Chave geral de notificações")}
             />
           </div>
         )}
@@ -289,15 +290,15 @@ export default function NotifyPage() {
 
       {meta && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatTile label="渠道" value={`${meta.stats.channels_on} / ${meta.stats.channels}`} hint="启用 / 总数" />
-          <StatTile label="今日送达" value={String(meta.stats.sent_today)} />
-          <StatTile label="待发送" value={String(meta.stats.pending)} />
-          <StatTile label="失败" value={String(meta.stats.failed)} tone={meta.stats.failed > 0 ? "red" : undefined} />
+          <StatTile label={t("Channel", "Canal")} value={`${meta.stats.channels_on} / ${meta.stats.channels}`} hint={t("Enabled / total", "Ativos / total")} />
+          <StatTile label={t("Delivered today", "Entregues hoje")} value={String(meta.stats.sent_today)} />
+          <StatTile label={t("Waiting to send", "Aguardando envio")} value={String(meta.stats.pending)} />
+          <StatTile label={t("Failed", "Falhou")} value={String(meta.stats.failed)} tone={meta.stats.failed > 0 ? "red" : undefined} />
           <StatTile
-            label="最久积压"
+            label={t("Oldest backlog", "Pendência mais antiga")}
             value={formatBacklog(meta.stats.backlog_age_ms)}
             // 积压年龄比积压条数有用得多：积压 3 条可以是从 3 秒到 3 小时。
-            hint={meta.stats.backlog_age_ms > 5 * 60_000 ? "推送可能卡住了" : undefined}
+            hint={meta.stats.backlog_age_ms > 5 * 60_000 ? t("Delivery may be stuck", "O envio pode estar travado") : undefined}
             tone={meta.stats.backlog_age_ms > 5 * 60_000 ? "red" : undefined}
           />
         </div>
@@ -305,21 +306,21 @@ export default function NotifyPage() {
 
       <Card className="gap-3">
         <CardHeader>
-          <CardTitle className="text-base">全局设置</CardTitle>
+          <CardTitle className="text-base">{t("Global settings", "Configuração global")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="n-base">回链地址</Label>
+            <Label htmlFor="n-base">{t("Link-back address", "Endereço de retorno")}</Label>
             <Input
               id="n-base"
               placeholder="https://artex.example.com"
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
             />
-            <p className="text-muted-foreground text-xs">消息里「查看详情」按钮指向的地址。留空则不带按钮。</p>
+            <p className="text-muted-foreground text-xs">{t("Target of the \"View details\" button in messages. Empty removes the button.", "Destino do botão \"Ver detalhes\" nas mensagens. Vazio remove o botão.")}</p>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="n-digest">汇总周期（分钟）</Label>
+            <Label htmlFor="n-digest">{t("Digest period (minutes)", "Período do resumo (minutos)")}</Label>
             <Input
               id="n-digest"
               type="number"
@@ -329,11 +330,11 @@ export default function NotifyPage() {
               value={digestMin}
               onChange={(e) => setDigestMin(e.target.value)}
             />
-            <p className="text-muted-foreground text-xs">仅对「汇总」模式的渠道生效。</p>
+            <p className="text-muted-foreground text-xs">{t("Applies only to channels in \"digest\" mode.", "Vale só para canais no modo \"resumo\".")}</p>
           </div>
           <div className="sm:col-span-2">
             <Button onClick={saveGlobal} disabled={globalSaving}>
-              保存全局设置
+              {t("Save global settings", "Salvar configuração global")}
             </Button>
           </div>
         </CardContent>
@@ -341,8 +342,8 @@ export default function NotifyPage() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as "channels" | "deliveries")} className="flex flex-col gap-4">
         <TabsList>
-          <TabsTrigger value="channels">渠道</TabsTrigger>
-          <TabsTrigger value="deliveries">投递记录</TabsTrigger>
+          <TabsTrigger value="channels">{t("Channel", "Canal")}</TabsTrigger>
+          <TabsTrigger value="deliveries">{t("Delivery log", "Registro de envios")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="channels">
@@ -353,7 +354,7 @@ export default function NotifyPage() {
               className="text-foreground/70 border-foreground/70 hover:bg-muted/60 hover:shadow-sm flex min-h-[130px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed transition"
             >
               <PlusIcon className="size-6" />
-              <span className="text-sm">添加渠道</span>
+              <span className="text-sm">{t("Add channel", "Adicionar canal")}</span>
             </button>
 
             {channels.map((ch) => (
@@ -375,12 +376,12 @@ export default function NotifyPage() {
                         checked={ch.enabled}
                         onCheckedChange={() => toggleEnabled(ch)}
                         onClick={(e) => e.stopPropagation()}
-                        aria-label="启用"
+                        aria-label={t("Enabled", "Ativa")}
                       />
                       <Button
                         size="icon"
                         variant="outline"
-                        aria-label="删除"
+                        aria-label={t("Delete", "Excluir")}
                         onClick={(e) => {
                           e.stopPropagation();
                           // void 显式丢弃 Promise：removeChannel 自己 catch 并 toast，
@@ -396,8 +397,8 @@ export default function NotifyPage() {
                 <CardContent className="grid gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">{KIND_LABEL[ch.kind] ?? ch.kind}</Badge>
-                    <Badge variant="outline">{ch.mode === "digest" ? "汇总" : "实时"}</Badge>
-                    {!ch.enabled && <Badge variant="outline">已停用</Badge>}
+                    <Badge variant="outline">{ch.mode === "digest" ? t("Digest", "Resumo") : t("Live", "Ao vivo")}</Badge>
+                    {!ch.enabled && <Badge variant="outline">{t("Disabled", "Desativado")}</Badge>}
                   </div>
                   <FilterSummary filter={ch.filter} />
                 </CardContent>
@@ -414,17 +415,17 @@ export default function NotifyPage() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full data-[side=right]:sm:max-w-lg">
           <SheetHeader>
-            <SheetTitle>{editing ? editing.name : "添加通知渠道"}</SheetTitle>
+            <SheetTitle>{editing ? editing.name : t("Add notification channel", "Adicionar canal de notificação")}</SheetTitle>
             <SheetDescription>
               {KIND_LABEL[form.kind] ?? form.kind}
-              {defaultRate > 0 ? ` · 默认限流 ${defaultRate} 条/分钟` : " · 不限流"}
+              {defaultRate > 0 ? t(` · default limit ${defaultRate}/min`, ` · limite padrão ${defaultRate}/min`) : t(" · no limit", " · sem limite")}
             </SheetDescription>
           </SheetHeader>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4">
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label>渠道类型</Label>
+                <Label>{t("Channel type", "Tipo de canal")}</Label>
                 <Select
                   value={form.kind}
                   onValueChange={(v) => {
@@ -446,16 +447,16 @@ export default function NotifyPage() {
                 </Select>
                 {editing && (
                   <p className="text-muted-foreground text-xs">
-                    渠道类型不可修改——改了类型等于换一套凭据，请新建渠道。
+                    {t("The type cannot be changed (it would mean other credentials); create a new channel.", "O tipo não muda (seriam outras credenciais); crie um novo canal.")}
                   </p>
                 )}
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="n-name">渠道名称</Label>
+                <Label htmlFor="n-name">{t("Channel name", "Nome do canal")}</Label>
                 <Input
                   id="n-name"
-                  placeholder="应急响应群 / 日常播报群"
+                  placeholder={t("Incident response group / daily updates group", "Grupo de resposta a incidentes / grupo diário")}
                   value={form.name}
                   onChange={(e) => setF({ name: e.target.value })}
                 />
@@ -463,7 +464,7 @@ export default function NotifyPage() {
 
               {fields.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
-                  该渠道的表单尚未定义（前端缺 CHANNEL_FIELDS 条目），请补全后再试。
+                  {t("This channel's form is not defined yet (missing CHANNEL_FIELDS entry in the frontend); add it and try again.", "O formulário deste canal não foi definido (falta a entrada em CHANNEL_FIELDS no frontend); complete e tente de novo.")}
                 </p>
               ) : (
                 fields.map((d) => (
@@ -478,41 +479,41 @@ export default function NotifyPage() {
               )}
 
               <div className="grid gap-2">
-                <Label>推送时机</Label>
+                <Label>{t("When to send", "Quando enviar")}</Label>
                 <Select value={form.mode} onValueChange={(v) => setF({ mode: v as "realtime" | "digest" })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="realtime">实时 · 每条漏洞单独发一条</SelectItem>
-                    <SelectItem value="digest">汇总 · 按周期合并成一条</SelectItem>
+                    <SelectItem value="realtime">{t("Real time · one message per finding", "Tempo real · uma mensagem por achado")}</SelectItem>
+                    <SelectItem value="digest">{t("Digest · merged per period", "Resumo · agrupado por período")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-muted-foreground text-xs">
-                  想做「高危实时、其余汇总」就建两个渠道：一个实时 + 门槛高危，一个汇总 + 不限级别。
+                  {t("For \"high in real time, the rest digested\", create two channels: one real-time with High threshold, one digest with no level limit.", "Para \"High em tempo real, o resto em resumo\", crie dois canais: um em tempo real com mínimo High e um em resumo sem limite de severidade.")}
                 </p>
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="n-rate">限流（条/分钟）</Label>
+                <Label htmlFor="n-rate">{t("Rate limit (per minute)", "Limite (por minuto)")}</Label>
                 <Input
                   id="n-rate"
                   type="number"
                   min={0}
-                  placeholder={defaultRate > 0 ? String(defaultRate) : "0 = 不限"}
+                  placeholder={defaultRate > 0 ? String(defaultRate) : t("0 = unlimited", "0 = sem limite")}
                   value={form.ratePerMin}
                   onChange={(e) => setF({ ratePerMin: e.target.value })}
                 />
                 <p className="text-muted-foreground text-xs">
-                  留空用渠道默认值；0 表示不限流。超限不会丢消息，只会推迟发送。
+                  {t("Empty uses the channel default; 0 means unlimited. Messages over the limit are delayed, not lost.", "Vazio usa o padrão do canal; 0 é sem limite. O excedente atrasa, não se perde.")}
                 </p>
               </div>
 
               <div className="border-t pt-4">
-                <p className="mb-3 text-sm font-medium">过滤规则（留空即不过滤）</p>
+                <p className="mb-3 text-sm font-medium">{t("Filters (empty = no filtering)", "Filtros (vazio = sem filtro)")}</p>
                 <div className="grid gap-4">
                   <div className="grid gap-2">
-                    <Label>最低级别</Label>
+                    <Label>{t("Minimum severity", "Severidade mínima")}</Label>
                     <Select
                       value={form.minSeverity || "all"}
                       onValueChange={(v) => setF({ minSeverity: v === "all" ? "" : v })}
@@ -530,29 +531,29 @@ export default function NotifyPage() {
                     </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="n-inc">只推这些漏洞类型</Label>
+                    <Label htmlFor="n-inc">{t("Only these vulnerability types", "Só estes tipos de vulnerabilidade")}</Label>
                     <Textarea
                       id="n-inc"
-                      placeholder={"SQL注入\n命令执行"}
+                      placeholder={t("SQL injection\nCommand execution", "SQL injection\nCommand execution")}
                       value={form.includeText}
                       onChange={(e) => setF({ includeText: e.target.value })}
                     />
                     <p className="text-muted-foreground text-xs">
-                      每行一个关键词，大小写不敏感的子串匹配。留空=全部类型。
+                      {t("One keyword per line, case-insensitive substring match. Empty = all types.", "Uma palavra-chave por linha, sem diferenciar maiúsculas. Vazio = todos os tipos.")}
                     </p>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="n-exc">排除这些漏洞类型</Label>
+                    <Label htmlFor="n-exc">{t("Exclude these vulnerability types", "Excluir estes tipos")}</Label>
                     <Textarea
                       id="n-exc"
-                      placeholder={"信息泄露"}
+                      placeholder={t("Information disclosure", "Information disclosure")}
                       value={form.excludeText}
                       onChange={(e) => setF({ excludeText: e.target.value })}
                     />
-                    <p className="text-muted-foreground text-xs">排除优先于包含：同时命中时会被排除。</p>
+                    <p className="text-muted-foreground text-xs">{t("Exclusion wins: a finding matching both is excluded.", "A exclusão prevalece: se casar com os dois, fica de fora.")}</p>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="n-tasks">限定任务 ID</Label>
+                    <Label htmlFor="n-tasks">{t("Limit to task IDs", "Limitar a IDs de tarefa")}</Label>
                     <Input
                       id="n-tasks"
                       placeholder="1, 2, 3"
@@ -561,39 +562,39 @@ export default function NotifyPage() {
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="n-assets">限定资产 ID</Label>
+                    <Label htmlFor="n-assets">{t("Limit to asset IDs", "Limitar a IDs de ativo")}</Label>
                     <Input
                       id="n-assets"
                       placeholder="10, 11"
                       value={form.assetIDsText}
                       onChange={(e) => setF({ assetIDsText: e.target.value })}
                     />
-                    <p className="text-muted-foreground text-xs">任务/资产留空=不限；填写后要求与漏洞有交集。</p>
+                    <p className="text-muted-foreground text-xs">{t("Empty = no limit; otherwise the finding must intersect.", "Vazio = sem limite; preenchido, o achado precisa coincidir.")}</p>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <Switch
                       checked={form.onStatusChange}
                       onCheckedChange={(v) => setF({ onStatusChange: v })}
-                      aria-label="接收状态变更"
+                      aria-label={t("Receive status changes", "Receber mudanças de status")}
                     />
-                    漏洞处置状态变更时也推送（仅实时模式）
+                    {t("Also send when a finding's handling status changes (real-time only)", "Envia também quando muda o status do achado (só tempo real)")}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-sm">
-                <Switch checked={form.enabled} onCheckedChange={(v) => setF({ enabled: v })} aria-label="启用" />
-                启用该渠道
+                <Switch checked={form.enabled} onCheckedChange={(v) => setF({ enabled: v })} aria-label={t("Enabled", "Ativa")} />
+                {t("Enable this channel", "Ativar este canal")}
               </div>
             </div>
 
             <div className="flex gap-2 pt-2 pb-6">
               <Button onClick={saveForm} disabled={saving}>
-                {editing ? "保存" : "添加"}
+                {editing ? t("Save", "Salvar") : t("Add", "Adicionar")}
               </Button>
               {editing && (
                 <Button variant="outline" onClick={testChannel} disabled={testing}>
-                  <SendIcon /> 发送测试消息
+                  <SendIcon />{t(" Send test message", " Enviar teste")}
                 </Button>
               )}
             </div>
