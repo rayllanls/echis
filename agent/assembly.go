@@ -7,6 +7,7 @@ import (
 	"log"
 	"runtime/debug"
 
+	"github.com/Autumn-27/artex/sandbox"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -54,6 +55,10 @@ func AugmentTools(ctx context.Context, agentKey string, base []actool.CoreTool) 
 			out = append(append([]actool.CoreTool{}, base...), extra...)
 		}
 	}
+	out = append([]actool.CoreTool{}, out...)
+	for i, t := range out { // before ToolResolve, which may add default arguments around the tool
+		out[i] = sandbox.Files(t, runArchives(ctx))
+	}
 	// DB tools table has the final say on the built-in tools: drop the ones this
 	// agent isn't bound to (or that are disabled) and swap in overridden
 	// descriptions/schemas + default injection. MCP/skill/host tools have no row
@@ -63,9 +68,24 @@ func AugmentTools(ctx context.Context, agentKey string, base []actool.CoreTool) 
 	}
 	out, def.FindingGuidance = findingWorkflowTools(agentKey, out)
 	for i, t := range out {
-		out[i] = guardPanic(t)
+		out[i] = guardPanic(sandbox.Describe(t))
 	}
 	return out, def, cleanup
+}
+
+// runArchives names the folders where noa keeps the compacted conversation of this run. In a task,
+// they are the ones of the same exploration.
+func runArchives(ctx context.Context) string {
+	run := RunInfoFrom(ctx)
+	switch {
+	case run.IntentID > 0:
+		return WorkerSessionID(run.ExplorationID, run.IntentID)
+	case run.ExplorationID > 0:
+		return fmt.Sprintf("exp%d-*", run.ExplorationID)
+	case run.SessionID != "":
+		return "chat-" + run.SessionID
+	}
+	return ""
 }
 
 // guardPanic turns a panicking tool handler into an ordinary tool error. The

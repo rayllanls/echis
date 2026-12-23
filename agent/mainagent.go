@@ -169,7 +169,7 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 		WebSearchProxy:        m.webSearch.Proxy,
 		BashEnv:               proxyEnv(m.proxyAddr, m.proxyCACert), // Bash subcommands use the proxy + trust its CA by default
 		WorkingDir:            mainDir,                              // working directory of this task, <workDir>/tasks/<taskID>
-		ToolOutputDir:         cmdOutDir(mainDir),
+		ToolOutputDir:         cmdOutDir(m.workDir, mainDir),
 		MaxTurns:              m.maxTurns,                             // 0 = unlimited (configurable in agent management)
 		Compaction:            compactionConfig(m.compactionWindow()), // long chats stay within the window
 		Todos:                 actool.NewTodoStore(),                  // temporary to-dos of the session (TodoWrite), for planning only, gone on exit

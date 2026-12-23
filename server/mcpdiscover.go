@@ -4,10 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"path/filepath"
+	"strconv"
 	"time"
 
+	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/mcphttp"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/mcp"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -27,7 +31,15 @@ func connectMCP(ctx context.Context, m *db.MCPServer) (mcpClient, error) {
 		if m.Command == "" {
 			return nil, fmt.Errorf("The stdio transport needs a command")
 		}
-		return mcp.NewStdioClient(ctx, m.Name, m.Command, jsonStrMap(m.Env), jsonStrSlice(m.Args)...)
+		owner := ""
+		if run := agent.RunInfoFrom(ctx); run.TaskID > 0 {
+			owner = filepath.Join("tasks", strconv.FormatInt(run.TaskID, 10))
+		} else if run.SessionID != "" {
+			owner = filepath.Join("sessions", run.SessionID)
+		}
+		env := jsonStrMap(m.Env)
+		command, args := sandbox.MCP(m.Name, owner, env, m.Command, jsonStrSlice(m.Args))
+		return mcp.NewStdioClient(ctx, m.Name, command, env, args...)
 	case "http":
 		if m.URL == "" {
 			return nil, fmt.Errorf("The http transport needs a URL")

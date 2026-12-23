@@ -37,6 +37,12 @@ services:
       # Mount the project's skills in the container (over the image's /app/skills); the container
       # reads the host's copy, so changing a skill needs no new image.
       - ./skills:/app/skills
+    # The commands of the agents run in an isolated area made with bubblewrap, and Docker's default
+    # profile forbids creating it. Without these lines the commands are refused.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
     restart: unless-stopped
 
 volumes:

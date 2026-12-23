@@ -3,10 +3,12 @@ package server
 import (
 	"bytes"
 	"io"
+	"io/fs"
 	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -55,14 +57,43 @@ type wsEntry struct {
 	MTime int64  `json:"mtime"` // unix millis
 }
 
+// openWorkspace opens the folder that limits rel: the one of the task or chat when rel is inside one,
+// or the whole work dir. The commands of the agents control what is inside a task folder and could leave
+// a link to a file of the server there; os.Root refuses to follow links out of the folder, even when
+// they are created in the middle of the operation. name is rel seen from that folder.
+func openWorkspace(dir, rel string) (root *os.Root, name string, err error) {
+	parts := strings.SplitN(filepath.ToSlash(rel), "/", 3)
+	if len(parts) == 3 && (parts[0] == "tasks" || parts[0] == "sessions" || parts[0] == "drafts") {
+		dir, rel = filepath.Join(dir, parts[0], parts[1]), parts[2]
+	}
+	root, err = os.OpenRoot(dir)
+	return root, filepath.Clean(filepath.FromSlash(rel)), err
+}
+
+// wsOpen resolves a user-supplied path. It answers the request itself when it returns ok=false.
+func (s *Server) wsOpen(w http.ResponseWriter, path string) (root *os.Root, name, rel string, ok bool) {
+	abs, valid := s.wsResolve(path)
+	if !valid {
+		writeErr(w, 400, "Invalid path")
+		return nil, "", "", false
+	}
+	rel = s.wsRel(abs)
+	root, name, err := openWorkspace(s.m.dir, rel)
+	if err != nil {
+		writeErr(w, 404, "The path does not exist")
+		return nil, "", "", false
+	}
+	return root, name, rel, true
+}
+
 // GET /api/workspace/list?path=<rel>
 func (s *Server) wsList(w http.ResponseWriter, r *http.Request) {
-	abs, ok := s.wsResolve(r.URL.Query().Get("path"))
+	root, name, rel, ok := s.wsOpen(w, r.URL.Query().Get("path"))
 	if !ok {
-		writeErr(w, 400, "Invalid path")
 		return
 	}
-	fi, err := os.Stat(abs)
+	defer root.Close()
+	fi, err := root.Stat(name)
 	if err != nil {
 		writeErr(w, 404, "The path does not exist")
 		return
@@ -71,7 +102,7 @@ func (s *Server) wsList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "Not a folder")
 		return
 	}
-	ents, err := os.ReadDir(abs)
+	ents, err := fs.ReadDir(root.FS(), filepath.ToSlash(name))
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
@@ -84,7 +115,7 @@ func (s *Server) wsList(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, wsEntry{
 			Name:  e.Name(),
-			Path:  s.wsRel(filepath.Join(abs, e.Name())),
+			Path:  path.Join(rel, e.Name()),
 			Dir:   e.IsDir(),
 			Size:  info.Size(),
 			MTime: info.ModTime().UnixMilli(),
@@ -97,18 +128,18 @@ func (s *Server) wsList(w http.ResponseWriter, r *http.Request) {
 		}
 		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
 	})
-	writeJSON(w, 200, map[string]any{"path": s.wsRel(abs), "entries": out})
+	writeJSON(w, 200, map[string]any{"path": rel, "entries": out})
 }
 
 // GET /api/workspace/read?path=<rel> — inline text for view/edit. Binary or oversize
 // files return {binary:true}/{too_large:true} with no content (use download instead).
 func (s *Server) wsRead(w http.ResponseWriter, r *http.Request) {
-	abs, ok := s.wsResolve(r.URL.Query().Get("path"))
+	root, name, rel, ok := s.wsOpen(w, r.URL.Query().Get("path"))
 	if !ok {
-		writeErr(w, 400, "Invalid path")
 		return
 	}
-	fi, err := os.Stat(abs)
+	defer root.Close()
+	fi, err := root.Stat(name)
 	if err != nil {
 		writeErr(w, 404, "File not found")
 		return
@@ -117,20 +148,24 @@ func (s *Server) wsRead(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "This is a folder and cannot be read as a file")
 		return
 	}
-	if fi.Size() > maxWorkspaceRead {
-		writeJSON(w, 200, map[string]any{"path": s.wsRel(abs), "size": fi.Size(), "too_large": true, "binary": true})
+	if !fi.Mode().IsRegular() { // opening a pipe would wait forever
+		writeErr(w, 400, "Not a regular file")
 		return
 	}
-	data, err := os.ReadFile(abs)
+	if fi.Size() > maxWorkspaceRead {
+		writeJSON(w, 200, map[string]any{"path": rel, "size": fi.Size(), "too_large": true, "binary": true})
+		return
+	}
+	data, err := root.ReadFile(name)
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
 	if bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
-		writeJSON(w, 200, map[string]any{"path": s.wsRel(abs), "size": fi.Size(), "binary": true})
+		writeJSON(w, 200, map[string]any{"path": rel, "size": fi.Size(), "binary": true})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"path": s.wsRel(abs), "size": fi.Size(), "binary": false, "content": string(data)})
+	writeJSON(w, 200, map[string]any{"path": rel, "size": fi.Size(), "binary": false, "content": string(data)})
 }
 
 // POST /api/workspace/write  {path, content} — create/overwrite a text file.
@@ -143,24 +178,28 @@ func (s *Server) wsWrite(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	abs, ok := s.wsResolve(req.Path)
-	if !ok || abs == filepath.Clean(s.m.dir) {
+	root, name, rel, ok := s.wsOpen(w, req.Path)
+	if !ok {
+		return
+	}
+	defer root.Close()
+	if rel == "" {
 		writeErr(w, 400, "Invalid path")
 		return
 	}
-	if fi, err := os.Stat(abs); err == nil && fi.IsDir() {
+	if fi, err := root.Stat(name); err == nil && fi.IsDir() {
 		writeErr(w, 400, "The destination is a folder")
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	if err := os.WriteFile(abs, []byte(req.Content), 0o644); err != nil {
+	if err := root.WriteFile(name, []byte(req.Content), 0o644); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	writeJSON(w, 200, map[string]any{"ok": true, "path": s.wsRel(abs)})
+	writeJSON(w, 200, map[string]any{"ok": true, "path": rel})
 }
 
 // POST /api/workspace/mkdir  {path}
@@ -172,35 +211,39 @@ func (s *Server) wsMkdir(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	abs, ok := s.wsResolve(req.Path)
-	if !ok || abs == filepath.Clean(s.m.dir) {
+	root, name, rel, ok := s.wsOpen(w, req.Path)
+	if !ok {
+		return
+	}
+	defer root.Close()
+	if rel == "" {
 		writeErr(w, 400, "Invalid path")
 		return
 	}
-	if err := os.MkdirAll(abs, 0o755); err != nil {
+	if err := root.MkdirAll(name, 0o755); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	writeJSON(w, 200, map[string]any{"ok": true, "path": s.wsRel(abs)})
+	writeJSON(w, 200, map[string]any{"ok": true, "path": rel})
 }
 
 // DELETE /api/workspace/delete?path=<rel> — removes a file or a directory tree
 // (confined to the work dir; the root itself can't be deleted).
 func (s *Server) wsDelete(w http.ResponseWriter, r *http.Request) {
-	abs, ok := s.wsResolve(r.URL.Query().Get("path"))
+	root, name, rel, ok := s.wsOpen(w, r.URL.Query().Get("path"))
 	if !ok {
-		writeErr(w, 400, "Invalid path")
 		return
 	}
-	if abs == filepath.Clean(s.m.dir) {
+	defer root.Close()
+	if rel == "" {
 		writeErr(w, 400, "The workspace root folder cannot be deleted")
 		return
 	}
-	if _, err := os.Stat(abs); err != nil {
+	if _, err := root.Lstat(name); err != nil {
 		writeErr(w, 404, "The path does not exist")
 		return
 	}
-	if err := os.RemoveAll(abs); err != nil {
+	if err := root.RemoveAll(name); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
@@ -209,30 +252,43 @@ func (s *Server) wsDelete(w http.ResponseWriter, r *http.Request) {
 
 // GET /api/workspace/download?path=<rel> — stream a file as an attachment.
 func (s *Server) wsDownload(w http.ResponseWriter, r *http.Request) {
-	abs, ok := s.wsResolve(r.URL.Query().Get("path"))
+	root, name, _, ok := s.wsOpen(w, r.URL.Query().Get("path"))
 	if !ok {
-		writeErr(w, 400, "Invalid path")
 		return
 	}
-	fi, err := os.Stat(abs)
-	if err != nil || fi.IsDir() {
+	defer root.Close()
+	fi, err := root.Stat(name)
+	if err != nil || !fi.Mode().IsRegular() {
 		writeErr(w, 404, "File not found")
 		return
 	}
-	name := filepath.Base(abs)
+	file, err := root.Open(name)
+	if err != nil {
+		writeErr(w, 404, "File not found")
+		return
+	}
+	defer file.Close()
+	name = filepath.Base(name)
 	// RFC 5987 filename* keeps non-ASCII names intact; plain filename is the fallback.
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+sanitizeFilename(name)+"\"; filename*=UTF-8''"+url.PathEscape(name))
-	http.ServeFile(w, r, abs)
+	http.ServeContent(w, r, name, fi.ModTime(), file)
 }
 
 // POST /api/workspace/upload?path=<dir> — multipart form field "file" (one or more).
 func (s *Server) wsUpload(w http.ResponseWriter, r *http.Request) {
-	dirAbs, ok := s.wsResolve(r.URL.Query().Get("path"))
+	_, _, rel, ok := s.wsOpen(w, strings.TrimSuffix(r.URL.Query().Get("path"), "/"))
 	if !ok {
-		writeErr(w, 400, "Invalid path")
 		return
 	}
-	if fi, err := os.Stat(dirAbs); err != nil || !fi.IsDir() {
+	// A file inside the folder of a task is limited to that folder, even at its top.
+	root, dir, err := openWorkspace(s.m.dir, path.Join(rel, "x"))
+	if err != nil {
+		writeErr(w, 400, "The destination folder does not exist")
+		return
+	}
+	defer root.Close()
+	dir = filepath.Dir(dir)
+	if fi, err := root.Stat(dir); err != nil || !fi.IsDir() {
 		writeErr(w, 400, "The destination folder does not exist")
 		return
 	}
@@ -252,11 +308,7 @@ func (s *Server) wsUpload(w http.ResponseWriter, r *http.Request) {
 		if name == "" || name == "." || name == ".." {
 			continue
 		}
-		destAbs, okd := s.wsResolve(filepath.Join(s.wsRel(dirAbs), name))
-		if !okd {
-			continue
-		}
-		if err := saveUpload(hdr, destAbs); err != nil {
+		if err := saveUpload(hdr, root, filepath.Join(dir, name), os.O_TRUNC); err != nil {
 			writeErr(w, 500, err.Error())
 			return
 		}
@@ -265,13 +317,15 @@ func (s *Server) wsUpload(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"uploaded": saved})
 }
 
-func saveUpload(hdr *multipart.FileHeader, dest string) error {
+// saveUpload writes the file inside root; mode is os.O_TRUNC to replace or os.O_EXCL to refuse a file
+// that already exists.
+func saveUpload(hdr *multipart.FileHeader, root *os.Root, dest string, mode int) error {
 	src, err := hdr.Open()
 	if err != nil {
 		return err
 	}
 	defer src.Close()
-	out, err := os.Create(dest)
+	out, err := root.OpenFile(dest, os.O_CREATE|os.O_WRONLY|mode, 0o644)
 	if err != nil {
 		return err
 	}

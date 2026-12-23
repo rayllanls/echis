@@ -12,6 +12,7 @@ import (
 
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
@@ -282,8 +283,9 @@ func ensureRunDir(base string, taskID, intentID int64) string {
 	return dir
 }
 
-// cmdOutDir is the SDK large-tool-output spill dir under an agent's run dir.
-func cmdOutDir(dir string) string { return filepath.Join(dir, "cmd-output") }
+// cmdOutDir is where the SDK saves tool outputs too large for the model, for the agent working in dir.
+// It is outside dir because the server writes there and the commands control everything inside dir.
+func cmdOutDir(dataDir, dir string) string { return sandbox.OutputDir(dataDir, dir) }
 
 func workerSystem(proxyAddr, caCert, dataDir, runDir string) string {
 	body := renderSystem("worker", workerDefaultTmpl, WorkerVars{ProxyAddr: proxyAddr, DataDir: dataDir, Now: nowStr()})
@@ -474,9 +476,9 @@ func (w *Worker) execute(ctx context.Context, name string, taskID int64, as *db.
 		// When clamped by the task deadline PromptByReason is used: by timeout = task time over → task
 		// timeout prompt; by steps = steps ran out first → per-run prompt. Otherwise always per-run.
 		Settlement: settle,
-		// large tool output spills to cmd-output/ with a head + pointer (SDK tool.Capture);
+		// large tool output spills to a file with a head + pointer (SDK tool.Capture);
 		// full output preserved on disk. The truncation limit is the SDK default (30000 characters).
-		ToolOutputDir: cmdOutDir(runDir),
+		ToolOutputDir: cmdOutDir(w.workDir, runDir),
 		Compaction:    compactionConfig(w.compactionWindow()), // long tool-heavy runs stay within the window
 		Todos:         actool.NewTodoStore(),                  // temporary to-dos of the session (TodoWrite), for planning only, gone on exit
 		NonStreaming:  w.nonStreaming(),                       // uses Provider.Complete when the profile is non-streaming

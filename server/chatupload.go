@@ -2,7 +2,10 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -75,8 +78,17 @@ func (s *Server) chatUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		defer s.engine.decInflight(id)
 	}
-	dir := filepath.Join(s.m.dir, sub, id, "uploads")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	dir := filepath.Join(s.m.dir, sub, id)
+	err := os.MkdirAll(dir, 0o755)
+	var root *os.Root // the commands of the agents control the folder: never follow a link out of it
+	if err == nil {
+		root, err = os.OpenRoot(dir)
+	}
+	if err == nil {
+		defer root.Close()
+		err = root.MkdirAll("uploads", 0o755)
+	}
+	if err != nil {
 		writeErr(w, 500, "Could not create the folder: "+err.Error())
 		return
 	}
@@ -96,31 +108,27 @@ func (s *Server) chatUpload(w http.ResponseWriter, r *http.Request) {
 		if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
 			continue
 		}
-		dest := uniqueUploadPath(dir, name)
-		if err := saveUpload(hdr, dest); err != nil {
+		base, err := saveUnique(hdr, root, name)
+		if err != nil {
 			writeErr(w, 500, "Could not save: "+err.Error())
 			return
 		}
-		base := filepath.Base(dest)
-		out = append(out, chatAttachment{Name: base, Path: "uploads/" + base, Size: hdr.Size, Abs: dest})
+		out = append(out, chatAttachment{Name: base, Path: "uploads/" + base, Size: hdr.Size, Abs: filepath.Join(dir, "uploads", base)})
 	}
 	writeJSON(w, 200, map[string]any{"attachments": out})
 }
 
-// uniqueUploadPath returns dir/name, or dir/name-1, dir/name-2… when it already exists,
-// so re-uploading the same filename never clobbers a prior attachment.
-func uniqueUploadPath(dir, name string) string {
-	dest := filepath.Join(dir, name)
-	if _, err := os.Stat(dest); os.IsNotExist(err) {
-		return dest
-	}
+// saveUnique saves the file as uploads/name, or name-1, name-2… when it already exists, so uploading
+// the same name again never replaces an earlier attachment. It returns the name used.
+func saveUnique(hdr *multipart.FileHeader, root *os.Root, name string) (string, error) {
 	ext := filepath.Ext(name)
-	stem := strings.TrimSuffix(name, ext)
+	stem, base := strings.TrimSuffix(name, ext), name
 	for i := 1; ; i++ {
-		cand := filepath.Join(dir, fmt.Sprintf("%s-%d%s", stem, i, ext))
-		if _, err := os.Stat(cand); os.IsNotExist(err) {
-			return cand
+		err := saveUpload(hdr, root, filepath.Join("uploads", base), os.O_EXCL)
+		if !errors.Is(err, fs.ErrExist) {
+			return base, err
 		}
+		base = fmt.Sprintf("%s-%d%s", stem, i, ext)
 	}
 }
 

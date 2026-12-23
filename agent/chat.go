@@ -152,9 +152,9 @@ func (c *ChatAgent) Chat(ctx context.Context, agentKey, sessionID, message strin
 		MaxDuration:           maxDuration,
 		Compaction:            compactionConfig(c.window),
 		Todos:                 actool.NewTodoStore(),
-		// large tool output spills to cmd-output/ under the session dir.
+		// large tool output spills to a file outside the session dir.
 		// The truncation limit is the SDK default (30000 characters in tool.Capture).
-		ToolOutputDir: filepath.Join(sessionWorkDir, "cmd-output"),
+		ToolOutputDir: cmdOutDir(c.workDir, sessionWorkDir),
 		// Budget (steps) used up → the SDK runs the wrap-up: one summary sentence. The prompt and the
 		// wrap-up turns are editable per agent key (custom agents have their own; empty/0 = generic
 		// default: 10 turns).

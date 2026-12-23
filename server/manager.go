@@ -19,6 +19,7 @@ import (
 	"github.com/Autumn-27/artex/enrich"
 	"github.com/Autumn-27/artex/guard"
 	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/artex/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -318,6 +319,9 @@ func (m *Manager) SetConcurrency(enabled bool, limit int) error {
 	}
 	return m.pg.SetSetting(settingConcurrencyOn, strconv.FormatBool(enabled))
 }
+
+// Dir is the absolute data folder.
+func (m *Manager) Dir() string { return m.dir }
 
 // Workers returns the configured concurrent work-agent count (default 3). Read
 // per-task at engine.Run, so a change applies to tasks started afterwards.
@@ -770,6 +774,15 @@ func (m *Manager) ProxyAddr() string {
 // also the worker's "recording off" signal (see workerSystem).
 func (m *Manager) ProxyCACert() string {
 	if m.traffic == nil || !m.TrafficEnabled() {
+		return ""
+	}
+	return m.traffic.CACertPath()
+}
+
+// RecordingCACert is the certificate file of the recording proxy, even while recording is off (it can
+// be turned on later); empty without the proxy.
+func (m *Manager) RecordingCACert() string {
+	if m.traffic == nil {
 		return ""
 	}
 	return m.traffic.CACertPath()
@@ -1595,6 +1608,11 @@ func stageTaskFiles(dataDir, taskID string, explorationID int64) (*taskFileDelet
 		targets = append(targets, taskDir)
 	} else if !os.IsNotExist(err) {
 		return nil, err
+	}
+
+	outputDir := sandbox.OutputDir(dataDir, taskDir)
+	if _, err := os.Lstat(outputDir); err == nil {
+		targets = append(targets, outputDir)
 	}
 
 	transcriptDir := filepath.Join(dataDir, "transcripts")

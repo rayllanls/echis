@@ -16,7 +16,7 @@ Echis coordinates LLM agents that plan, run and record security tests in an isol
 > For study, research and validation in a locally isolated environment only. Do not use it against websites, online services or production networks. See [License and disclaimer](#license-and-disclaimer).
 
 > [!IMPORTANT]
-> Agent commands run inside the same environment as the server. A malicious target may be able to manipulate an agent into running code there. Until this is fixed (see SEG-10 in the [roadmap](ROADMAP.md)), use a disposable, isolated machine with no sensitive data or credentials.
+> A malicious target may be able to manipulate an agent into running code. That code runs isolated from the machine and cannot read its files, but it shares the network. See [Command isolation](#command-isolation).
 
 ## How it works
 
@@ -32,11 +32,11 @@ Also included: traffic recording as evidence, command interception rules with ap
 
 ## Project status
 
-Early stage. The interface is available in English (default) and Portuguese; messages produced by the server are not translated yet. The Go server has not yet been built or tested in this repository.
+Early stage. The interface is available in English (default) and Portuguese; messages from the server, reports and notifications follow the chosen language. It is built and tested on Kali Linux in WSL2; the Docker image has not been built yet.
 
 ## Build from source
 
-You need Git, Node.js, Go and PostgreSQL. These steps have not been verified yet.
+You need Linux (on Windows, use WSL2) with Git, Node.js, Go, PostgreSQL and bubblewrap.
 
 ```bash
 git clone https://github.com/rayllanls/echis.git
@@ -52,6 +52,22 @@ Open <http://localhost:8787> and set the password right away: whoever opens it f
 
 Do not use `docker-compose.yml` or `install.sh` yet: they still pull the upstream image, not this code.
 
+## Command isolation
+
+Each command, script, file tool and local MCP server used by an agent runs in an area made with [bubblewrap](https://github.com/containers/bubblewrap):
+
+- It can write only in the folder of its task or chat, and in a `/tmp` of its own.
+- It can read the system's programs, the skills and the files attached to the task. The configuration, the login key, your home folder and the other tasks do not exist there.
+- It has no root. `apt` and `sudo` do not work, and nmap uses the scans that need no root (`-sT`). `pip`, `npm` and `go install` install in the folder of the task.
+- The network is shared, because agents need to reach the target. Services that listen on this machine are reachable too, so protect them with a password.
+
+If the area cannot be made, commands are refused and the server log says why. Two variables change this:
+
+| Variable | Effect |
+| --- | --- |
+| `ECHIS_SANDBOX_READ` | More folders the commands may read, separated by `:`, such as tools installed in your home |
+| `ECHIS_SANDBOX=off` | Turns the isolation off. Use it only on a disposable machine with no sensitive data |
+
 ## Choose the model
 
 The agents only work once an LLM is configured, in the **LLM** page or with `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. With a hosted provider, task data is sent to that provider.
@@ -64,6 +80,7 @@ The agents only work once an LLM is configured, in the **LLM** page or with `ANT
 | `server/` | API, authentication and task engine |
 | `web/` | Interface |
 | `intercept/`, `guard/` | Rules and approval before a tool runs |
+| `sandbox/` | Isolation of the commands of the agents |
 | `skills/` | Skills available to the agents |
 | `adapters/mcp/` | MCP server to read tasks and findings from coding assistants |
 

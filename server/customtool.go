@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -160,7 +161,12 @@ func (s *Server) pgTestCustomTool(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
 	defer cancel()
-	tc := &actool.ToolContext{WorkingDir: s.m.dir} // run in the project dir, like a real call
+	testDir := filepath.Join(s.m.dir, "sessions", "tool-test") // like the folder of a real call
+	if err := os.MkdirAll(testDir, 0o755); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	tc := &actool.ToolContext{WorkingDir: testDir}
 	var res actool.Result
 	switch req.Kind {
 	case "command":
@@ -375,15 +381,11 @@ func (s *Server) runScriptTool(ctx context.Context, key string, execRaw json.Raw
 	return actool.Text(actool.Capture(tc, body)), nil
 }
 
-// execPython writes the code to a temp .py under workDir/.tools, runs it via interp
+// execPython writes the code to a temp .py outside workDir (commands control workDir), runs it via interp
 // with the params JSON on stdin + scalar params mirrored to TOOL_<NAME> env, and
 // returns combined stdout+stderr (with a timeout/exit note). Standalone + testable.
 func execPython(ctx context.Context, interp, key, code string, params map[string]any, workDir string, sessionEnv []string, timeout time.Duration) (string, error) {
-	toolsDir := filepath.Join(workDir, ".tools")
-	if err := os.MkdirAll(toolsDir, 0o755); err != nil {
-		return "", err
-	}
-	f, err := os.CreateTemp(toolsDir, key+"-*.py")
+	f, err := os.CreateTemp("", key+"-*.py")
 	if err != nil {
 		return "", err
 	}
@@ -397,10 +399,9 @@ func execPython(ctx context.Context, interp, key, code string, params map[string
 
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	c := exec.CommandContext(runCtx, interp, tmp)
-	c.Dir = workDir
-	c.Env = append(os.Environ(), sessionEnv...) // session proxy env
-	for k, v := range params {                  // scalar parameters mirrored as TOOL_<NAME>
+	c := sandbox.Command(runCtx, workDir, []string{tmp}, interp, tmp)
+	c.Env = append(c.Env, sessionEnv...) // session proxy env
+	for k, v := range params {           // scalar parameters mirrored as TOOL_<NAME>
 		if sv, ok := scalarStr(v); ok {
 			c.Env = append(c.Env, "TOOL_"+strings.ToUpper(k)+"="+sv)
 		}

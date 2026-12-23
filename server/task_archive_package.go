@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	pgdb "github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -120,6 +121,12 @@ func stageTaskArchiveFiles(dataDir string, archiveID int64, taskID string, explo
 	taskDir := filepath.Join(dataDir, "tasks", taskID)
 	if _, err := os.Lstat(taskDir); err == nil {
 		targets = append(targets, archiveFileMove{Source: taskDir, Relative: filepath.Join("files", "tasks", taskID)})
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	outputDir := sandbox.OutputDir(dataDir, taskDir)
+	if _, err := os.Lstat(outputDir); err == nil {
+		targets = append(targets, archiveFileMove{Source: outputDir, Relative: filepath.Join("files", "tool-output", taskID)})
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
@@ -237,6 +244,14 @@ func installTaskArchiveFiles(dataDir, extractedDir, taskID string, archiveID int
 	workspace := filepath.Join(extractedDir, "files", "tasks", taskID)
 	if _, err := os.Lstat(workspace); err == nil {
 		sources = append(sources, restoredArchivePath{Source: workspace, Destination: filepath.Join(dataDir, "tasks", taskID)})
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	outputs := filepath.Join(extractedDir, "files", "tool-output", taskID)
+	if _, err := os.Lstat(outputs); err == nil {
+		sources = append(sources, restoredArchivePath{
+			Source: outputs, Destination: sandbox.OutputDir(dataDir, filepath.Join(dataDir, "tasks", taskID)),
+		})
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}

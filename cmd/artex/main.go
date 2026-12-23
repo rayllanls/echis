@@ -18,6 +18,7 @@ import (
 
 	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/config"
+	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/artex/selfupdate"
 	"github.com/Autumn-27/artex/server"
 )
@@ -119,6 +120,16 @@ func run() int {
 		skillDir = abs
 	}
 	log.Printf("[config] Skill folder: %s", skillDir)
+	// Before any agent runs; from here on the "bash" of this process is the isolated one.
+	err = sandbox.Setup(sandbox.Options{Data: mgr.Dir(), App: config.BaseDir(), Skills: skillDir, CACert: mgr.RecordingCACert()})
+	switch {
+	case err != nil:
+		log.Printf("[sandbox] The commands of the agents will be REFUSED because they cannot be isolated: %v. See \"Command isolation\" in the README.", err)
+	case sandbox.Enabled():
+		log.Printf("[sandbox] The commands of the agents run isolated from this machine")
+	default:
+		log.Printf("[sandbox] ISOLATION IS OFF (ECHIS_SANDBOX=off): the commands of the agents can read everything the server can")
+	}
 	srv := server.New(ctx, mgr, skillDir, *dataDir, config.BaseDir())
 	srv.LoadLanguage()
 	httpSrv := &http.Server{

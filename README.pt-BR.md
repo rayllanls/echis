@@ -16,7 +16,7 @@ O Echis coordena agentes de LLM que planejam, executam e registram testes de seg
 > Só para estudo, pesquisa e validação em ambiente local isolado. Não use contra sites, serviços online ou redes de produção. Veja [Licença e isenção](#licença-e-isenção).
 
 > [!IMPORTANT]
-> Os comandos dos agentes rodam no mesmo ambiente do servidor. Um alvo malicioso pode conseguir manipular um agente para executar código ali. Até isso ser resolvido (SEG-10 no [roadmap](ROADMAP.md)), use uma máquina descartável e isolada, sem dados sensíveis nem credenciais.
+> Um alvo malicioso pode conseguir manipular um agente para executar código. Esse código roda isolado da máquina e não lê os arquivos dela, mas compartilha a rede. Veja [Isolamento dos comandos](#isolamento-dos-comandos).
 
 ## Como funciona
 
@@ -32,11 +32,11 @@ Também inclui: gravação de tráfego como evidência, regras de interceptaçã
 
 ## Estado do projeto
 
-Em fase inicial. A interface está em inglês (padrão) e português; as mensagens geradas pelo servidor ainda não foram traduzidas. O servidor em Go ainda não foi compilado nem testado neste repositório.
+Em fase inicial. A interface está em inglês (padrão) e português; as mensagens do servidor, os relatórios e as notificações seguem o idioma escolhido. O projeto é compilado e testado no Kali Linux, no WSL2; a imagem Docker ainda não foi gerada.
 
 ## Compilar a partir do código
 
-Você precisa de Git, Node.js, Go e PostgreSQL. Estes passos ainda não foram verificados.
+Você precisa de Linux (no Windows, use o WSL2) com Git, Node.js, Go, PostgreSQL e bubblewrap.
 
 ```bash
 git clone https://github.com/rayllanls/echis.git
@@ -52,6 +52,22 @@ Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a
 
 Ainda não use o `docker-compose.yml` nem o `install.sh`: eles baixam a imagem do projeto de origem, não este código.
 
+## Isolamento dos comandos
+
+Cada comando, script, ferramenta de arquivo e servidor MCP local usado por um agente roda em uma área criada com o [bubblewrap](https://github.com/containers/bubblewrap):
+
+- Só escreve na pasta da própria tarefa ou conversa, e em um `/tmp` só dela.
+- Lê os programas do sistema, as skills e os arquivos anexados à tarefa. A configuração, a chave de login, a sua pasta pessoal e as outras tarefas não existem ali.
+- Não tem root. `apt` e `sudo` não funcionam, e o nmap usa as varreduras que não precisam de root (`-sT`). `pip`, `npm` e `go install` instalam na pasta da tarefa.
+- A rede é compartilhada, porque os agentes precisam alcançar o alvo. Os serviços abertos nesta máquina também ficam ao alcance deles; proteja-os com senha.
+
+Se a área não puder ser criada, os comandos são recusados e o log do servidor diz o motivo. Duas variáveis mudam isso:
+
+| Variável | Efeito |
+| --- | --- |
+| `ECHIS_SANDBOX_READ` | Mais pastas que os comandos podem ler, separadas por `:`, como ferramentas instaladas na sua pasta pessoal |
+| `ECHIS_SANDBOX=off` | Desliga o isolamento. Use só em máquina descartável, sem dados sensíveis |
+
 ## Escolher o modelo
 
 Os agentes só trabalham depois que um LLM é configurado, na página **LLM** ou com `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY`. Com um provedor externo, os dados da tarefa são enviados a ele.
@@ -64,6 +80,7 @@ Os agentes só trabalham depois que um LLM é configurado, na página **LLM** ou
 | `server/` | API, autenticação e motor das tarefas |
 | `web/` | Interface |
 | `intercept/`, `guard/` | Regras e aprovação antes de uma ferramenta rodar |
+| `sandbox/` | Isolamento dos comandos dos agentes |
 | `skills/` | Skills disponíveis para os agentes |
 | `adapters/mcp/` | Servidor MCP para consultar tarefas e findings em assistentes de código |
 
