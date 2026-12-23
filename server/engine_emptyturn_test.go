@@ -8,7 +8,7 @@ import (
 	"github.com/Autumn-27/norma/llm"
 )
 
-// 空转回合(仅思考、无正文无工具)的识别与续跑，见 steerHooks.Stop。
+// Detection and continuation of empty turns (thinking only, no text and no tool); see steerHooks.Stop.
 
 func assistantThinking(text string) llm.Message {
 	return llm.Message{Role: llm.RoleAssistant, Content: []llm.ContentBlock{
@@ -37,7 +37,8 @@ func TestIsThinkingOnlyTurn(t *testing.T) {
 			Content: []llm.ContentBlock{{Type: llm.BlockThinking, Thinking: "x"}, llm.TextBlock("  \n ")},
 		}}, true},
 		{"completely empty assistant turn", []llm.Message{{Role: llm.RoleAssistant}}, true},
-		// 工具结果是 user 角色，判定必须回溯到它前面那条 assistant，而不是就近误判。
+		// A tool result has the user role, so the check must go back to the assistant message before
+		// it instead of judging the nearest one.
 		{"last message is a tool result", []llm.Message{toolUse, {
 			Role:    llm.RoleUser,
 			Content: []llm.ContentBlock{{Type: llm.BlockToolResult, ToolUseID: "t1"}},
@@ -54,7 +55,7 @@ func TestIsThinkingOnlyTurn(t *testing.T) {
 	}
 }
 
-// fakeHooks 是一个可编程的 inner HookRunner，用来验证 steerHooks 对 inner 决定的尊重。
+// fakeHooks is a programmable inner HookRunner, to check that steerHooks respects the inner decision.
 type fakeHooks struct {
 	prevent  bool
 	blocking []string
@@ -98,7 +99,7 @@ func TestSteerHooksStopNudgesEmptyTurn(t *testing.T) {
 	})
 
 	t.Run("lets the run end once the limit is reached", func(t *testing.T) {
-		const limit = 5 // 用户把「空响应重试次数」配成 5
+		const limit = 5 // the user set "empty response retries" to 5
 		h := steerHooks{nudges: &atomic.Int64{}, limit: limit}
 		for i := 1; i <= limit; i++ {
 			if _, blocking, _ := h.Stop(context.Background(), empty); len(blocking) != 1 {
@@ -110,7 +111,7 @@ func TestSteerHooksStopNudgesEmptyTurn(t *testing.T) {
 		}
 	})
 
-	// 「空响应重试次数」配 -1 = 关掉这层，emptyTurnNudgeLimit 解析成 0。
+	// "Empty response retries" = -1 turns this layer off, and emptyTurnNudgeLimit resolves to 0.
 	t.Run("does nothing when turned off", func(t *testing.T) {
 		h := steerHooks{nudges: &atomic.Int64{}, limit: 0}
 		if _, blocking, _ := h.Stop(context.Background(), empty); blocking != nil {
@@ -138,7 +139,7 @@ func TestSteerHooksStopNudgesEmptyTurn(t *testing.T) {
 	})
 
 	t.Run("same behavior without a counter", func(t *testing.T) {
-		h := steerHooks{limit: defaultEmptyTurnNudges} // 例如未来其他调用点忘了传 nudges
+		h := steerHooks{limit: defaultEmptyTurnNudges} // e.g. a future caller that forgets to pass nudges
 		if _, blocking, _ := h.Stop(context.Background(), empty); blocking != nil {
 			t.Fatalf("must not inject without a counter: %v", blocking)
 		}

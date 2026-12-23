@@ -21,8 +21,11 @@ import { api, sseUrl } from "@/lib/api";
 import { UPDATES_ENABLED } from "@/lib/updates";
 import type { UpdateCheck, UpdateProgress } from "@/lib/types";
 
-/** 等待新版本上线的最长时间。一次升级要经过三次进程启动（暂存 → 换装 → 新版），
- *  每次都是秒级，三分钟足够覆盖慢磁盘和 Docker 容器重建。 */
+/**
+ * Longest wait for the new version to come up. An update takes three process starts (stage → swap →
+ * new version), each a matter of seconds; three minutes cover slow disks and a Docker container being
+ * recreated.
+ */
 const RESTART_TIMEOUT_MS = 180_000;
 
 function humanSize(n?: number): string {
@@ -63,12 +66,14 @@ function ActiveUpdateCard() {
   const [info, setInfo] = React.useState<UpdateCheck | null>(null);
   const [checking, setChecking] = React.useState(true);
   const [progress, setProgress] = React.useState<UpdateProgress | null>(null);
-  // 与 progress 分开：暂存完成后进程就没了，SSE 会断，此时要切到轮询 /api/health。
+  // Apart from progress: once staged the process exits and the SSE breaks, so we switch to polling
+  // /api/health.
   const [restarting, setRestarting] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  // quiet 同时决定要不要绕过后端缓存：进页面时的自动检查用缓存（顶栏刚查过），
-  // 用户手动点「检查更新」则强制回源，否则刚发布的版本要等缓存过期才看得到。
+  // quiet also decides whether to skip the backend cache: the automatic check on opening the page uses
+  // it (the top bar has just checked), while a click on "Check for updates" forces a fresh query, or a
+  // release just published would only show after the cache expires.
   const check = React.useCallback((quiet = false) => {
     setChecking(true);
     api
@@ -91,10 +96,11 @@ function ActiveUpdateCard() {
     check(true);
   }, [check]);
 
-  // 轮询 /api/health 直到版本号变化。
+  // Polls /api/health until the version number changes.
   //
-  // 判据必须是"版本变了"而不是"能连上了"：换装过程中旧版本会短暂地重新起来一次
-  // （那一次只负责把 artex.new 换上去然后立刻退出），只看连通性会误判成功。
+  // The criterion must be "the version changed" and not "it answers": during the swap the old version
+  // comes back for a moment (only to put artex.new in place and exit), and checking connectivity alone
+  // would report success too early.
   const waitForNewVersion = React.useCallback(async (fromVersion: string) => {
     setRestarting(true);
     const deadline = Date.now() + RESTART_TIMEOUT_MS;
@@ -112,14 +118,15 @@ function ActiveUpdateCard() {
           }
         }
       } catch {
-        // 重启窗口内连不上是预期的，继续轮询。
+        // failing to connect during the restart is expected; keep polling.
       }
     }
     setRestarting(false);
     toast.error(t("Timed out waiting for the restart. Check the backend log, or confirm artex was started with start.sh / start.bat.", "Tempo esgotado esperando o reinício. Veja o log do backend ou confirme que o artex foi iniciado por start.sh / start.bat."));
   }, []);
 
-  // 订阅更新进度。SSE 不走 Next 的 /api 重写（那层会缓冲，事件推不出来）。
+  // Subscribe to the update progress. The SSE does not go through Next's /api rewrite (which buffers
+  // and holds the events back).
   const openStream = React.useCallback(
     (fromVersion: string) => {
       const es = new EventSource(sseUrl("/api/update/stream"));
@@ -143,8 +150,8 @@ function ActiveUpdateCard() {
         }
       };
       es.onerror = () => {
-        // 进程退出时 SSE 必然断开。如果已经进入等待重启，这属于正常现象，
-        // 交给 /api/health 轮询继续判定即可。
+        // The SSE always breaks when the process exits. If we are already waiting for the restart that
+        // is normal, and polling /api/health takes over.
         es.close();
       };
       return es;
@@ -204,13 +211,14 @@ function ActiveUpdateCard() {
 
   const phase = progress?.phase;
   const showProgress = busy || restarting;
-  // 只有下载阶段拿得到真实百分比（按 Content-Length 算）。校验/解压/等待重启都是
-  // 时长不可知的阶段，进度条填满并加个脉冲动画表示"在忙但说不准还要多久"。
+  // Only the download has a real percentage (from Content-Length). Verifying/extracting/restarting
+  // take an unknown time, so the bar is full and pulses to say "busy, cannot tell how long".
   const downloading = !restarting && phase === "downloading";
   const pct = downloading ? Math.max(progress?.percent ?? 0, 0) : 100;
 
   return (
-    // 设置页是多列瀑布流布局，卡片自己负责行间距并禁止跨列断开（见 page.tsx 的注释）。
+    // The settings page is a multi-column masonry layout; each card sets its own vertical spacing and
+    // must not break across columns (see the comment in page.tsx).
     <Card className="mb-4 break-inside-avoid md:mb-6">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">

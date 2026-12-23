@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { AssetInterceptKind, AssetInterceptRuleInput } from "@/lib/types";
 
-// 用 NativeSelect（原生 <select>）而非 shadcn Select：这个编辑器会用在 Sheet 抽屉内，
-// shadcn Select 的下拉 portal 到 body、点击外部会触发抽屉的「点击外部关闭」误关；原生下拉无此问题。
+// Uses NativeSelect (a native <select>) and not shadcn's Select: this editor is used inside a Sheet,
+// and shadcn's list is portaled to body, so a click outside it would trigger the drawer's "close on
+// outside click". The native list has no such problem.
 export const ASSET_INTERCEPT_KIND_OPTIONS: {
   value: AssetInterceptKind;
   label: string;
@@ -26,8 +27,8 @@ export const ASSET_INTERCEPT_KIND_OPTIONS: {
   { value: "cidr", label: t("CIDR range", "Rede CIDR"), placeholder: "192.168.0.0/16" },
 ];
 
-// AssetInterceptRulesEditor 是「拦截/允许规则」的受控多行编辑区（拦截block/允许allow +
-// 类型 + 匹配内容 + 备注），不自带持久化——由父组件决定何时提交。
+// AssetInterceptRulesEditor is the controlled multi-row editor of intercept/allow rules (block/allow +
+// type + match + note). It does not persist anything; the parent decides when to submit.
 export function AssetInterceptRulesEditor({
   value,
   onChange,
@@ -49,7 +50,7 @@ export function AssetInterceptRulesEditor({
       {value.map((r, i) => {
         const ph = ASSET_INTERCEPT_KIND_OPTIONS.find((o) => o.value === r.kind)?.placeholder ?? "";
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 行无稳定 id，按索引受控即可
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows have no stable id; controlling them by index is enough
           <div key={i} className="flex items-center gap-2">
             <NativeSelect
               size="sm"

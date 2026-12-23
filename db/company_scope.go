@@ -152,11 +152,12 @@ func ParseAutoScopeLine(line string) (ParsedScope, error) {
 	if looksLikeDomain {
 		return ParseScopeLine(raw)
 	}
-	// 备案号本身不含点号（如 京ICP备12345678号-1）。带点的文本多半掺了域名或版本号，
-	// 按 ICP 存下来只会得到一条永远匹配不上任何资产的死规则 —— ICP 归属走的是精确
-	// 相等比较（见 companies.go 的 kind='icp' 归属查询），所以这类文本归为关键词。
+	// An ICP record number has no dots. Text with dots usually carries a domain or a version number,
+	// and storing it as ICP would only create a dead rule that never matches any asset: ICP
+	// attribution uses exact equality (see the kind='icp' query in companies.go). Such text is
+	// therefore stored as a keyword.
 	lower := strings.ToLower(raw)
-	if !strings.ContainsAny(raw, ".．。") &&
+	if !strings.ContainsAny(raw, ".\uff0e\u3002") &&
 		(strings.Contains(lower, "icp") || strings.Contains(raw, "\u5907\u6848" /* "record", as written in ICP numbers */)) {
 		return ParseScopeInput(ScopeInput{Kind: "icp", Value: raw})
 	}

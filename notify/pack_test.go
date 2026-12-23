@@ -6,14 +6,14 @@ import (
 	"unicode/utf8"
 )
 
-// 本文件覆盖「按整条打包」这个修复：汇总消息超出渠道长度上限时，必须**按整条**
-// 截断并把没装下的条目数如实报出来，让调用方只标记真正送达的那些。
+// This file covers "packing whole items": when a digest exceeds the channel's length limit it must be
+// cut **by whole items** and report how many did not fit, so the caller marks only those delivered.
 //
-// 之前的做法是渲染完整篇再截断、然后整批标记已送达：消息后半截凭空消失，
-// 而投递历史显示全部成功——漏洞就这么没了，且没有任何地方能发现。
+// Rendering everything, truncating and marking the whole batch would make the second half of the
+// message vanish while the history shows success.
 
 func TestMarkdownBodyPacksWholeItemsWithinByteLimit(t *testing.T) {
-	// 200 条中文汇总，必然远超企微 4096 字节。
+	// A digest of 200 items, far above WeCom's 4096 bytes.
 	m := batchMsg(200)
 	body, kept := markdownBody(m, weComMarkdownLimit)
 
@@ -26,12 +26,12 @@ func TestMarkdownBodyPacksWholeItemsWithinByteLimit(t *testing.T) {
 	if kept <= 0 || kept >= len(m.Items) {
 		t.Fatalf("only a part must fit (0 < kept < %d), got %d", len(m.Items), kept)
 	}
-	// 头部必须如实说明本条只包含多少条、其余有多少条——否则读者会把头部
-	// 那个数字当成全部。
+	// The header must say how many items this message has and how many are missing, otherwise the
+	// reader takes the number in it for everything.
 	if !strings.Contains(body, "the other ") || !strings.Contains(body, "continue in the next message") {
 		t.Fatalf("the header must say how many items are not in this message:\n%s", body[:minInt(400, len(body))])
 	}
-	// 只应包含前 kept 条。
+	// Only the first kept items may be included.
 	for i := 0; i < kept; i++ {
 		if !strings.Contains(body, "finding"+itoa(i+1)) {
 			t.Fatalf("item %d must be in this message:\n%s", i+1, body)
@@ -44,7 +44,7 @@ func TestMarkdownBodyPacksWholeItemsWithinByteLimit(t *testing.T) {
 
 func TestMarkdownBodyKeepsEverythingWhenUnderLimit(t *testing.T) {
 	m := batchMsg(3)
-	body, kept := markdownBody(m, 0) // 0 = 不限制
+	body, kept := markdownBody(m, 0) // 0 = no limit
 	if kept != len(m.Items) {
 		t.Fatalf("without a length limit everything must stay, got kept=%d", kept)
 	}
@@ -54,8 +54,9 @@ func TestMarkdownBodyKeepsEverythingWhenUnderLimit(t *testing.T) {
 }
 
 func TestMarkdownBodyAlwaysKeepsAtLeastOneItem(t *testing.T) {
-	// 预算小到连一条都装不下时，仍要发出一条（由最终截断兜底）。
-	// 否则一条超长漏洞会把整批永久卡在原地：每次领取都装不下、每次都不发。
+	// Even when the budget fits no item, one must be sent (the final truncation handles it).
+	// Otherwise one very long finding would block the batch forever: claimed every time and never
+	// sent.
 	m := batchMsg(5)
 	_, kept := markdownBody(m, 50)
 	if kept != 1 {
@@ -68,7 +69,7 @@ func TestMarkdownBodySingleReturnsOne(t *testing.T) {
 	if kept != 1 {
 		t.Fatalf("a single message must report 1 delivered, got %d", kept)
 	}
-	// 空消息没有可送达的条目。
+	// An empty message has nothing to deliver.
 	if _, k := markdownBody(Message{}, 4096); k != 0 {
 		t.Fatalf("an empty message must report 0, got %d", k)
 	}
@@ -77,7 +78,7 @@ func TestMarkdownBodySingleReturnsOne(t *testing.T) {
 func TestTelegramPackingUsesRuneBudget(t *testing.T) {
 	m := batchMsg(200)
 	text, kept := telegramHTML(m)
-	// Telegram 按**字符数**限长；用字节口径会把中文消息压到三分之一。
+	// Telegram limits by **characters**; counting bytes would shorten multi-byte text a lot.
 	if n := utf8.RuneCountInString(text); n > telegramTextLimit {
 		t.Fatalf("the body has %d characters, over the limit of %d", n, telegramTextLimit)
 	}
@@ -98,25 +99,26 @@ func TestFeishuPackingReportsKept(t *testing.T) {
 }
 
 func TestWebhookAndEmailReportAllItems(t *testing.T) {
-	// 这两个渠道不截断正文，整批都算送达。
+	// These two channels do not cut the body, so the whole batch counts as delivered.
 	m := batchMsg(7)
 	if n := len(m.Items); n != 7 {
 		t.Fatal("precondition failed")
 	}
-	// 通过渲染器的返回值间接确认：markdownBody(0) 不限制时全部保留。
+	// Confirmed indirectly through the renderer: markdownBody(0) has no limit and keeps everything.
 	if _, k := markdownBody(m, 0); k != len(m.Items) {
 		t.Fatalf("without a length limit all must be used, got %d", k)
 	}
 }
 
-// TestMarkdownEscapesUntrustedContent 是「不可信内容不得改变消息结构」的回归测试。
-// 标题与摘要来自模型输出（模型读的是被测目标响应），资产名来自被测目标的 URL。
+// TestMarkdownEscapesUntrustedContent: untrusted content must not change the structure of the message.
+// Title and summary come from the model (which reads the target's responses), asset names from the
+// target's URLs.
 func TestMarkdownEscapesUntrustedContent(t *testing.T) {
 	cases := []struct {
 		name  string
 		item  Item
-		must  []string // 结果里必须出现（转义形态）
-		wrong []string // 结果里不得出现（未转义形态）
+		must  []string // must appear in the result (escaped form)
+		wrong []string // must not appear in the result (unescaped form)
 	}{
 		{
 			name: "line break and external link in the title",
@@ -124,8 +126,8 @@ func TestMarkdownEscapesUntrustedContent(t *testing.T) {
 				Severity: "high",
 				Name:     "Login page SQL injection\n[Urgent: verify your account here](http://attacker.tld)",
 			},
-			// 换行必须被折叠（否则能伪造出新的列表项/引用块）；
-			// 方括号与圆括号必须被转义（否则是可点击的外链）。
+			// Line breaks must be folded (or they fake list items/quotes); square brackets and
+			// parentheses must be escaped (or they become a clickable external link).
 			must:  []string{`\[Urgent: verify your account here\]`, `\(http://attacker.tld\)`},
 			wrong: []string{"\n[Urgent", "\n\n[Urgent"},
 		},
@@ -162,7 +164,7 @@ func TestMarkdownEscapesUntrustedContent(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			m := Message{Items: []Item{tc.item}}
-			// 单条模式的写Item 是三个 markdown 渠道共用的渲染路径。
+			// writeItem in single mode is the render path shared by the markdown channels.
 			var b strings.Builder
 			writeItem(&b, tc.item, "", true)
 			got := b.String()
@@ -181,17 +183,16 @@ func TestMarkdownEscapesUntrustedContent(t *testing.T) {
 	}
 }
 
-// TestMarkdownEscapeBackslashFirst 锁住转义顺序：反斜杠必须最先处理，
-// 否则会给后面补上的反斜杠再套一层，输出里出现双反斜杠。
+// TestMarkdownEscapeBackslashFirst locks the order: the backslash must be handled first, otherwise the
+// ones added later would be escaped again and appear doubled.
 func TestMarkdownEscapeBackslashFirst(t *testing.T) {
 	if got := markdownEscape(`a\b*c`); got != `a\\b\*c` {
 		t.Fatalf("wrong escape order, got %q", got)
 	}
 }
 
-// TestTelegramTitleHasNoMarkdownEscapes 锁住一个具体的回归：
-// markdown 转义不能泄漏到 Telegram 的 HTML 输出里（曾经在共享的标题函数里
-// 加过转义，结果 Telegram 消息里出现 `\(1\)` 这种可见反斜杠）。
+// TestTelegramTitleHasNoMarkdownEscapes: markdown escapes must not leak into Telegram's HTML (escaping
+// in the shared title function would show visible backslashes such as `\(1\)`).
 func TestTelegramTitleHasNoMarkdownEscapes(t *testing.T) {
 	m := Message{Items: []Item{{Severity: "high", Name: "alert(1) *important*"}}}
 	text, _ := telegramHTML(m)

@@ -14,7 +14,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 
 ## 1. Base
 - [ ] **BASE-01 · Compilar e testar o servidor em Go.** Compila e roda (Kali no WSL2, PostgreSQL 18). Falta corrigir um teste que já falhava no código original (`TestGraphOverviewExpandsAssociatedCompanyScope`: o resumo do grafo não informa o escopo da empresa) e conferir as telas com uma tarefa real.
-- [ ] **BASE-02 · Inglês como padrão, português como opção.** Pronto: mensagens, erros, logs, relatórios, notificações, prompts, descrições de tools e dados da demonstração estão em inglês no código, e `locale/catalog.json` traz o português. O chinês saiu de tudo o que aparece para as pessoas e para os modelos. Falta passar para inglês os comentários do código, os scripts e os documentos herdados do ARTEX.
+- [x] **BASE-02 · Inglês como padrão, português como opção.** Código, comentários, scripts, documentos, mensagens, prompts, skills e dados da demonstração estão em inglês, e `locale/catalog.json` traz o português. O chinês saiu do projeto.
 - [ ] **BASE-03 · Publicar imagem própria.** O `docker-compose.yml` e os scripts ainda apontam para a imagem e as versões do ARTEX.
 - [ ] **BASE-04 · Versões próprias do Echis.** Depois disso, apontar a atualização para o repositório do Echis e reativá-la (`selfupdate/github.go` e `web/src/lib/updates.ts`).
 - [ ] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebra porque faltam os dados de exemplo dela.

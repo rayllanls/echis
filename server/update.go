@@ -15,31 +15,35 @@ import (
 	"github.com/Autumn-27/artex/selfupdate"
 )
 
-// 页面一键更新的 HTTP 面。真正的下载/校验/换装逻辑全在 selfupdate 包里，
-// 这里只负责鉴权边界、并发互斥、进度广播，以及把"该退出了"告诉 main。
+// HTTP side of the one-click update. The download/verification/swap logic is all in the selfupdate
+// package; this file only handles the auth boundary, mutual exclusion, progress broadcast and telling
+// main "time to exit".
 //
-// 重启不由本进程完成：暂存好新版本后进程以 selfupdate.ExitRestart 退出，
-// 由守护脚本（start.sh / start.bat，Docker 下是 ENTRYPOINT）重新拉起。
+// This process does not restart itself: once the new version is staged it exits with
+// selfupdate.ExitRestart and the supervisor script (start.sh / start.bat, the ENTRYPOINT under Docker)
+// starts it again.
 
-// restartCh 在升级就绪或回滚完成后关闭，main 收到后以 ExitRestart 退出。
+// restartCh is closed when an update is ready or a rollback is done; main then exits with ExitRestart.
 var (
 	restartOnce sync.Once
 	restartCh   = make(chan struct{})
 )
 
-// RestartRequested 返回一个在"请退出并让守护进程重新拉起我"时关闭的 channel。
+// RestartRequested returns a channel closed when the process should exit and be started again by the
+// supervisor.
 func RestartRequested() <-chan struct{} { return restartCh }
 
 func requestRestart() { restartOnce.Do(func() { close(restartCh) }) }
 
-// bootState 是本次启动时 selfupdate.Bootstrap 的结论（升级成功 / 刚回滚 /
-// 暂存件被丢弃），由 main 注入，供 /api/update/check 如实告诉前端上一次升级的下场。
+// bootState is what selfupdate.Bootstrap concluded at this start (updated / just rolled back / staged
+// file discarded), injected by main so /api/update/check can tell the frontend how the last update
+// ended.
 var (
 	bootStateMu sync.Mutex
 	bootState   selfupdate.State
 )
 
-// SetBootUpdateState 由 main 在启动时调用一次。
+// SetBootUpdateState is called once by main at startup.
 func SetBootUpdateState(st selfupdate.State) {
 	bootStateMu.Lock()
 	defer bootStateMu.Unlock()
@@ -52,35 +56,37 @@ func bootUpdateState() selfupdate.State {
 	return bootState
 }
 
-// releaseCache 缓存 GitHub 的最新版本查询结果。
+// releaseCache caches the latest version found on GitHub.
 //
-// 顶栏的"有新版本"提示会在每次整页加载时查一次，而未认证的 GitHub API 是
-// 每 IP 每小时 60 次——不缓存的话，多开几个标签页或刷几次页面就把配额耗光了，
-// 之后真想更新时反而查不动。用户显式点"检查更新"时可以 force 绕过缓存。
+// The "new version" hint in the top bar asks once per full page load, and the unauthenticated GitHub
+// API allows 60 requests per hour per IP. Without a cache a few tabs or refreshes would use up the
+// quota and a real update could not be checked. "Check for updates" can bypass it with force.
 type releaseCache struct {
 	mu  sync.Mutex
 	rel *selfupdate.Release
 	err error
 	at  time.Time
-	// fetch 是取数函数，仅为测试留的注入点；为 nil 时走真正的 GitHub 查询。
+	// fetch gets the data; it exists only as an injection point for tests. nil = the real GitHub
+	// query.
 	fetch func(context.Context, *http.Client) (*selfupdate.Release, error)
 }
 
 const (
 	releaseTTL = 30 * time.Minute
-	// 失败结果也缓存一小会儿，否则 GitHub 不可达时每次页面加载都要干等一次超时；
-	// 但 TTL 要短，网络恢复后很快就能自己好。
+	// Failures are cached briefly too, otherwise every page load would wait for a timeout while GitHub
+	// is unreachable; the TTL is short so it recovers soon after the network does.
 	releaseErrTTL = 2 * time.Minute
-	// 查询用的超时。NewClient 的 30 分钟超时是给下载整包用的，查版本不能等那么久。
+	// Timeout of the query. NewClient's 30 minutes are for downloading the whole package; checking the
+	// version cannot wait that long.
 	releaseTimeout = 20 * time.Second
 )
 
 var relCache = &releaseCache{}
 
-// get 返回最新 Release，命中缓存则不访问网络。
+// get returns the latest Release, without touching the network on a cache hit.
 //
-// 取数期间一直持有锁：并发请求会排队等同一次查询的结果，而不是各自去打 GitHub
-// （页面刚加载时多个标签页同时来查，正是最容易触发限流的时刻）。
+// The lock is held while fetching: concurrent requests wait for the same result instead of each asking
+// GitHub (several tabs loading at once is exactly when throttling happens).
 func (c *releaseCache) get(ctx context.Context, client *http.Client, force bool) (*selfupdate.Release, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -102,8 +108,8 @@ func (c *releaseCache) get(ctx context.Context, client *http.Client, force bool)
 	ctx, cancel := context.WithTimeout(ctx, releaseTimeout)
 	defer cancel()
 	rel, err := fetch(ctx, client)
-	// 请求被取消（用户关了标签页）不代表 GitHub 有问题，别把它写进缓存，
-	// 否则下一个访客会拿到一条莫名其妙的"已取消"错误。
+	// A cancelled request (the user closed the tab) does not mean GitHub has a problem, so it is not
+	// cached, or the next visitor would get a puzzling "cancelled" error.
 	if err != nil && ctx.Err() != nil && errors.Is(ctx.Err(), context.Canceled) {
 		return c.rel, err
 	}
@@ -111,19 +117,19 @@ func (c *releaseCache) get(ctx context.Context, client *http.Client, force bool)
 	return rel, err
 }
 
-// updateProgress 是推给前端的一条进度。
+// updateProgress is one progress message sent to the frontend.
 type updateProgress struct {
 	Phase   selfupdate.Phase `json:"phase"`
-	Percent int              `json:"percent"` // 仅下载阶段有意义；其余为 -1
+	Percent int              `json:"percent"` // only meaningful while downloading; otherwise -1
 	Message string           `json:"message"`
 	Version string           `json:"version,omitempty"`
 	Error   string           `json:"error,omitempty"`
 }
 
-// updateHub 持有一次升级的进度并广播给 SSE 订阅者。
+// updateHub holds the progress of an update and broadcasts it to the SSE subscribers.
 //
-// running 同时充当互斥：升级期间再次 POST /api/update/apply 直接 409，
-// 避免两个 goroutine 同时往同一个 artex.new 写。
+// running is also the mutual exclusion: another POST /api/update/apply during an update gets a 409, so
+// two goroutines never write the same artex.new.
 type updateHub struct {
 	mu      sync.Mutex
 	running bool
@@ -136,7 +142,7 @@ var updHub = &updateHub{
 	subs: map[chan updateProgress]struct{}{},
 }
 
-// begin 抢占升级权限，已在进行中则返回 false。
+// begin takes the right to update; returns false when one is already running.
 func (h *updateHub) begin(version string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -149,7 +155,7 @@ func (h *updateHub) begin(version string) bool {
 	return true
 }
 
-// finish 结束一次升级。err 为 nil 表示暂存成功，等待重启。
+// finish ends an update. A nil err means it was staged and waits for the restart.
 func (h *updateHub) finish(err error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -169,8 +175,8 @@ func (h *updateHub) publish(ph selfupdate.Phase, pct int, msg string) {
 	h.fanout(h.cur)
 }
 
-// fanout 必须在持有 h.mu 时调用。订阅者 channel 是有缓冲的，满了就丢——
-// 进度是可丢弃的瞬时信息，绝不能让一个卡住的 SSE 连接阻塞升级本身。
+// fanout must be called with h.mu held. Subscriber channels are buffered and drop messages when full:
+// progress is transient, and a stuck SSE connection must never block the update itself.
 func (h *updateHub) fanout(p updateProgress) {
 	for ch := range h.subs {
 		select {
@@ -202,12 +208,13 @@ func (h *updateHub) subscribe() (<-chan updateProgress, func()) {
 	}
 }
 
-// updateCheck 查询 GitHub 上的最新正式版并与当前版本比较。
+// updateCheck looks up the latest official release on GitHub and compares it with the current version.
 //
-// 前端也会直连 api.github.com（GitHub 的 CORS 是 *），但**以本接口为准**：
-// 下载是后端做的，只有后端能访问 GitHub 才谈得上更新。浏览器能连、服务器连不上
-// 的情况很常见（服务器在内网、或代理只配在浏览器上），那时点更新必然失败，
-// 不如在检查这一步就如实报错。
+// The frontend can also reach api.github.com directly (its CORS is *), but **this endpoint is
+// authoritative**: the backend does the download, so an update only makes sense if the backend can
+// reach GitHub. A browser that can connect while the server cannot is common (server in an internal
+// network, or a proxy set only in the browser); the update would fail, so it is better to report it
+// here.
 func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
 	current := BuildVersion
 	if !selfupdate.Enabled {
@@ -231,7 +238,8 @@ func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
 		"rolled_back": boot.RolledBack,
 	}
 
-	// 顶栏提示走缓存（默认）；用户点"检查更新"时带 force=1 强制回源。
+	// The top bar hint uses the cache (default); "Check for updates" sends force=1 to ask GitHub
+	// again.
 	force := r.URL.Query().Get("force") != ""
 	client := selfupdate.NewClient(s.m.GlobalProxy())
 	rel, err := relCache.get(r.Context(), client, force)
@@ -262,17 +270,19 @@ func (s *Server) updateCheck(w http.ResponseWriter, r *http.Request) {
 	out["comparable"] = comparable
 	out["has_update"] = comparable && cmp < 0
 	if !comparable {
-		// 开发构建（dev / git describe 带后缀）没有可比较的版本号。放行只会
-		// 用正式版覆盖掉本地正在调试的二进制，所以直接不给更新。
+		// A development build (dev / git describe with a suffix) has no comparable version. Allowing
+		// it would only overwrite the binary being debugged with the official one, so no update is
+		// offered.
 		out["reason"] = fmt.Sprintf("The current version %q is not an official release, so one-click update is disabled", current)
 	}
 	writeJSON(w, 200, out)
 }
 
-// updateApply 下载并暂存新版本，完成后让进程退出交给守护脚本重启。
+// updateApply downloads and stages the new version, then lets the process exit so the supervisor
+// script restarts it.
 //
-// 立刻返回 202，实际工作在后台 goroutine 上跑：整包下载可能要几分钟，
-// 挂在请求上会被反代超时掐断。进度走 /api/update/stream。
+// It returns 202 at once and works in a background goroutine: the download can take minutes and a
+// reverse proxy would cut a request that long. Progress goes through /api/update/stream.
 func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	if !selfupdate.Enabled {
 		writeErr(w, 403, "updates are disabled in Echis")
@@ -280,7 +290,7 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	}
 	current := BuildVersion
 
-	// 走缓存：确保装上的就是用户在界面上看到并确认的那个版本。
+	// Use the cache: what is installed is exactly the version the user saw and confirmed.
 	client := selfupdate.NewClient(s.m.GlobalProxy())
 	rel, err := relCache.get(r.Context(), client, false)
 	if err != nil {
@@ -302,8 +312,8 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	go func() {
-		// 刻意用 s.ctx 而不是请求的 ctx：HTTP 响应一返回请求就结束了，
-		// 挂在它上面下载会立刻被取消。
+		// s.ctx is used instead of the request's ctx on purpose: the request ends when the HTTP
+		// response returns, which would cancel the download at once.
 		err := selfupdate.Stage(s.ctx, client, rel, current, func(ph selfupdate.Phase, pct int, msg string) {
 			updHub.publish(ph, pct, msg)
 		})
@@ -313,7 +323,7 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		log.Printf("[update] %s → %s downloaded, exiting to finish the switch", current, rel.TagName)
-		// 留一点时间把最后一条进度推给前端，再触发退出。
+		// Leave a moment to send the last progress message before exiting.
 		time.Sleep(1500 * time.Millisecond)
 		requestRestart()
 	}()
@@ -321,7 +331,7 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"ok": true, "target": rel.TagName})
 }
 
-// updateRollback 主动退回上一版本（换装前备份的 artex.old）。
+// updateRollback goes back to the previous version (artex.old, saved before the swap).
 func (s *Server) updateRollback(w http.ResponseWriter, r *http.Request) {
 	if !selfupdate.Enabled {
 		writeErr(w, 403, "updates are disabled in Echis")
@@ -343,7 +353,7 @@ func (s *Server) updateRollback(w http.ResponseWriter, r *http.Request) {
 	}()
 }
 
-// updateStream 以 SSE 推送更新进度。
+// updateStream pushes the update progress over SSE.
 func (s *Server) updateStream(w http.ResponseWriter, r *http.Request) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -364,7 +374,7 @@ func (s *Server) updateStream(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "data: %s\n\n", b)
 		flusher.Flush()
 	}
-	// 先补一条当前状态，页面刷新后能立刻看到进行中的升级。
+	// Send the current state first, so a refreshed page sees an update in progress at once.
 	cur, _ := updHub.snapshot()
 	send(cur)
 

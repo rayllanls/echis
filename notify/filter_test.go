@@ -3,9 +3,9 @@ package notify
 import "testing"
 
 func TestParseFilterMalformedFallsBackToMatchAll(t *testing.T) {
-	// 畸形 JSON、空输入、类型不对的字段——全部必须退化为零值 Filter，
-	// 即「不过滤」。这条不变量是「宁可多推不可漏推」的落点：
-	// 一旦这里改成报错或半解析，用户配错一个字符就会静默丢掉所有高危通知。
+	// Malformed JSON, empty input, fields of the wrong type: all must become the zero Filter, i.e. "no
+	// filter". This invariant is where "better too many than too few" lives: if it returned an error
+	// or parsed halfway, one wrong character would silently lose every high-severity notification.
 	cases := []struct {
 		name string
 		raw  string
@@ -22,7 +22,7 @@ func TestParseFilterMalformedFallsBackToMatchAll(t *testing.T) {
 			if f.MinSeverity != "" || len(f.TaskIDs) != 0 || len(f.AssetIDs) != 0 {
 				t.Fatalf("a malformed config must become the zero Filter, got %+v", f)
 			}
-			// 零值 Filter 必须命中任意事件。
+			// The zero Filter must match any event.
 			ev := Snapshot{Kind: EventFindingCreated, Severity: "low", VulnClass: "XSS"}
 			if !Match(f, ev) {
 				t.Fatal("the zero Filter must match every event")
@@ -48,7 +48,7 @@ func TestMatchSeverityThreshold(t *testing.T) {
 		{"high", "low", false},
 		{"critical", "high", false},
 		{"critical", "critical", true},
-		// 未知级别序数为 0，应被任何非空门槛挡住（存疑时不推）。
+		// An unknown severity ranks 0 and must be stopped by any threshold (when in doubt, no push).
 		{"low", "", false},
 		{"low", "unknown", false},
 		{"", "", true},
@@ -109,12 +109,12 @@ func TestMatchVulnClassKeywords(t *testing.T) {
 		{"case insensitive", Filter{VulnClassInclude: []string{"sql"}}, "SQL injection", true},
 		{"an exclude match excludes", Filter{VulnClassExclude: []string{"Information leak"}}, "Information leak", false},
 		{"no exclude match passes", Filter{VulnClassExclude: []string{"Information leak"}}, "SQL injection", true},
-		// 排除优先于包含：同时命中时应当出局。
+		// Exclusion wins over inclusion when both match.
 		{"exclude wins over include", Filter{
 			VulnClassInclude: []string{"SQL"},
 			VulnClassExclude: []string{"injection"},
 		}, "SQL injection", false},
-		// 纯空白关键词应被忽略，否则会退化成「匹配所有含空格的字符串」。
+		// Blank keywords must be ignored, otherwise they would match every string with a space.
 		{"blank keywords are ignored", Filter{VulnClassInclude: []string{"", "  "}}, "SQL injection", false},
 	}
 	for _, tc := range cases {
@@ -128,14 +128,14 @@ func TestMatchVulnClassKeywords(t *testing.T) {
 
 func TestMatchStatusChangeRequiresOptIn(t *testing.T) {
 	ev := Snapshot{Kind: EventFindingStatusChanged, Severity: "critical", FromStatus: "pending", ToStatus: "fixed"}
-	// 默认关：绝大多数人说的「推送漏洞」指发现新漏洞，不是状态流水账。
+	// Off by default: for most people "push findings" means new ones, not a status log.
 	if Match(Filter{MinSeverity: "low"}, ev) {
 		t.Fatal("a status change event must be skipped when the option is off")
 	}
 	if !Match(Filter{OnStatusChange: true}, ev) {
 		t.Fatal("a status change event must match when on_status_change is on")
 	}
-	// 创建事件不受 on_status_change 影响。
+	// on_status_change does not affect creation events.
 	created := Snapshot{Kind: EventFindingCreated, Severity: "critical"}
 	if !Match(Filter{MinSeverity: "low"}, created) {
 		t.Fatal("a creation event must not depend on on_status_change")

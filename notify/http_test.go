@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-// 本文件覆盖 doJSON 的 HTTP 层错误分级。
+// This file covers how doJSON classifies errors at the HTTP layer.
 //
-// 为什么要单独测：各渠道适配器只管平台自己的业务错误码（钉钉 errcode、
-// 飞书 code、Telegram ok 字段），而**HTTP 层**的分级是 doJSON 统一做的，
-// 两者是两道独立的防线。少了这道，一个返回 503 的中转网关会被当成永久失败、
-// 直接放弃重试；而一个 403 会被当成可重试、白白退避三轮。
+// It has its own tests because the channel adapters only deal with the platform's business codes
+// (DingTalk errcode, Feishu code, Telegram ok) while doJSON classifies the **HTTP layer** for all: two
+// separate lines of defense. Without this one, a gateway returning 503 would be given up as permanent
+// and a 403 would be retried three times for nothing.
 
 func replyServer(t *testing.T, status int, body string) *httptest.Server {
 	t.Helper()
@@ -61,9 +61,10 @@ func TestDoJSONClassifiesHTTPStatus(t *testing.T) {
 				t.Fatalf("wrong permanent value for HTTP %d: want %v got %v (%v)",
 					tc.status, tc.permanent, got, err)
 			}
-			// 状态码必须出现在错误里，否则用户无从判断是自己配错了还是对端挂了。
-			// 断言数字而不是 Go 的英文 StatusText：本包的文案是中文的
-			// （与项目其它部分一致），数字才是语言无关、可稳定断言的部分。
+			// The status code must appear in the error, otherwise the user cannot tell a wrong config
+			// from a peer that is down.
+			// The number is asserted instead of Go's StatusText because it is the stable,
+			// language-independent part.
 			if !strings.Contains(err.Error(), strconv.Itoa(tc.status)) {
 				t.Errorf("the error must carry HTTP status %d, got %v", tc.status, err)
 			}
@@ -71,8 +72,8 @@ func TestDoJSONClassifiesHTTPStatus(t *testing.T) {
 	}
 }
 
-// TestDoJSONIncludesResponseSnippet 覆盖 snippet：对端返回的错误说明要带回来，
-// 否则用户只知道「失败了」，不知道对端为什么拒绝。
+// TestDoJSONIncludesResponseSnippet covers snippet: the peer's explanation must come back, otherwise
+// the user only knows that it failed.
 func TestDoJSONIncludesResponseSnippet(t *testing.T) {
 	srv := replyServer(t, 400, `{"error":"invalid webhook token"}`)
 	_, err := doJSON(context.Background(), "GET", srv.URL, nil, nil)
@@ -84,10 +85,10 @@ func TestDoJSONIncludesResponseSnippet(t *testing.T) {
 	}
 }
 
-// TestDoJSONSnippetIsSingleLineAndBounded 约束 snippet 的形态：
-// 它对端响应会原样进 last_error 列与前端表格，多行/超长会破坏排版与载荷。
+// TestDoJSONSnippetIsSingleLineAndBounded constrains the snippet: the peer's response goes to the
+// last_error column and the frontend table, where several lines or a huge text would break things.
 func TestDoJSONSnippetIsSingleLineAndBounded(t *testing.T) {
-	// 带换行、制表符与 5000 字符超长内容的响应。
+	// A response with line breaks, tabs and 5000 characters.
 	long := strings.Repeat("x", 5000)
 	srv := replyServer(t, 500, "line1\nline2\r\n\tline3 "+long)
 	_, err := doJSON(context.Background(), "GET", srv.URL, nil, nil)
@@ -98,14 +99,14 @@ func TestDoJSONSnippetIsSingleLineAndBounded(t *testing.T) {
 	if strings.ContainsAny(msg, "\r\n\t") {
 		t.Errorf("the error must be a single line, got %q", msg)
 	}
-	// snippet 上限 200 字符 + 固定前缀，总量必须远小于原始响应。
+	// snippet has at most 200 characters + a fixed prefix, far less than the original response.
 	if len(msg) > 400 {
 		t.Errorf("the error is too long (%d bytes) and must be cut by snippet: %q", len(msg), msg)
 	}
 }
 
-// TestDoJSONRejectsOversizedResponse 确认读取有上限：对端异常返回超大内容时
-// 不能把整个响应读进内存（投递历史里每一条都会存一份 last_error）。
+// TestDoJSONRejectsOversizedResponse checks that reading is limited: a huge response must not be
+// loaded whole (each history row stores a last_error).
 func TestDoJSONRejectsOversizedResponse(t *testing.T) {
 	huge := strings.Repeat("A", 1<<20) // 1 MiB
 	srv := replyServer(t, 400, huge)

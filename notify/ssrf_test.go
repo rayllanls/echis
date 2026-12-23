@@ -12,22 +12,23 @@ import (
 	"testing"
 )
 
-// 本文件覆盖两条相关的加固：
-//   ① 投递地址不得把服务端当跳板打内网 / 云元数据（SSRF）
-//   ② 地址校验的错误信息不得带出地址里的凭据
+// Two related protections:
+//   1. a delivery address must not turn the server into a springboard to the internal network / cloud
+//      metadata (SSRF)
+//   2. the errors of the address validation must not reveal credentials in the address
 //
-// 关于测试环境：本包大量用例用 127.0.0.1 上的 httptest 假接收端，守卫默认会拦下
-// 它们。所以 TestMain 里统一打开 AllowLocalTargetsEnv，而下面每个 SSRF 用例都
-// 显式把它清掉，以断言**默认拒绝**的行为。
+// About the environment: many tests in this package use httptest receivers on 127.0.0.1, which the
+// guard refuses by default. TestMain therefore turns AllowLocalTargetsEnv on, and every SSRF test
+// below clears it to assert the **default refusal**.
 
 func TestMain(m *testing.M) {
-	// 让常规用例能连本地的假接收端；SSRF 用例会自己临时清空。
+	// Let ordinary tests reach the local receivers; SSRF tests clear it temporarily.
 	_ = os.Setenv(AllowLocalTargetsEnv, "1")
 	os.Exit(m.Run())
 }
 
-// TestDialGuardRejectsLoopbackByDefault 是 SSRF 防护的核心断言：
-// 默认配置下，投递到环回地址必须被**连接层**拒绝。
+// TestDialGuardRejectsLoopbackByDefault is the core assertion of the SSRF protection: by default a
+// delivery to a loopback address must be refused at the **connection layer**.
 func TestDialGuardRejectsLoopbackByDefault(t *testing.T) {
 	var hit bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -36,7 +37,7 @@ func TestDialGuardRejectsLoopbackByDefault(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	t.Setenv(AllowLocalTargetsEnv, "") // 关掉逃生口 = 默认行为
+	t.Setenv(AllowLocalTargetsEnv, "") // close the way out = default behavior
 	_, err := (dingTalkChannel{}).Send(context.Background(),
 		map[string]any{"webhook": srv.URL + "/robot/send"}, Message{Items: []Item{{Severity: "high"}}})
 	if err == nil {
@@ -45,14 +46,14 @@ func TestDialGuardRejectsLoopbackByDefault(t *testing.T) {
 	if hit {
 		t.Fatal("the request reached the local service; the guard had no effect")
 	}
-	// 错误信息要能指导用户怎么放开（本机 SMTP 中继是合法配置）。
+	// The error must tell the user how to allow it (a local SMTP relay is a valid setup).
 	if !strings.Contains(err.Error(), AllowLocalTargetsEnv) {
 		t.Errorf("the refusal must say how to allow it: %v", err)
 	}
 }
 
-// TestDialGuardAllowsLoopbackWhenOptedIn 反向用例：显式打开后必须能用，
-// 否则本机 postfix / 内网中继这类合法部署会被一刀切废掉。
+// TestDialGuardAllowsLoopbackWhenOptedIn is the opposite: once turned on explicitly it must work, or
+// legitimate setups such as a local postfix / internal relay would be ruled out.
 func TestDialGuardAllowsLoopbackWhenOptedIn(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"errcode":0,"errmsg":"ok"}`)
@@ -69,11 +70,11 @@ func TestDialGuardAllowsLoopbackWhenOptedIn(t *testing.T) {
 func TestIsBlockedDialIP(t *testing.T) {
 	blocked := []string{
 		"127.0.0.1", "127.1.2.3", "::1",
-		"169.254.169.254", // 云元数据端点——本函数存在的主要理由
+		"169.254.169.254", // cloud metadata endpoint, the main reason this function exists
 		"169.254.1.1", "fe80::1",
 		"0.0.0.0", "::",
 		"224.0.0.1", "ff02::1",
-		"::ffff:127.0.0.1", // IPv4-mapped 形式必须还原后再判，否则是绕过口
+		"::ffff:127.0.0.1", // the IPv4-mapped form must be converted first, otherwise it is a bypass
 		"",
 	}
 	for _, s := range blocked {
@@ -81,9 +82,10 @@ func TestIsBlockedDialIP(t *testing.T) {
 			t.Errorf("%s must be refused", s)
 		}
 	}
-	// RFC1918 私网**刻意放行**：内网自建 Mattermost / SMTP 中继是常见合法用法。
-	// 这条断言把这个取舍固定下来——若将来有人顺手加上私网判断，这里会失败，
-	// 从而逼出一次有意识的决定（而不是静默废掉一批部署）。
+	// RFC1918 private networks are **allowed on purpose**: a self-hosted Mattermost / SMTP relay in
+	// the internal network is common and legitimate.
+	// This assertion fixes that trade-off: if someone adds a private network check, it fails and
+	// forces a conscious decision instead of silently breaking deployments.
 	allowed := []string{"10.0.0.5", "172.16.3.4", "192.168.1.10", "8.8.8.8", "2606:4700::1111"}
 	for _, s := range allowed {
 		if isBlockedDialIP(net.ParseIP(s)) {
@@ -92,8 +94,8 @@ func TestIsBlockedDialIP(t *testing.T) {
 	}
 }
 
-// TestValidateHTTPURLRejectsLiteralPrivateTargets 覆盖配置阶段的前置提示：
-// 字面 IP 在保存时就该被拒，而不是等第一次投递失败。
+// TestValidateHTTPURLRejectsLiteralPrivateTargets covers the early hint in the config: a literal IP
+// must be refused when saving instead of at the first failed delivery.
 func TestValidateHTTPURLRejectsLiteralPrivateTargets(t *testing.T) {
 	t.Setenv(AllowLocalTargetsEnv, "")
 	for _, raw := range []string{
@@ -105,7 +107,8 @@ func TestValidateHTTPURLRejectsLiteralPrivateTargets(t *testing.T) {
 			t.Errorf("%s must be refused when it is configured", raw)
 		}
 	}
-	// 公网地址与私网地址照常通过（私网留给拨号阶段，那里不拦）。
+	// Public and private addresses pass as usual (private ones are left to the dial phase, which
+	// allows them).
 	for _, raw := range []string{"https://oapi.dingtalk.com/robot/send", "http://10.0.0.9/hook"} {
 		if err := validateHTTPURL(raw); err != nil {
 			t.Errorf("%s must pass validation: %v", raw, err)
@@ -113,21 +116,20 @@ func TestValidateHTTPURLRejectsLiteralPrivateTargets(t *testing.T) {
 	}
 }
 
-// TestValidateHTTPURLErrorNeverLeaksCredentials 是审计指出我上一轮遗漏的分支。
+// TestValidateHTTPURLErrorNeverLeaksCredentials covers the branch where url.Parse itself fails.
 //
-// url.Parse **失败**时会返回 *url.Error，其 Error() 含完整原始地址。上一轮我只
-// 脱敏了 http.Client.Do 的返回错误，漏了这里；而当时补的「永久失败路径」用例
-// （file://、gopher://、ftp://）其实都能被 url.Parse 解析成功、走的是 scheme 分支，
-// 所以全绿也证明不了这条路径安全——是假保证。
+// A **failed** url.Parse returns a *url.Error whose Error() has the full original address. Tests with
+// file://, gopher:// or ftp:// do not cover it: url.Parse accepts them and the scheme branch refuses
+// them, so passing says nothing about this path.
 func TestValidateHTTPURLErrorNeverLeaksCredentials(t *testing.T) {
 	cases := []string{
-		"http://127.0.0.1/%zz?access_token=" + leakProbeToken,         // 非法百分号转义
-		"https://a.example.com:port/x?access_token=" + leakProbeToken, // 端口非数字
-		"http://[::1?access_token=" + leakProbeToken,                  // 括号不配对
+		"http://127.0.0.1/%zz?access_token=" + leakProbeToken,         // invalid percent escape
+		"https://a.example.com:port/x?access_token=" + leakProbeToken, // the port is not a number
+		"http://[::1?access_token=" + leakProbeToken,                  // unbalanced bracket
 	}
 	for _, raw := range cases {
-		// 先确认这个输入**确实**让 url.Parse 失败。不做这一步的话，用例可能在
-		// 毫无察觉的情况下走到别的分支（上一轮的假保证就是这么来的）。
+		// First confirm that this input **really** makes url.Parse fail; otherwise the test could go
+		// through another branch unnoticed and prove nothing.
 		if _, err := url.Parse(raw); err == nil {
 			t.Errorf("%q should not parse, or this case does not cover its branch", raw)
 			continue
@@ -139,7 +141,7 @@ func TestValidateHTTPURLErrorNeverLeaksCredentials(t *testing.T) {
 		}
 		assertNoSecret(t, err.Error(), leakProbeToken)
 	}
-	// 确认渠道层的包装也没有把地址带出去。
+	// Confirm that the channel's wrapping does not reveal the address either.
 	t.Setenv(AllowLocalTargetsEnv, "")
 	err := (dingTalkChannel{}).Validate(map[string]any{"webhook": cases[0]})
 	if err == nil {
@@ -148,37 +150,37 @@ func TestValidateHTTPURLErrorNeverLeaksCredentials(t *testing.T) {
 	assertNoSecret(t, err.Error(), leakProbeToken)
 }
 
-// TestEmailDialGuardRejectsLoopbackByDefault 覆盖 SMTP 渠道的拨号守卫。
+// TestEmailDialGuardRejectsLoopbackByDefault covers the dial guard of the SMTP channel.
 //
-// 邮件渠道曾经用的是裸 net.Dialer，是整套 SSRF 防护里唯一的缺口：host 填成
-// 169.254.169.254 或 127.0.0.1 能直接连上，而 smtp.NewClient 握手失败时会把
-// 对端返回的那一行包进错误、经 last_error 由投递历史接口回显——正是其它渠道
-// 已经关掉的半盲读原语；「连接被拒 vs 超时」的耗时差异还能用来探测端口。
+// With a bare net.Dialer email would be the one hole in the SSRF protection: host could be
+// 169.254.169.254 or 127.0.0.1, and when the handshake fails smtp.NewClient puts the peer's line in
+// the error, which the history endpoint shows through last_error (the half-blind read the other
+// channels already prevent); the timing of "refused vs timeout" could also probe ports.
 //
-// 本包的 TestMain 全局打开了 AllowLocalTargetsEnv（大量用例用 127.0.0.1 上的
-// 假接收端），所以这个用例必须自己把它清掉——否则守卫在不在都会通过，
-// 这也正是缺口当初没被任何测试发现的原因。
+// TestMain turns AllowLocalTargetsEnv on for the whole package (many tests use receivers on
+// 127.0.0.1), so this test must clear it; otherwise it would pass with or without the guard.
 func TestEmailDialGuardRejectsLoopbackByDefault(t *testing.T) {
 	f := newFakeSMTP(t)
 	cfg := emailCfg(t, f, nil)
 
-	t.Setenv(AllowLocalTargetsEnv, "") // 关掉逃生口 = 默认行为
+	t.Setenv(AllowLocalTargetsEnv, "") // close the way out = default behavior
 	_, err := (emailChannel{}).Send(context.Background(), cfg, singleMsg())
 	if err == nil {
 		t.Fatal("email to a loopback address must not be allowed by default")
 	}
-	// 连接根本不该建立：守卫在 Control 钩子里拦下，EHLO 永远发不出去。
+	// The connection must never be made: the guard stops it in the Control hook, so EHLO is never
+	// sent.
 	if f.sawCommand("EHLO") || f.sawCommand("HELO") {
 		t.Fatal("the SMTP session was opened; the guard had no effect")
 	}
-	// 错误信息要能指导用户怎么放开（本机 postfix 中继是合法配置）。
+	// The error must tell the user how to allow it (a local postfix relay is a valid setup).
 	if !strings.Contains(err.Error(), AllowLocalTargetsEnv) {
 		t.Errorf("the refusal must say how to allow it: %v", err)
 	}
 }
 
-// TestEmailDialGuardAllowsLoopbackWhenOptedIn 是配对的反向用例：显式打开后
-// 必须能正常投递。内网自建 SMTP / 本机中继是非常常见的部署，守卫不能一刀切。
+// TestEmailDialGuardAllowsLoopbackWhenOptedIn is the opposite pair: once turned on explicitly,
+// delivery must work. A self-hosted SMTP / local relay is very common.
 func TestEmailDialGuardAllowsLoopbackWhenOptedIn(t *testing.T) {
 	f := newFakeSMTP(t)
 	cfg := emailCfg(t, f, nil)

@@ -60,8 +60,8 @@ func TestParseAutoScopeLine(t *testing.T) {
 		{name: "icp chinese", input: "\u6caa\u7f51\u5907\u6848 9988", kind: "icp", normalized: "\u6caa\u7f51\u5907\u68489988"},
 		{name: "icp domain", input: "icp.example.com", kind: "domain", normalized: "icp.example.com"},
 		{name: "icp url query", input: "https://example.com/path?icp=1", kind: "domain", normalized: "example.com"},
-		// 备案号不含点号：掺了域名/版本号的描述性文字归关键词，否则会存成一条
-		// 永远匹配不上的死 ICP 规则。
+		// ICP record numbers have no dots: descriptive text with a domain/version number becomes a
+		// keyword, otherwise it would be stored as a dead ICP rule that never matches.
 		{name: "icp with domain text", input: "\u5907\u6848 www.example.com", kind: "keyword", normalized: "\u5907\u6848 www.example.com"},
 		{name: "icp with version text", input: "\u67d0\u516c\u53f8 ICP v1.0", kind: "keyword", normalized: "\u67d0\u516c\u53f8 icp v1.0"},
 		{name: "icp fullwidth dot", input: "\u5907\u6848 \u4f8b\uff0ecom", kind: "keyword", normalized: "\u5907\u6848 \u4f8b\uff0ecom"},
@@ -233,14 +233,15 @@ func TestCompanyICPAttribution(t *testing.T) {
 	if err != nil {
 		t.Skipf("postgres unavailable (%v) — skipping", err)
 	}
-	// 关连接必须走 t.Cleanup 且**注册在清理之前**：t.Cleanup 是后进先出，
-	// 先注册关闭 → 关闭最后执行，下面的数据清理才连得上库。
-	// 原先这里是 `defer d.Close()`：defer 在函数返回时先跑，t.Cleanup 在那之后
-	// 才执行，于是清理语句全落在**已关闭的连接**上、错误又被 `_, _ =` 丢弃，
-	// 资产与公司就永久残留在库里。残留本身不会立刻报错，但本用例用
-	// `MAX(companies.id)+1` 当假 TaskID 给资产打标（见下方 suffix），
-	// 一旦这个数字与别的用例的任务 id 撞上，那个用例按「恰好 N 个资产」的断言
-	// 就会莫名失败——排查成本极高。
+	// Closing the connection must go through t.Cleanup and be **registered before the cleanup**:
+	// t.Cleanup is last in, first out, so registering the close first makes it run last, while the
+	// data cleanup below still has a connection.
+	// With `defer d.Close()` the defer runs when the function returns and t.Cleanup only after it, so
+	// the cleanup would hit a **closed connection**, `_, _ =` would drop the error, and assets and
+	// companies would stay in the database for good. That does not fail right away, but this test tags
+	// assets with `MAX(companies.id)+1` as a fake TaskID (see suffix below); once that number collides
+	// with a task id of another test, an "exactly N assets" assertion there fails for no visible
+	// reason.
 	t.Cleanup(func() { d.Close() })
 
 	var suffix int64
@@ -254,7 +255,8 @@ func TestCompanyICPAttribution(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		// 不吞错误：清理失败会污染后续用例，必须让它在本次运行里显形。
+		// Do not swallow the error: a failed cleanup pollutes later tests and must show up in this
+		// run.
 		if _, err := d.Exec(`DELETE FROM assets WHERE task_ids @> ARRAY[$1]::bigint[]`, suffix); err != nil {
 			t.Errorf("could not clean up the test asset: %v", err)
 		}

@@ -183,7 +183,7 @@ function toolInputText(tool: string, raw: string): string {
 }
 
 // InterceptCard renders an inline intercept_request approval card. The pending_id
-// is extracted from the summary (format: "工具 X 请求审批 (#N)") so buttons are
+// is extracted from the summary (it ends with the approval id as "(#N)") so buttons are
 // available immediately without waiting for the detail load.
 function InterceptCard({
   step,
@@ -383,7 +383,7 @@ function ToolBlock({
   const rawCmd =
     use && use.summary.startsWith(toolName) ? use.summary.slice(toolName.length).trimStart() : (use?.summary ?? "");
   const cmd = toolInputText(toolName, rawCmd);
-  // status only — the full result lives behind the expand (【输出】), not previewed inline
+  // status only — the full result lives behind the expand (Output), not previewed inline
   const statusText = running ? t("Running…", "Executando…") : ok ? "✓" : t("✕ Failed", "✕ Falhou");
 
   // key over the seqs we'd load; changes when the result (or command) arrives.

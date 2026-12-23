@@ -1,39 +1,40 @@
-// Package notify 实现漏洞发现的 IM / 邮件推送渠道适配层。
+// Package notify implements the channel adapters that push findings to IM / email.
 //
-// 分层：本包是**叶子包**，只依赖标准库。它不认识数据库、不认识 server。渠道配置
-// 以 map[string]any 传入（对应 notification_channels.config 这一 JSONB 列），
-// 待推送内容以 Message 传入。这样拆开的好处是：签名计算、UTF-8 截断、过滤匹配这些
-// 真正容易出错的地方可以脱离 PostgreSQL 单测，宿主只需在 server 侧做编排。
+// Layering: this is a **leaf package** that depends only on the standard library. It knows neither the
+// database nor the server. The channel config comes in as map[string]any (the JSONB column
+// notification_channels.config) and the content as Message. That way the error-prone parts
+// (signatures, UTF-8 truncation, filter matching) can be unit tested without PostgreSQL, and the host
+// only orchestrates in server.
 //
-// 并发约定：Channel 的实现必须**无状态**。同一个 Channel 实例会被多个渠道配置
-// （甚至同一渠道的多个机器人实例）并发复用，所有凭据一律从 cfg 参数传入，
-// 不允许把 webhook URL 之类的东西缓存进实现自身的字段。
+// Concurrency: a Channel implementation must be **stateless**. One instance is used concurrently by
+// several channel configs (even several bots of one kind); credentials always come from cfg, and
+// nothing such as a webhook URL may be cached in its fields.
 package notify
 
 import "github.com/Autumn-27/artex/locale"
 
-// 渠道类型标识。取值同时是 notification_channels.kind 的合法集合，由 server 侧
-// 白名单校验（与 findings.status 同理，不用 DB CHECK，方便后续加渠道）。
+// Channel kinds. They are also the valid values of notification_channels.kind, checked by the server
+// with an allowlist (as with findings.status, no DB CHECK, so channels are easy to add).
 const (
-	KindDingTalk = "dingtalk" // 钉钉自定义机器人
-	KindFeishu   = "feishu"   // 飞书(含 Lark)自定义机器人
-	KindWeCom    = "wecom"    // 企业微信群机器人
-	KindWebhook  = "webhook"  // 通用 Webhook：自定义方法/头/JSON 模板
+	KindDingTalk = "dingtalk" // DingTalk custom bot
+	KindFeishu   = "feishu"   // Feishu (and Lark) custom bot
+	KindWeCom    = "wecom"    // WeCom group bot
+	KindWebhook  = "webhook"  // generic Webhook: custom method/headers/JSON template
 	KindTelegram = "telegram" // Telegram Bot API
-	KindEmail    = "email"    // SMTP 邮件
+	KindEmail    = "email"    // email by SMTP
 )
 
-// 事件类型，对应 notification_events.kind。
+// Event kinds, for notification_events.kind.
 const (
 	EventFindingCreated       = "finding_created"
 	EventFindingStatusChanged = "finding_status_changed"
 )
 
-// InitKind 是 config 里为空的 kind 的兜底值。
+// InitKind is the fallback for an empty kind in the config.
 const InitKind = KindDingTalk
 
-// severityRank 把漏洞级别映射成可比较的序数。未知级别返回 0，因此任何
-// min_severity 设置都会把未知级别挡在外面——存疑时不推，避免误报刷屏。
+// severityRank maps severities to comparable numbers. An unknown one returns 0 and is stopped by any
+// min_severity: when in doubt no push, to avoid noise.
 var severityRank = map[string]int{
 	"low":      1,
 	"medium":   2,
@@ -41,11 +42,11 @@ var severityRank = map[string]int{
 	"critical": 4,
 }
 
-// SeverityRank 返回级别的序数；未知级别返回 0。
+// SeverityRank returns the rank of a severity; 0 when unknown.
 func SeverityRank(severity string) int { return severityRank[severity] }
 
-// SeverityLabel 返回带 emoji 的中文级别名，用于消息标题与卡片配色。
-// 未知级别原样回显，不臆造。
+// SeverityLabel returns the severity name with an emoji, for message titles and card colors.
+// An unknown severity is shown as is.
 func SeverityLabel(severity string) string {
 	switch severity {
 	case "critical":
@@ -61,7 +62,7 @@ func SeverityLabel(severity string) string {
 	}
 }
 
-// StatusLabel 把处置状态翻译成中文，用于状态变更消息。
+// StatusLabel returns the readable name of a status, for status change messages.
 func StatusLabel(status string) string {
 	switch status {
 	case "pending":
@@ -87,8 +88,8 @@ func StatusLabel(status string) string {
 	}
 }
 
-// AtLeast 判断 severity 是否达到 min 门槛。min 为空表示不设门槛，一律通过。
-// 注意未知 severity 的序数为 0，会被任何非空 min 拒掉（见 severityRank 注释）。
+// AtLeast reports whether severity reaches min. An empty min = no threshold, always true.
+// An unknown severity ranks 0 and is refused by any min (see severityRank).
 func AtLeast(severity, min string) bool {
 	if min == "" {
 		return true

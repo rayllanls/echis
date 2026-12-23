@@ -13,7 +13,7 @@ export function StatTile({ label, value, hint, tone }: { label: string; value: s
   );
 }
 
-// formatBacklog 把积压毫秒数渲染成人看得懂的量级。
+// formatBacklog renders the backlog's milliseconds in a readable unit.
 export function formatBacklog(ms: number): string {
   if (!ms) return "—";
   if (ms < 60_000) return t(`${Math.round(ms / 1000)} s`, `${Math.round(ms / 1000)} s`);

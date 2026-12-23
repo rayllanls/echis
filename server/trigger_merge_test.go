@@ -9,7 +9,7 @@ import (
 // fix: the task-context header (description + goal) is rendered ONCE per task, no
 // matter how many same-task fires are merged.
 
-const longGoal = "Get the protected flag of challenge f2-05 and send it with submit_flag; the ciphertext is well understood and the flag can only come from the data embedded in the binary……" // 代表那段几千字的继承事实
+const longGoal = "Get the protected flag of challenge f2-05 and send it with submit_flag; the ciphertext is well understood and the flag can only come from the data embedded in the binary……" // stands for an inherited fact of several thousand characters
 
 func sameTaskFires(n int) []triggeredRun {
 	items := make([]triggeredRun, n)
@@ -92,7 +92,7 @@ func TestTaskContextHeaderEmptyForIntervalFire(t *testing.T) {
 func TestTaskContextHeaderTruncatesLongGoal(t *testing.T) {
 	huge := strings.Repeat("€", 5000)
 	h := taskContextHeader(72, "d", huge)
-	if len([]rune(h)) > 800 { // 200 desc + 500 goal + 截断标记/装饰，远小于 5000
+	if len([]rune(h)) > 800 { // 200 desc + 500 goal + truncation marks/decoration, far less than 5000
 		t.Fatalf("header should be bounded even for a huge goal, got %d runes", len([]rune(h)))
 	}
 }

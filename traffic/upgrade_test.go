@@ -41,7 +41,7 @@ func TestUpgradeFromOldInstall(t *testing.T) {
 	if _, err := old.Exec(ftsSchema); err != nil {
 		t.Fatal(err)
 	}
-	// 三条历史流量，含一条 legacy path<>'' 的行
+	// Three old traffic records, one with a legacy path<>''
 	for i, row := range [][]any{
 		{"1700000000-0001", "old.example.com", ""},
 		{"1700000000-0002", "old.example.com", ""},
@@ -67,14 +67,14 @@ VALUES(?,'GET /x','','HTTP 200','old body text')`, row[0]); err != nil {
 		t.Fatal(err)
 	}
 
-	// ---- 新版本接管
+	// ---- the new version takes over
 	tr, err := Open(dir, "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("the new version cannot open the old database: %v", err)
 	}
 	defer tr.Close()
 
-	// 1. 必须是同一个文件，不能悄悄开了个新空库
+	// 1. It must be the same file, not a new empty database opened silently
 	if st2, err := os.Stat(path); err != nil || st2.Size() == 0 {
 		t.Fatalf("unexpected index file: size=%v err=%v", st2, err)
 	}
@@ -86,12 +86,12 @@ VALUES(?,'GET /x','','HTTP 200','old body text')`, row[0]); err != nil {
 	}
 	t.Logf("old database of %d bytes; still the same file under the new version", stat.Size())
 
-	// 2. 历史数据全部可见
+	// 2. All the old data is visible
 	n, err := tr.Count()
 	if err != nil || n != 3 {
 		t.Fatalf("Count=(%d,%v), want (3,nil): old traffic was lost", n, err)
 	}
-	// 3. 历史全文索引仍可搜
+	// 3. The old full-text index still works
 	if tr.fts {
 		rows, err := tr.query("old.example.com", "", "secret-token", 0, 10)
 		if err != nil {
@@ -101,17 +101,17 @@ VALUES(?,'GET /x','','HTTP 200','old body text')`, row[0]); err != nil {
 			t.Fatalf("old full text search found %d, want 2", len(rows))
 		}
 	}
-	// 4. 历史正文仍可读
+	// 4. The old bodies can still be read
 	if _, resp, err := tr.Get("1700000000-0001"); err != nil {
 		t.Fatalf("read old body: %v", err)
 	} else if resp == "" {
 		t.Fatal("the old response is empty")
 	}
-	// 5. 旧库不会被误判为已启用增量回收
+	// 5. An old database must not be taken for one with incremental reclaim
 	if tr.incrementalVacuum {
 		t.Fatal("the old database was taken for one with incremental vacuum")
 	}
-	// 6. 删除仍然正常工作，且回收流程在旧库上能收敛
+	// 6. Deleting still works, and the reclaim converges on an old database
 	deleted, err := tr.DeleteHostsExact([]string{"old.example.com"})
 	if err != nil || deleted != 2 {
 		t.Fatalf("DeleteHostsExact=(%d,%v), want (2,nil)", deleted, err)
@@ -120,7 +120,7 @@ VALUES(?,'GET /x','','HTTP 200','old body text')`, row[0]); err != nil {
 	if n, err := tr.Count(); err != nil || n != 1 {
 		t.Fatalf("Count after the delete=(%d,%v), want (1,nil)", n, err)
 	}
-	// 7. legacy path<>'' 的行没被牵连
+	// 7. The row with the legacy path<>'' was not affected
 	var legacyPath string
 	if err := tr.DB().QueryRow(`SELECT path FROM exchanges`).Scan(&legacyPath); err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestDowngradeToOldBinary(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	old := openLegacyIndex(t, dir) // 旧版本二进制接管
+	old := openLegacyIndex(t, dir) // the old binary takes over
 	defer old.Close()
 	var n int
 	if err := old.QueryRow(`SELECT COUNT(*) FROM exchanges`).Scan(&n); err != nil || n != 5 {

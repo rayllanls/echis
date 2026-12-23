@@ -59,12 +59,12 @@ func TestEvaluateAssetGate(t *testing.T) {
 	block := []AssetInterceptRule{rule("fuzzy_domain", ".gov.cn", true)}
 	allow := []AssetInterceptRule{rule("fuzzy_domain", "example.com", true)}
 
-	// 1. 命中拦截规则 → 拒绝（拦截原因优先）。
+	// 1. Hits a block rule → refused (the block reason wins).
 	if d := EvaluateAssetGate(block, allow, []string{"www.gov.cn"}, nil, nil); d.Allowed {
 		t.Fatal("a block rule match must be refused")
 	}
 
-	// 2. 未命中拦截、有允许规则但不命中 → 拒绝（不允许）。
+	// 2. Not blocked, but there are allow rules and none hits → refused (not allowed).
 	d := EvaluateAssetGate(block, allow, []string{"foo.other.com"}, nil, nil)
 	if d.Allowed {
 		t.Fatal("with an allow list, no match must be refused")
@@ -73,23 +73,23 @@ func TestEvaluateAssetGate(t *testing.T) {
 		t.Fatal("a refusal must carry its reason")
 	}
 
-	// 3. 未命中拦截、命中允许规则 → 放行。
+	// 3. Not blocked and hits an allow rule → passes.
 	if d := EvaluateAssetGate(block, allow, []string{"api.example.com"}, nil, nil); !d.Allowed {
 		t.Fatal("an allow list match must pass")
 	}
 
-	// 4. 无允许规则（白名单未启用）→ 未命中拦截即放行。
+	// 4. No allow rules (allowlist off) → passes when not blocked.
 	if d := EvaluateAssetGate(block, nil, []string{"foo.other.com"}, nil, nil); !d.Allowed {
 		t.Fatal("without an allow list, no block match must pass")
 	}
 
-	// 5. 允许规则全部禁用 → 视为白名单未启用，放行。
+	// 5. All allow rules disabled → the allowlist counts as off, passes.
 	disabledAllow := []AssetInterceptRule{rule("fuzzy_domain", "example.com", false)}
 	if d := EvaluateAssetGate(nil, disabledAllow, []string{"foo.other.com"}, nil, nil); !d.Allowed {
 		t.Fatal("a fully disabled allow list must pass")
 	}
 
-	// 6. 拦截优先于允许：同一目标既命中拦截又命中允许 → 拒绝。
+	// 6. Block wins over allow: a target that hits both is refused.
 	if d := EvaluateAssetGate(
 		[]AssetInterceptRule{rule("fuzzy_domain", ".gov.cn", true)},
 		[]AssetInterceptRule{rule("fuzzy_domain", ".gov.cn", true)},
@@ -100,7 +100,8 @@ func TestEvaluateAssetGate(t *testing.T) {
 }
 
 func TestAssetInterceptCandidates(t *testing.T) {
-	// 只带 URL 的服务资产：host 应被拆出并归入域名候选，从而被 fuzzy_domain 命中。
+	// A service asset with only a URL: the host must be split out as a domain candidate, so
+	// fuzzy_domain hits it.
 	a := &Asset{Type: "service", URL: "https://portal.beijing.gov.cn:8443/app"}
 	domains, _, urls := a.interceptCandidates()
 	if len(urls) != 1 || urls[0] != a.URL {
@@ -120,7 +121,7 @@ func TestAssetInterceptCandidates(t *testing.T) {
 		t.Fatalf("a government service asset with only a URL must match fuzzy_domain, rule=%+v", r)
 	}
 
-	// URL host 是 IP 时应归入 IP 候选，可被 CIDR 命中。
+	// When the URL host is an IP it goes to the IP candidates and a CIDR can hit it.
 	b := &Asset{Type: "service", URL: "http://10.1.2.3/x"}
 	_, ips, _ := b.interceptCandidates()
 	if r, _, ok := MatchAssetInterceptRules([]AssetInterceptRule{rule("cidr", "10.0.0.0/8", true)}, nil, ips, nil); !ok {

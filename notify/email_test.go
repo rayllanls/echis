@@ -10,24 +10,23 @@ import (
 	"testing"
 )
 
-// 本文件补齐邮件渠道的协议级测试。在此之前 email.Send 的覆盖率是 0——
-// 整条 SMTP 路径没有任何用例跑过，而它恰恰是六个渠道里协议面最大、
-// 最容易出错的一个（握手、认证、信封、DATA 阶段各有各的失败语义）。
+// Protocol-level tests of the email channel. Among the six channels it has the largest protocol
+// surface and the most ways to fail (handshake, authentication, envelope and DATA each fail
+// differently).
 //
-// 这里用自建的最小 SMTP 服务器驱动，而不是 mock 掉 net/smtp：
-// 邮件渠道的绝大部分风险就在「与真实 SMTP 服务器对话」这一步，
-// 把这一步 mock 掉等于不测。
+// They are driven by a minimal SMTP server written here instead of mocking net/smtp: most of the risk
+// lies in talking to a real SMTP server, and mocking that would test nothing.
 
-// fakeSMTP 是一个刚好够用的 SMTP 服务器：能完成 greet/EHLO/AUTH/MAIL/RCPT/DATA/QUIT，
-// 并按用例要求对特定阶段返回指定应答码。
+// fakeSMTP is a just-enough SMTP server: it handles greet/EHLO/AUTH/MAIL/RCPT/DATA/QUIT and returns
+// the reply code a test asks for at a given stage.
 type fakeSMTP struct {
 	ln net.Listener
 
-	// rcptReply 是 RCPT TO 的应答；默认 250。
+	// rcptReply is the reply to RCPT TO; default 250.
 	rcptReply string
-	// mailReply 是 MAIL FROM 的应答；默认 250。
+	// mailReply is the reply to MAIL FROM; default 250.
 	mailReply string
-	// advertiseAuth 为 true 时在 EHLO 里声明支持 AUTH PLAIN。
+	// advertiseAuth=true announces AUTH PLAIN in EHLO.
 	advertiseAuth bool
 
 	mu       sync.Mutex
@@ -97,14 +96,15 @@ func (f *fakeSMTP) serve() {
 		f.record(line)
 		switch {
 		case strings.HasPrefix(line, "EHLO"), strings.HasPrefix(line, "HELO"):
-			// 不声明 STARTTLS：让代码走明文分支（测试目标是信封逻辑，不是 TLS）。
+			// STARTTLS is not announced so the code takes the plain text branch (the test is about the
+			// envelope, not TLS).
 			w("250-fake.local")
 			if f.advertiseAuth {
 				w("250-AUTH PLAIN")
 			}
 			w("250 8BITMIME")
 		case strings.HasPrefix(line, "AUTH"):
-			// 简化处理：PLAIN 的初始应答可能跨多行，直接接受。
+			// Simplified: the initial PLAIN response may span lines; just accept it.
 			w("235 2.7.0 Authentication successful")
 		case strings.HasPrefix(line, "MAIL FROM"):
 			w(f.mailReply)
@@ -159,13 +159,13 @@ func TestEmailSendDeliversFullMessage(t *testing.T) {
 	if _, err := (emailChannel{}).Send(context.Background(), cfg, singleMsg()); err != nil {
 		t.Fatalf("deliver: %v", err)
 	}
-	// 信封阶段必须走到：发件人、两个收件人、DATA。
+	// The envelope must be complete: sender, two recipients, DATA.
 	for _, want := range []string{"MAIL FROM:<artex@example.com>", "RCPT TO:<a@example.com>", "RCPT TO:<b@example.com>", "DATA", "AUTH", "QUIT"} {
 		if !f.sawCommand(want) {
 			t.Errorf("the SMTP session misses %q, actual commands: %v", want, f.commands)
 		}
 	}
-	// 正文是 base64 的 HTML，且要带上真实的漏洞内容（编码后仍可辨认）。
+	// The body is base64 HTML and must carry the real finding (still recognizable when decoded).
 	body := f.body()
 	if body == "" {
 		t.Fatal("no body received in the DATA stage")
@@ -176,14 +176,14 @@ func TestEmailSendDeliversFullMessage(t *testing.T) {
 	if !strings.Contains(body, "base64") {
 		t.Errorf("the body is not base64 (long HTML lines break the 1000 byte line limit of SMTP):\n%s", body)
 	}
-	// 多个收件人都要出现在 To 头里。
+	// All recipients must appear in the To header.
 	if !strings.Contains(body, "a@example.com, b@example.com") {
 		t.Errorf("the To header misses some recipients:\n%s", body)
 	}
 }
 
 func TestEmailSendWithoutAuth(t *testing.T) {
-	// 未配账号时不应发 AUTH —— 有些中继会因此拒收。
+	// Without an account AUTH must not be sent: some relays refuse because of it.
 	f := newFakeSMTP(t)
 	cfg := emailCfg(t, f, nil)
 	if _, err := (emailChannel{}).Send(context.Background(), cfg, singleMsg()); err != nil {
@@ -194,8 +194,8 @@ func TestEmailSendWithoutAuth(t *testing.T) {
 	}
 }
 
-// TestEmailSendClassifiesSMTPReplies 是本次审计修复的直接验证：
-// 5xx 判永久失败、4xx（灰名单）判可重试。
+// TestEmailSendClassifiesSMTPReplies checks directly that 5xx is permanent and 4xx (greylisting) is
+// retryable.
 func TestEmailSendClassifiesSMTPReplies(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -221,7 +221,8 @@ func TestEmailSendClassifiesSMTPReplies(t *testing.T) {
 			if got := IsPermanent(err); got != tc.permanent {
 				t.Fatalf("wrong permanent value: want %v got %v (%v)", tc.permanent, got, err)
 			}
-			// 服务器原文要保留，否则用户不知道该找服务器管理员还是改地址。
+			// The server's text must be kept, otherwise the user cannot tell whether to talk to the
+			// server administrator or fix the address.
 			if !strings.Contains(err.Error(), strings.Fields(tc.rcptReply)[0]) && !strings.Contains(err.Error(), strings.Fields(tc.mailReply)[0]) {
 				t.Errorf("the error must keep the server reply code: %v", err)
 			}
@@ -230,14 +231,15 @@ func TestEmailSendClassifiesSMTPReplies(t *testing.T) {
 }
 
 func TestEmailSendRefusesPlaintextCredentials(t *testing.T) {
-	// net/smtp 的 PlainAuth 拒绝在未加密连接上发凭据（除非目标是 localhost）。
-	// 这是**正确**的安全行为，不能被绕过；但要给出能指导用户修复的错误。
-	// 这里用一个非 localhost 的主机名触发它。
+	// PlainAuth in net/smtp refuses to send credentials over an unencrypted connection (unless the
+	// target is localhost).
+	// That is **correct** and must not be bypassed, but the error must help the user fix it.
+	// A host name other than localhost triggers it here.
 	f := newFakeSMTP(t)
 	f.advertiseAuth = true
 	_, port := f.hostPort(t)
 	cfg := map[string]any{
-		"host":     "smtp.example.com", // 非 localhost
+		"host":     "smtp.example.com", // not localhost
 		"port":     float64(port),
 		"from":     "a@example.com",
 		"to":       []any{"b@example.com"},
@@ -248,15 +250,16 @@ func TestEmailSendRefusesPlaintextCredentials(t *testing.T) {
 	if err == nil {
 		t.Skip("the local DNS resolves to the local server, skipped (other cases are not affected)")
 	}
-	// 连不上 或 被拒发凭据都算通过这条断言；关键是**不能**静默把密码发出去。
+	// Either "cannot connect" or "refused to send the credential" passes; what matters is that the
+	// password is **never** sent silently.
 	if !IsPermanent(err) && !strings.Contains(err.Error(), "connect") {
 		t.Logf("error: %v (expected, since a host other than localhost is not reachable)", err)
 	}
 }
 
 func TestEmailValidateReportsMissingFields(t *testing.T) {
-	// 邮件渠道的配置字段最多，遗漏任一个都会在投递时才暴露；这里逐个确认
-	// 校验能提前拦下。断言检查的是「错误信息提到了缺什么」。
+	// Email has the most config fields, and a missing one would only show up on delivery; check one by
+	// one that validation catches it. The assertion is that the error mentions what is missing.
 	cases := []struct {
 		name string
 		cfg  map[string]any
@@ -276,15 +279,15 @@ func TestEmailValidateReportsMissingFields(t *testing.T) {
 	}
 }
 
-// TestEmailConfigTolerance 覆盖配置读取的容错：JSONB 里数值是 float64，
-// 但用户在 UI 里可能把端口填成字符串；数组也可能是单个字符串。
+// TestEmailConfigTolerance covers tolerant config reading: numbers in JSONB are float64, but the UI
+// may send the port as a string, and an array may be a single string.
 func TestEmailConfigTolerance(t *testing.T) {
 	cfg := map[string]any{
 		"host": "smtp.example.com",
-		"port": "587", // 字符串形式的端口
+		"port": "587", // port as a string
 		"from": "a@b.c",
-		"to":   "d@e.f", // 单个字符串而非数组
-		"tls":  "true",  // 字符串形式的布尔
+		"to":   "d@e.f", // a single string instead of an array
+		"tls":  "true",  // boolean as a string
 	}
 	if err := (emailChannel{}).Validate(cfg); err != nil {
 		t.Fatalf("a number given as a string must be accepted: %v", err)
@@ -300,8 +303,8 @@ func TestEmailConfigTolerance(t *testing.T) {
 	}
 }
 
-// TestFilterValidateRejectsTypo 是审计修复的直接验证：
-// 门槛打错字必须在写入时被拦，否则过滤器会静默失效变成全推。
+// TestFilterValidateRejectsTypo: a typo in the threshold must be stopped on write, otherwise the
+// filter silently stops working and pushes everything.
 func TestFilterValidateRejectsTypo(t *testing.T) {
 	good := []string{"", "low", "medium", "high", "critical"}
 	for _, s := range good {
@@ -309,28 +312,28 @@ func TestFilterValidateRejectsTypo(t *testing.T) {
 			t.Errorf("valid threshold %q refused: %v", s, err)
 		}
 	}
-	// 这些是真实会发生的笔误——全部必须被拒。
+	// Typos that really happen; all must be refused.
 	for _, s := range []string{"hgih", "HIGH", "Critical", "high ", "crit"} {
 		err := (Filter{MinSeverity: s}).Validate()
 		if err == nil {
 			t.Errorf("invalid threshold %q must be refused (or the filter silently stops working and everything is sent)", s)
 			continue
 		}
-		// 错误信息要能指导用户改对。
+		// The error must help the user correct it.
 		if !strings.Contains(err.Error(), "low") || !strings.Contains(err.Error(), "critical") {
 			t.Errorf("the error must list the valid values, got %q", err.Error())
 		}
 	}
 }
 
-// TestFilterValidateIsWriteTimeOnly 锁住「写入严、读取宽」的分工：
-// 库里已有的坏值不能让渠道整个读不出来（那会让历史渠道突然全部停止推送）。
+// TestFilterValidateIsWriteTimeOnly locks "strict on write, lenient on read": a bad value already in
+// the database must not make the channel unreadable (existing channels would suddenly stop pushing).
 func TestFilterValidateIsWriteTimeOnly(t *testing.T) {
 	raw := []byte(`{"min_severity":"hgih"}`)
-	f := ParseFilter(raw) // 不报错
+	f := ParseFilter(raw) // no error
 	if f.MinSeverity != "hgih" {
 		t.Fatalf("the read path must keep it as it is, got %q", f.MinSeverity)
 	}
-	// 且该渠道仍能对事件做出判定（不 panic、不阻塞）。
+	// And the channel can still judge events (no panic, no block).
 	_ = Match(f, Snapshot{Kind: EventFindingCreated, Severity: "critical"})
 }

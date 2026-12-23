@@ -14,39 +14,40 @@ import (
 	"time"
 )
 
-// smokeEnv 让被冒烟测试拉起的子进程直接跳过 Bootstrap。
+// smokeEnv makes the child process started by the smoke test skip Bootstrap.
 //
-// 严格来说不加也不会出事：子进程的 os.Executable() 是 artex.new，推导出来的
-// 全部路径都带 .new 前缀，碰不到真正的升级文件。但依赖这种巧合太脆弱，
-// 显式短路一目了然，也省掉子进程一次无谓的磁盘探测。
+// Strictly speaking nothing would break without it: the child's os.Executable() is artex.new, so every
+// derived path has the .new prefix and never touches the real update files. Relying on that
+// coincidence is fragile, though; an explicit short circuit is obvious and saves a useless look at the
+// disk.
 const smokeEnv = "ARTEX_SELFUPDATE_SMOKE"
 
-// Action 是 Bootstrap 给 main 的指令。
+// Action is what Bootstrap tells main to do.
 type Action int
 
 const (
-	// Continue：照常启动 server。
+	// Continue: start the server as usual.
 	Continue Action = iota
-	// Restart：立刻以 ExitRestart 退出，让守护脚本重新拉起。
+	// Restart: exit with ExitRestart at once and let the supervisor script start it again.
 	Restart
 )
 
-// State 描述本次启动时的升级状态，供 /api/update/check 如实告诉前端
-// "上一次升级是成功了还是被回滚了"。
+// State describes the update state at this start, so /api/update/check can tell the frontend whether
+// the last update worked or was rolled back.
 type State struct {
-	Pending     bool   // 换装后尚未确认稳定
-	RolledBack  bool   // 本次启动刚刚执行过自动回滚
-	FailedStage bool   // 暂存件校验/冒烟未通过，已丢弃
-	Detail      string // 面向用户的一句话说明
+	Pending     bool   // swapped but not confirmed stable yet
+	RolledBack  bool   // this start has just rolled back automatically
+	FailedStage bool   // the staged file failed validation/the smoke test and was discarded
+	Detail      string // one sentence for the user
 }
 
-// Bootstrap 在 main 的最开头运行，必须在任何监听端口、打开数据库之前调用。
+// Bootstrap runs at the very beginning of main, before listening on any port or opening the database.
 //
-// 三种局面：
+// Three situations:
 //
-//	① 存在暂存件 artex.new  → 校验 + 冒烟，通过则换装并要求重启；不通过则丢弃继续跑旧版
-//	② 只剩标记文件          → 说明刚换装完，累计一次尝试；连续失败够多次则回滚
-//	③ 什么都没有            → 正常启动
+//  1. there is a staged artex.new → validate + smoke test; if it passes, swap and ask for a restart, otherwise discard it and keep the old version
+//  2. only the marker file is there → the swap has just happened: count one attempt and roll back after enough failures in a row
+//  3. nothing → normal start
 func Bootstrap() (Action, State) {
 	if os.Getenv(smokeEnv) != "" {
 		return Continue, State{}
@@ -68,11 +69,12 @@ func Bootstrap() (Action, State) {
 	return confirmOrRollback(p, m)
 }
 
-// applyStaged 处理"存在暂存件"的局面：校验通过就换装，失败就丢弃。
+// applyStaged handles a staged file: swap if it validates, discard otherwise.
 //
-// 这里是整个升级链路唯一会覆盖可执行文件的地方，也是最后一道闸门——冒烟测试挡掉
-// 下载损坏、架构选错、动态链接缺失这类问题。一旦放行一个跑不起来的二进制，
-// 守护脚本会不知疲倦地反复拉起它，而 Go 代码根本没机会运行，自动回滚也就无从谈起。
+// This is the only place in the update chain that replaces the executable, and the last gate: the
+// smoke test stops corrupted downloads, wrong architectures and missing dynamic libraries. If a binary
+// that cannot run got through, the supervisor script would start it over and over, and the Go code
+// would never run, so there would be no automatic rollback.
 func applyStaged(p Paths) (Action, State) {
 	m, _ := readMarker(p.Marker)
 
@@ -90,7 +92,7 @@ func applyStaged(p Paths) (Action, State) {
 		return Continue, State{FailedStage: true, Detail: "Could not switch versions: " + err.Error()}
 	}
 
-	// 换装成功。保留标记，交给下一次启动（跑的就是新版）确认是否稳定。
+	// Swapped. Keep the marker so the next start (the new version) confirms whether it is stable.
 	m.Attempts = 0
 	if m.StagedAt == 0 {
 		m.StagedAt = time.Now().Unix()
@@ -102,17 +104,18 @@ func applyStaged(p Paths) (Action, State) {
 	return Restart, State{Pending: true}
 }
 
-// confirmOrRollback 处理"换装后的启动"：累计尝试次数，超限则把旧版换回来。
+// confirmOrRollback handles a start after the swap: count the attempts and bring the old version back
+// above the limit.
 //
-// 计数只在 Go 代码跑起来后才递增，所以它覆盖的是"能执行但初始化时崩溃"
-// （配置不兼容、端口被占、DB 迁移炸了）这类故障；"根本无法 exec" 由换装前的
-// 冒烟测试挡住，两者合起来才是完整的。
+// The count only increases once the Go code runs, so it covers "executes but crashes on startup"
+// (incompatible config, port in use, failed DB migration); "cannot exec at all" is stopped by the
+// smoke test before the swap. Both are needed.
 func confirmOrRollback(p Paths, m marker) (Action, State) {
 	m.Attempts++
 	if m.Attempts > maxAttempts {
 		if err := rollback(p); err != nil {
-			// 回滚都失败了就别再重启了，否则会陷入无限重启。清掉标记，
-			// 让进程按当前状态起——起不来的话用户至少能在日志里看到原因。
+			// If even the rollback fails, do not restart again or it would loop forever. Clear the
+			// marker and start with what there is: if that fails too, at least the log shows why.
 			log.Printf("[update] the new version failed to start %d times in a row and the rollback failed: %v", maxAttempts, err)
 			_ = os.Remove(p.Marker)
 			return Continue, State{Detail: "The new version did not start and the rollback failed: " + err.Error()}
@@ -130,10 +133,10 @@ func confirmOrRollback(p Paths, m marker) (Action, State) {
 	return Continue, State{Pending: true}
 }
 
-// Settle 确认新版本已稳定运行，清除升级标记。
+// Settle confirms the new version is stable and clears the update marker.
 //
-// 由 main 在 HTTP 监听起来之后延迟调用：活过这段时间才算数，否则标记留在原地，
-// 下次启动继续累计尝试次数，直到触发回滚。
+// main calls it with a delay after HTTP is listening: only surviving that time counts; otherwise the
+// marker stays and the next start keeps counting until a rollback.
 func Settle() {
 	p, err := ResolvePaths()
 	if err != nil {
@@ -144,7 +147,7 @@ func Settle() {
 
 func settle(p Paths) {
 	if _, ok := readMarker(p.Marker); !ok {
-		return // 不是升级后的启动，无事可做
+		return // not a start after an update, nothing to do
 	}
 	if err := os.Remove(p.Marker); err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Printf("[update] could not remove the update marker: %v", err)
@@ -153,10 +156,10 @@ func settle(p Paths) {
 	log.Printf("[update] the new version is stable, update finished (previous version kept as %s)", p.Old)
 }
 
-// SettleDelay 是判定"新版本活下来了"所需的运行时长。
+// SettleDelay is how long the new version must run to count as alive.
 const SettleDelay = 30 * time.Second
 
-// verifyStaged 校验暂存件：先比对 SHA256，再真正把它拉起来跑一次。
+// verifyStaged validates the staged file: compare the SHA256, then really run it once.
 func verifyStaged(p Paths) error {
 	want, err := os.ReadFile(p.Sum)
 	if err != nil {
@@ -172,8 +175,9 @@ func verifyStaged(p Paths) error {
 	return smokeTest(p.New)
 }
 
-// smokeTest 用 -h 拉起新二进制，确认它在当前系统上真的能执行。
-// 这能挡掉下载截断、架构选错（exec format error）、缺依赖等一大类问题。
+// smokeTest starts the new binary with -h to confirm it really runs on this system.
+// It stops a whole class of problems: truncated downloads, wrong architecture (exec format error),
+// missing dependencies.
 func smokeTest(bin string) error {
 	if err := os.Chmod(bin, 0o755); err != nil {
 		return fmt.Errorf("make it executable: %w", err)
@@ -197,12 +201,13 @@ func smokeTest(bin string) error {
 	return nil
 }
 
-// swap 把当前二进制换成暂存的新版本。
+// swap replaces the current binary with the staged one.
 //
-// Unix 和 Windows 都允许 rename 一个正在运行的可执行文件（Windows 禁止的是删除和
-// 覆盖，rename 不在其列），所以这里不需要分平台，也不需要先停掉自己。
+// Both Unix and Windows allow renaming a running executable (Windows forbids deleting and overwriting,
+// not renaming), so no platform split is needed and nothing has to be stopped first.
 func swap(p Paths) error {
-	// Windows 的 rename 不会覆盖已存在的目标，上一轮升级留下的 .old 必须先清掉。
+	// On Windows rename does not overwrite an existing target, so the .old of the last update must be
+	// removed first.
 	if err := os.Remove(p.Old); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("remove the old backup %s: %w", p.Old, err)
 	}
@@ -210,7 +215,8 @@ func swap(p Paths) error {
 		return fmt.Errorf("back up the current version: %w", err)
 	}
 	if err := os.Rename(p.New, p.Current); err != nil {
-		// 换装失败但当前版本已经被挪走了，必须原样放回去，否则下次启动没有可执行文件。
+		// The swap failed after the current version was moved away: put it back, otherwise the next
+		// start has no executable.
 		if rerr := os.Rename(p.Old, p.Current); rerr != nil {
 			return fmt.Errorf("could not install the new version (%v), and could not restore the current one: %w", err, rerr)
 		}
@@ -220,12 +226,12 @@ func swap(p Paths) error {
 	return nil
 }
 
-// rollback 把 swap 备份的旧版本换回来。
+// rollback brings back the old version saved by swap.
 func rollback(p Paths) error {
 	if _, err := os.Stat(p.Old); err != nil {
 		return fmt.Errorf("there is no backup %s to go back to: %w", p.Old, err)
 	}
-	// 把起不来的新版挪到 .failed 留作排查，而不是直接删掉。
+	// Move the new version that does not start to .failed for investigation instead of deleting it.
 	failed := p.Current + ".failed"
 	_ = os.Remove(failed)
 	if err := os.Rename(p.Current, failed); err != nil {
@@ -237,8 +243,8 @@ func rollback(p Paths) error {
 	return nil
 }
 
-// Rollback 是 /api/update/rollback 的实现：主动退回上一版本。
-// 只做换装，重启同样交给守护脚本（调用方随后以 ExitRestart 退出）。
+// Rollback implements /api/update/rollback: go back to the previous version on request.
+// It only swaps; the supervisor script restarts (the caller then exits with ExitRestart).
 func Rollback() error {
 	p, err := ResolvePaths()
 	if err != nil {
@@ -251,7 +257,7 @@ func Rollback() error {
 	if err := smokeTest(p.Old); err != nil {
 		return fmt.Errorf("the previous version cannot run, rollback refused: %w", err)
 	}
-	// 交换当前与备份：回滚之后还能再滚回来。
+	// Swap the current one and the backup, so the rollback can be undone too.
 	tmp := p.Current + ".swap"
 	_ = os.Remove(tmp)
 	if err := os.Rename(p.Current, tmp); err != nil {
@@ -268,7 +274,8 @@ func Rollback() error {
 	return nil
 }
 
-// HasBackup 报告是否存在可回滚的上一版本，供前端决定要不要显示回滚按钮。
+// HasBackup reports whether there is a previous version to go back to, for the frontend's rollback
+// button.
 func HasBackup() bool {
 	p, err := ResolvePaths()
 	if err != nil {

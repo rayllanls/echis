@@ -18,13 +18,15 @@ type goalSpec struct {
 }
 
 // launchTask runs the shared post-creation sequence for a task created via ANY
-// path (HTTP createTask 或 orchestration spawn_task),避免两处复制粘贴:
-//  1. seed 根资产,喂给事件驱动 loop;
-//  2. 可选种子意图,worker 免等首轮 planner 直接开跑;
-//  3. 后台异步做目标分解(发「第 0 轮目标拆解」round + LLM 分解步骤 + 逐条 goal,页面可见),
-//     分解完再 engine.Run —— 引擎在 goal 节点就绪后才启动,避免 planner 抢在 goal 之前跑的竞态。
+// path (HTTP createTask or orchestration spawn_task), so neither copies the other:
+//  1. seed the root assets for the event-driven loop;
+//  2. optional seed intent, so a worker starts without waiting for the first planner round;
+//  3. decompose the goal in the background (a "round 0 goal breakdown" round + LLM steps + one goal at
+//     a time, visible on the page), and only then engine.Run: the engine starts once the goal nodes
+//     are ready, so the planner cannot run before them.
 //
-// 异步(goroutine)所以调用方立即返回,两条路径行为一致:秒建任务、后台拆目标。
+// It is asynchronous (goroutine), so the caller returns at once and both paths behave the same: the
+// task is created instantly and the goal is broken down in the background.
 func (s *Server) launchTask(t *Task, seedText string, seedFirstIntent bool) {
 	if !s.engine.beginTaskOperation(t.ID) {
 		return
@@ -346,12 +348,14 @@ func (s *Server) reconcileConcurrency() {
 	}
 }
 
-// reviveTask 让一个已停下的任务重新跑起来:把终态(done/failed/timeout)拉回 running、
-// 解除暂停,并(重)启动引擎循环 + 唤醒。已在 running 且未暂停的任务:只剩 Run 里的一次
-// Notify,近乎无副作用。用于「主 agent set_goals 新增目标」和「重跑 blocked 意图」两处。
+// reviveTask gets a stopped task running again: brings a final state (done/failed/timeout) back to
+// running, unpauses it, (re)starts the engine loop and wakes it. For a task already running and not
+// paused, only one Notify in Run is left, with almost no side effect. Used when the main agent adds
+// goals with set_goals and when blocked intents are rerun.
 //
-// 为什么必须显式复活:planner/worker 循环的终态门(engine.go)会吞掉普通 notify——光改
-// 图 + Notify 唤不醒已判完成的任务;重启后终态任务的 goroutine 也可能已不在,故还要 Run。
+// It must be explicit because the final-state gate of the planner/worker loop (engine.go) swallows
+// ordinary notifications: changing the graph + Notify does not wake a completed task. After a restart
+// its goroutines may not exist either, so Run is needed too.
 func (s *Server) reviveTask(t *Task) {
 	if t == nil {
 		return

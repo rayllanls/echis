@@ -1269,10 +1269,11 @@ func (t *Traffic) stageTreesForArchive(dirs, hosts []string, archiveID, taskID i
 		}
 		planned = append(planned, stagedTrafficPath{source: source})
 	}
-	// 归档路径即使一个历史 host 目录都没有(新装机的流量只落在 SQLite + _blobs)
-	// 也必须留下 journal：崩溃点若落在 PostgreSQL 提交与 SQLite 提交之间，重启后
-	// SQLite 事务被回滚，只有这份 journal 能让恢复流程补做 host 行的删除。少了它，
-	// 已转冷任务的独占流量会永久留在热库里。
+	// The archive path must leave a journal even when there is no old host directory at all (on a new
+	// installation traffic only lands in SQLite + _blobs): after a crash between the PostgreSQL commit
+	// and the SQLite commit, the SQLite transaction is rolled back at restart, and only this journal
+	// lets the recovery finish deleting the host rows. Without it, traffic exclusive to an archived
+	// task would stay in the hot database forever.
 	uniqueHosts := uniqueArchiveHosts(hosts)
 	if len(planned) == 0 && len(uniqueHosts) == 0 {
 		return "", nil, nil
@@ -2037,7 +2038,8 @@ func (t *Traffic) Tools() []actool.CoreTool {
 			if len(rows) == 0 {
 				return actool.Text("No matching traffic."), nil
 			}
-			// 精简为最小索引：仅保留定位所需字段 + 响应码/长度，不带任何响应内容。
+			// Reduced to a minimal index: only the fields needed to locate it + status code/length,
+			// without any response content.
 			type liteRow struct {
 				ID      string `json:"id"`
 				Method  string `json:"method"`

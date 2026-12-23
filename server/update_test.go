@@ -10,9 +10,9 @@ import (
 	"github.com/Autumn-27/artex/selfupdate"
 )
 
-// releaseCache 是保护 GitHub 配额的那一层：未认证的 API 只有 60 次/小时/IP，
-// 而顶栏的"有新版本"提示每次整页加载都会查一次。缓存一旦失效，用户多开几个
-// 标签页就会把配额耗光，之后真想更新反而查不动。
+// releaseCache protects the GitHub quota: the unauthenticated API allows only 60 requests/hour/IP and
+// the "new version" hint in the top bar asks on every full page load. If the cache stopped working, a
+// few tabs would use up the quota and a real update could not be checked.
 
 func newTestCache(fetch func(context.Context, *http.Client) (*selfupdate.Release, error)) *releaseCache {
 	return &releaseCache{fetch: fetch}
@@ -49,7 +49,8 @@ func TestReleaseCacheForceBypasses(t *testing.T) {
 	if _, err := c.get(t.Context(), nil, false); err != nil {
 		t.Fatal(err)
 	}
-	// 用户点「检查更新」必须拿到实时结果，否则刚发布的版本要等缓存过期才看得见。
+	// "Check for updates" must get a live result, otherwise a release just published would only show
+	// up after the cache expires.
 	if _, err := c.get(t.Context(), nil, true); err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +69,7 @@ func TestReleaseCacheExpiresAfterTTL(t *testing.T) {
 	if _, err := c.get(t.Context(), nil, false); err != nil {
 		t.Fatal(err)
 	}
-	// 把落库时间往前拨到刚过期，模拟 TTL 到点。
+	// Move the stored time back to just expired, to simulate the TTL running out.
 	c.at = time.Now().Add(-releaseTTL - time.Second)
 	if _, err := c.get(t.Context(), nil, false); err != nil {
 		t.Fatal(err)
@@ -88,7 +89,8 @@ func TestReleaseCacheUsesShorterTTLForErrors(t *testing.T) {
 	if _, err := c.get(t.Context(), nil, false); err == nil {
 		t.Fatal("want an error")
 	}
-	// 失败结果也要缓存一会儿，否则 GitHub 不可达时每次页面加载都白等一次超时。
+	// Failures must be cached for a while too, otherwise every page load waits for a timeout while
+	// GitHub is unreachable.
 	if _, err := c.get(t.Context(), nil, false); err == nil {
 		t.Fatal("want an error")
 	}
@@ -96,7 +98,8 @@ func TestReleaseCacheUsesShorterTTLForErrors(t *testing.T) {
 		t.Errorf("an error must be cached briefly, want 1 fetch, got %d", calls)
 	}
 
-	// 但错误的 TTL 必须明显短于成功的，网络恢复后要能很快自愈。
+	// But the TTL of an error must be clearly shorter than that of a success, so it recovers soon
+	// after the network does.
 	if releaseErrTTL >= releaseTTL {
 		t.Fatalf("the error TTL (%v) must be shorter than the success TTL (%v)", releaseErrTTL, releaseTTL)
 	}
@@ -118,12 +121,12 @@ func TestReleaseCacheDoesNotPoisonOnCallerCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 访客关掉标签页会取消请求。那不代表 GitHub 有问题，绝不能把"已取消"
-	// 写进缓存——否则接下来 30 分钟内每个访客都会收到一条莫名其妙的错误。
+	// Closing the tab cancels the request. That does not mean GitHub has a problem, so "cancelled"
+	// must never be cached, or every visitor would get a puzzling error for the next 30 minutes.
 	c.fetch = func(ctx context.Context, _ *http.Client) (*selfupdate.Release, error) {
 		return nil, ctx.Err()
 	}
-	c.at = time.Now().Add(-releaseTTL - time.Second) // 让缓存过期，逼它回源
+	c.at = time.Now().Add(-releaseTTL - time.Second) // expire the cache to force a new query
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -131,8 +134,8 @@ func TestReleaseCacheDoesNotPoisonOnCallerCancel(t *testing.T) {
 		t.Fatal("a cancelled caller must get the error")
 	}
 
-	// 关键不变量：被取消的那一次不留下任何痕迹——缓存里既没有"已取消"这个错误，
-	// 也还保着上一次的好结果。
+	// Key invariant: the cancelled one leaves no trace. The cache has no "cancelled" error and still
+	// holds the last good result.
 	if c.err != nil {
 		t.Fatalf("a cancellation must not be cached, got %v", c.err)
 	}
@@ -140,8 +143,8 @@ func TestReleaseCacheDoesNotPoisonOnCallerCancel(t *testing.T) {
 		t.Fatalf("the cache must keep the last good result, got %+v", c.rel)
 	}
 
-	// 那次取消没换来任何新数据，所以下一个访客理应重新回源——而且能正常拿到结果，
-	// 不会被上一次的取消连累。
+	// The cancellation brought no new data, so the next visitor must query again, and get a normal
+	// result.
 	c.fetch = func(context.Context, *http.Client) (*selfupdate.Release, error) {
 		return good, nil
 	}

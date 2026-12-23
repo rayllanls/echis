@@ -148,22 +148,22 @@ func renderPlannerTodos(items []actool.Todo) string {
 // overview. Kind:
 //
 //	"done"    — a worker finished intent IntentID (its output conclusion is fetched).
-//	"finding" — a worker reported a finding on intent IntentID (Detail = 摘要).
-//	"goal"    — the human (via 主 agent 的 set_goals) added one OR MORE goals in a
-//	            single call (Goals = 本次新增的目标文本，1+ 条；set_goals 支持批量).
-//	"goal_deleted" — the human deleted a goal from 总览的目标管理 (Detail = 被删目标文本).
-//	"goal_edited"  — the human edited a goal from 总览的目标管理 (OldGoal→NewGoal 文本).
-//	"cancelled" — the human deleted intent IntentID (Detail = 删除原因). The intent is
+//	"finding" — a worker reported a finding on intent IntentID (Detail = summary).
+//	"goal"    — the human (via the main agent's set_goals) added one OR MORE goals in a
+//	            single call (Goals = the new goal texts, 1+; set_goals accepts a batch).
+//	"goal_deleted" — the human deleted a goal in the Overview "Goals" (Detail = its text).
+//	"goal_edited"  — the human edited a goal in the Overview "Goals" (OldGoal→NewGoal text).
+//	"cancelled" — the human deleted intent IntentID (Detail = the reason). The intent is
 //	            stopped (not deleted) and the reason is attached to it as a fact.
 type TriggerEvent struct {
 	Kind     string
 	IntentID int64
 	Detail   string
-	Summary  string   // Kind=="cancelled" 专用：删除前捕获的意图摘要（真删除后节点已不存在，无法再查）
-	Goals    []string // Kind=="goal" 专用：本次 set_goals 新增的目标文本（1 条或多条）
-	OldGoal  string   // Kind=="goal_edited" 专用：修改前的目标文本
-	NewGoal  string   // Kind=="goal_edited" 专用：修改后的目标文本
-	Hints    []string // Kind=="hint" 专用：本次 add_hint 新增的提示文本（1 条或多条）
+	Summary  string   // only for Kind=="cancelled": summary of the intent captured before the deletion (after a hard delete the node is gone)
+	Goals    []string // only for Kind=="goal": goal texts added by this set_goals (one or more)
+	OldGoal  string   // only for Kind=="goal_edited": goal text before the change
+	NewGoal  string   // only for Kind=="goal_edited": goal text after the change
+	Hints    []string // only for Kind=="hint": hint texts added by this add_hint (one or more)
 }
 
 // renderTriggers spells out the change(s) that fired this round: for a finished
@@ -197,7 +197,8 @@ func renderTriggers(ts *db.ExplorationStore, evs []TriggerEvent) string {
 		case "finding":
 			b.WriteString(fmt.Sprintf("\n- The worker of intent #%d (%s) reported a finding: %s", ev.IntentID, intentSummary(ts, ev.IntentID), ev.Detail))
 		case "cancelled":
-			// 意图内容优先用删除时捕获的 Summary（真删除后节点已不存在，intentSummary 查不到）。
+			// Prefer the Summary captured on deletion (after a hard delete the node is gone and
+			// intentSummary finds nothing).
 			sm := ev.Summary
 			if sm == "" {
 				sm = intentSummary(ts, ev.IntentID)
@@ -214,7 +215,7 @@ func renderTriggers(ts *db.ExplorationStore, evs []TriggerEvent) string {
 	return b.String()
 }
 
-// factIDsYielded lists the fact ids an intent produced this run as "#12、#15", so the
+// factIDsYielded lists the fact ids an intent produced this run as "#12, #15", so the
 // planner can jump straight to the round's incremental facts. Empty (best-effort) when
 // the intent yielded no facts or the lookup fails.
 func factIDsYielded(ts *db.ExplorationStore, id int64) string {
@@ -292,8 +293,8 @@ func renderGraphOverview(data map[string]any) string {
 	return "\n\n[Current state of this round (graph_overview fetched in advance, the same as calling the tool; for details call node_detail/list_facts and so on when needed)]:\n" + string(b)
 }
 
-// plannerDefaultTmpl is the built-in EDITABLE body (段 [A]) of the planner prompt,
-// seeded into agent_prompts. Goal is a {{.Goal}} template var; the 中间产物输出规约
+// plannerDefaultTmpl is the built-in EDITABLE body (segment [A]) of the planner prompt,
+// seeded into agent_prompts. Goal is a {{.Goal}} template var; the artifact rules at the
 // tail is code-owned (artifactSpec) and appended by plannerSystem after rendering.
 const plannerDefaultTmpl = `You are the "planner" of an authorized penetration testing system on a network security platform. You are woken often (whenever the graph changes). Your job: read the state → judge the goals → add exploration intents **only when there is a new direction that is not covered yet**. You plan, you do not execute: everything you produce this round must be [creating/clarifying intents] or [judging goals]. Never do the work itself while planning.
 
@@ -370,33 +371,37 @@ func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts 
 	if origin, _ := ts.OriginFactID(); origin > 0 {
 		tsx.SetOwnerNode(origin) // planner-side anchors default to the task root (origin fact)
 	}
-	// 领域工具 + 基础默认工具集（Read/Write/Edit/MultiEdit/LS/Glob/Grep/Bash）
-	// 资产覆盖度功能关闭时剔除 add_task_scope/list_untested_assets（不入 prompt）。
+	// Domain tools + the default base tools (Read/Write/Edit/MultiEdit/LS/Glob/Grep/Bash).
+	// With asset coverage off, add_task_scope/list_untested_assets are removed (and stay out of the
+	// prompt).
 	base := append(tsx.DropCoverageTools(tsx.PlannerTools()), actool.DefaultTools()...)
 	ctx = WithRunInfo(ctx, RunInfo{TaskID: taskID, ExplorationID: explorationID(ts)})
 	tools, def, cleanup := AugmentTools(ctx, "planner", base)
 	defer cleanup()
-	// 关键态势（刚完成的意图 + 预取的完整图）改放【本轮 user 输入】(见下方 input)，system
-	// 只留静态规划正文。move-out 让 system 每轮稳定、更利于缓存；代价是若单轮变长，态势可能
-	// 被 compaction 压缩（planner 单轮通常短，风险低）。situational 会拼进下方 input。
+	// The key situation (the intent that just finished + the whole graph, fetched in advance) goes in
+	// **this round's user input** (see input below); system only keeps the static planning body. That
+	// keeps system stable across rounds and better for the cache; the cost is that in a very long
+	// round compaction may shorten the situation (planner rounds are usually short, so the risk is
+	// low). situational is added to input below.
 	situational := renderTriggers(ts, triggers) + renderGraphOverview(tsx.graphOverviewData())
-	// 任务级 deadline / 终局模式(经 ctx 注入,见 taskclock.go)。终局那一轮把任务超时
-	// planner 收尾词作为【本轮操作指令】拼进本轮 user 输入(随 situational),让它只做最后
-	// 目标判定、不产新意图。
+	// Task-level deadline / final mode (injected through ctx, see taskclock.go). In the final round
+	// the planner's task timeout prompt is added to this round's user input (with situational) as its
+	// instruction, so it only gives the last goal verdict and creates no new intents.
 	tc := taskClockFrom(ctx)
 	if tc.Final {
 		situational += "\n\n[Final wrap-up of the task (special instruction for this round, replaces the regular planning process above)]:" + resolveTaskTimeoutWrapup("planner")
 	}
-	// 本任务的工作目录 <workDir>/tasks/<taskID>，先建好。
+	// Working directory of this task, <workDir>/tasks/<taskID>, created first.
 	taskDir := ensureRunDir(p.workDir, taskID, 0)
 	ctx = intercept.WithReviewContext(ctx, taskDir, intercept.ReviewBackground{})
 	sysBody := plannerSystem(goal, p.workDir, taskDir)
 	if p.wantConstraints() {
-		sysBody += constraintBlock(ts) // 操作约束(若有)注入系统提示,框定探索边界
+		sysBody += constraintBlock(ts) // operation constraints (if any) go into the system prompt to frame the exploration
 	}
 	system, boundary := deferredSystem(sysBody, def)
-	// planner 无自身墙钟预算;有 deadline 时把 MaxDuration 夹逼到剩余,让在跑的规划轮在
-	// 任务到点时进收尾(因超时→任务超时词,因步数→per-run 词)。
+	// The planner has no wall-clock budget of its own; with a deadline MaxDuration is clamped to what
+	// is left, so a running planning round wraps up when the task time is over (by timeout → task
+	// timeout prompt, by steps → per-run prompt).
 	maxDur, clamped := clampMaxDuration(tc.DeadlineUnix, 0)
 	settle := wrapupSettlement("planner", nil)
 	if tc.DeadlineUnix > 0 {
@@ -410,11 +415,12 @@ func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts 
 		DeferredTools:   def.Deferred,
 		UnlockSet:       def.Unlock,
 		PermissionMode:  permission.ModeBypass,
-		EnableWebFetch:  true, // 走记录代理留痕；载入代理 CA 验证 MITM 重签的 HTTPS 证书
+		EnableWebFetch:  true, // goes through the recording proxy; loads the proxy CA to verify certificates re-signed by the MITM
 		WebFetchProxy:   p.proxyAddr,
 		WebFetchCACert:  p.proxyCACert,
-		// 联网搜索(可选)。ddgs 无需 key；brave-free 需 BraveKey；tavily 需 TavilyKey。
-		// WebSearchProxy 是独立出口代理(http/https/socks5)，与记录流量的 MITM 代理无关；空则直连。
+		// Web search (optional). ddgs needs no key; brave-free needs BraveKey; tavily needs TavilyKey.
+		// WebSearchProxy is its own outbound proxy (http/https/socks5), unrelated to the MITM proxy
+		// that records traffic; empty = direct.
 		EnableWebSearch:       p.webSearch.Enabled,
 		WebSearchBackend:      p.webSearch.Backend,
 		BraveSearchAPIKey:     p.webSearch.BraveKey,
@@ -423,45 +429,53 @@ func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts 
 		DeepSeekSearchAPIKey:  p.webSearch.DeepSeekAPIKey,
 		DeepSeekSearchModel:   p.webSearch.DeepSeekModel,
 		WebSearchProxy:        p.webSearch.Proxy,
-		BashEnv:               proxyEnv(p.proxyAddr, p.proxyCACert), // Bash 子命令默认走代理+信任 CA
-		WorkingDir:            taskDir,                              // 本任务工作目录 <workDir>/tasks/<taskID>
+		BashEnv:               proxyEnv(p.proxyAddr, p.proxyCACert), // Bash subcommands use the proxy + trust its CA by default
+		WorkingDir:            taskDir,                              // working directory of this task, <workDir>/tasks/<taskID>
 		ToolOutputDir:         cmdOutDir(taskDir),
 		MaxTurns:              p.maxTurns, // 0 = unlimited (configurable in agent management)
-		MaxDuration:           maxDur,     // 0=不限;有 deadline 时=距 deadline 剩余
+		MaxDuration:           maxDur,     // 0 = unlimited; with a deadline = the time left until it
 		Compaction:            compactionConfig(p.compactionWindow()),
-		// 跨唤醒共享的规划待办：让串行链在多轮之间保留（session 是新的，store 不是）。
+		// Planning to-dos shared across wake-ups: they keep a serial chain alive between rounds (the
+		// session is new, the store is not).
 		Todos: p.todoFor(ts.ID()),
-		// 命中【本轮】步数预算→ SDK 跑收尾:把本轮已想清楚的结论落地(该派的 add_intent、
-		// 能证的 prove_goal、串行链记 TodoWrite),而非停止规划——planner 之后仍会被反复唤醒。
-		// clamped(被任务 deadline 夹逼)时改用 PromptByReason(见 wrapupSettlementForTask)。
+		// This **round's** step budget is used up → the SDK runs the wrap-up: write down what was
+		// concluded (add_intent where due, prove_goal where proven, TodoWrite for serial chains)
+		// rather than stop planning, since the planner is woken again and again.
+		// When clamped by the task deadline, PromptByReason is used instead (see
+		// wrapupSettlementForTask).
 		Settlement:   settle,
-		NonStreaming: p.nonStreaming(), // 该 profile 选非流式时走 Provider.Complete
-		MaxTokens:    p.maxTokens(),    // 0 = 不发上限,由服务端默认值决定
+		NonStreaming: p.nonStreaming(), // uses Provider.Complete when the profile is non-streaming
+		MaxTokens:    p.maxTokens(),    // 0 = no limit sent, the server default applies
 	}
 	if p.tx != nil { // persist raw LLM conversation; one accumulating file per task's planner
 		opts.Transcript = p.tx
 		opts.SessionID = fmt.Sprintf("exp%d-planner", ts.ID())
 	}
-	// 实验功能:开启后由 noa 接管上下文压缩(归档集中在 <workDir>/noa/<SessionID> 下,持久)。
+	// Experimental: when on, noa handles the context compaction (archives are kept in
+	// <workDir>/noa/<SessionID>, persistent).
 	noaSession := fmt.Sprintf("exp%d-planner", ts.ID())
 	enableNoa(&opts, p.noaEnabledFn, p.workDir, noaSession, noaWarn(noaSession))
-	// 态势（刚完成的意图 + 完整图）现在拼进本轮 user 输入（见下方 input）。user 里还有
-	// 指令 + 跨唤醒待办（todo 是模型自己的规划便签，可再生，放 user 即可）。
-	// 开场白按「本轮有无具体变动」分两种：有变动 → 指向下方【实际变动】块；无变动
-	// (心跳定时巡检 / hint / 恢复等) → 别谎称"图发生了变化",转而提示顺带复查在跑意图。
+	// The situation (the intent that just finished + the whole graph) goes in this round's user input
+	// (see input below), with the instruction and the to-dos kept across wake-ups (the model's own
+	// planning notes, which it can recreate).
+	// The opening depends on whether something changed in this round: if so, it points to the **actual
+	// changes** block below; if not (heartbeat check / hint / resume...), it does not claim the graph
+	// changed and suggests reviewing the running intents.
 	lead := "There are concrete changes (see [What changed and triggered this round] below); plan the next step from them:"
 	if len(triggers) == 0 {
 		lead = "This is a **scheduled check (heartbeat) / a wake-up without specific changes**; the graph may have nothing new. Also review the running intents: use steer_work for those without progress for long or off track, and kill_work for those whose whole direction is wrong. Then judge the goals and decide whether to add directions:"
-		// 心跳/无变动唤醒时,若全图已无任何 open 或 running 意图 → 探索已停摆(没 worker 在跑、
-		// 也没排队方向)。明确告知 planner 并强制其本轮补出新方向,别只复查在跑意图后空转一轮。
+		// On a heartbeat/no-change wake-up with no open or running intent in the whole graph,
+		// exploration has stopped (no worker running, nothing queued). Tell the planner and make it
+		// add a new direction in this round, instead of only reviewing running intents and idling.
 		if active, err := ts.HasActiveIntent(); err == nil && !active {
 			lead = "This is a **scheduled check (heartbeat)** and there is currently **no open or running intent**: no worker is running and no direction is queued, so the exploration has stalled. In this round you **must** produce one or more new intents that move toward the goal and **do not repeat** existing intents in the graph (0 intents is not allowed). First judge from the state below whether the goal is met; if not, add directions right away:"
 		}
 	}
 	input := lead + situational + "\n\nFrom the state above, judge the goals. When a goal is [really met] (its result was obtained / the target finding was confirmed), mark it with prove_goal one by one. **Hard minimum: whenever the goal is not met and there is no open or running intent (frontier_open=0 and running_intents is empty), this round must produce at least one intent that moves toward the goal; there is no running work to wait for and no queued direction, so 0 intents = the task stalls. Only when open/running intents are making progress, or the goal is met, may this round produce no new intent.**" +
 		renderPlannerTodos(opts.Todos.List())
-	// MaxDuration 现在会在墙钟到点打断在跑工具并就地进收尾(在活 ctx 上),单轮卡死不再
-	// 绕过收尾,无需外部硬 ctx 兜底。ctx 只承载 pause / kill / shutdown。
+	// MaxDuration interrupts running tools at the wall-clock limit and wraps up on the live ctx, so a
+	// stuck turn cannot skip the wrap-up and no external hard ctx is needed. ctx only carries pause /
+	// kill / shutdown.
 	_, _, err = captureRun(ctx, opts, input,
 		func(r db.Activity) {
 			if emit != nil {

@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import type { AssetInterceptKind, AssetInterceptRule } from "@/lib/types";
 
-// ---- kind 元信息 ----
+// ---- kind metadata ----
 
 const KIND_OPTIONS: { value: AssetInterceptKind; label: string; group: string; placeholder: string }[] = [
   { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "example.gov.cn" },
@@ -78,7 +78,8 @@ type RuleForm = {
 
 const defaultForm = (): RuleForm => ({ enabled: true, kind: "fuzzy_domain", pattern: "", note: "" });
 
-// 前端轻校验（与后端一致：仅 exact_ip / cidr 做格式校验，其余交后端）。
+// Light frontend validation (as in the backend: only exact_ip / cidr have their format checked, the
+// rest is up to the backend).
 function frontValidate(form: RuleForm): string | null {
   const p = form.pattern.trim();
   if (!p) return t("The match value cannot be empty", "O valor não pode ficar vazio");
