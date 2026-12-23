@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0",
-  "description": "Servidor MCP do Echis: consulta tarefas e achados a partir de um assistente de código.",
+  "description": "MCP server of Echis: reads tasks and findings from a coding assistant.",
   "engines": {
     "node": ">=22"
   },

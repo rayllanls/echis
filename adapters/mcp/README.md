@@ -1,44 +1,96 @@
-# Servidor MCP do Echis
+# Echis MCP server
 
-Permite que um assistente de código consulte o Echis: tarefas e achados. Criar, pausar e retomar tarefas fica desligado até você liberar.
+Lets a coding assistant read tasks and findings from Echis. Creating, pausing and resuming tasks stays off until you allow it.
 
-## Preparar
+| Tool | What it does |
+| --- | --- |
+| `list_tasks`, `get_task` | Tasks and their status |
+| `list_findings`, `get_finding` | Findings, by task and severity; one finding with its whole evidence |
+| `create_task`, `control_task` | Only with `ECHIS_ALLOW_WRITES=true` |
 
-Requer Node.js 22+ e o servidor rodando, já com a senha definida.
+## Prepare
+
+You need Node.js 22 or later and the Echis server running, with the password already set.
 
 ```sh
 cd adapters/mcp
 npm ci
 ```
 
-| Variável | Uso |
-| --- | --- |
-| `ECHIS_URL` | Endereço do servidor. Padrão `http://127.0.0.1:8787`. Fora do localhost, só `https`. |
-| `ECHIS_PASSWORD` ou `ECHIS_TOKEN` | Credencial. Defina uma delas. |
-| `ECHIS_ALLOW_WRITES` | `true` libera criar e controlar tarefas. |
-
-## Ligar
-
-Use o caminho absoluto. As variáveis precisam chegar ao processo; confira como cada ferramenta as repassa.
+Save the password in a file that only you can read. This way it does not stay in the settings of the assistant:
 
 ```sh
-# Claude Code
-claude mcp add --transport stdio echis -- node /caminho/adapters/mcp/src/index.js
-
-# Codex
-codex mcp add echis -- node /caminho/adapters/mcp/src/index.js
+mkdir -p ~/.config/echis
+(umask 077; read -rsp "Echis password: " p; printf '%s' "$p" > ~/.config/echis/password)
 ```
 
-A configuração no OpenCode e no Antigravity ainda não foi conferida.
+| Variable | Use |
+| --- | --- |
+| `ECHIS_URL` | Address of the server. Default `http://127.0.0.1:8787`. Outside localhost, only `https`. |
+| `ECHIS_PASSWORD_FILE` | Full path of the file with the password (`~` is not expanded). |
+| `ECHIS_PASSWORD` or `ECHIS_TOKEN` | Alternatives to the file. |
+| `ECHIS_ALLOW_WRITES` | `true` allows creating and controlling tasks. |
 
-## Cuidados
+## Connect
 
-Achados contêm texto vindo do alvo testado, que pode tentar dar ordens ao assistente. Mantenha a escrita desligada quando só for consultar.
+Replace `/path` with the full path of this repository and `/home/you` with your home folder.
 
-## Testar
+Claude Code:
+
+```sh
+claude mcp add echis -e ECHIS_PASSWORD_FILE=/home/you/.config/echis/password -- node /path/adapters/mcp/src/index.js
+```
+
+Codex:
+
+```sh
+codex mcp add echis --env ECHIS_PASSWORD_FILE=/home/you/.config/echis/password -- node /path/adapters/mcp/src/index.js
+```
+
+Antigravity (the command writes `~/.gemini/config/mcp_config.json`, which the editor reads too):
+
+```sh
+agy mcp add --env ECHIS_PASSWORD_FILE=/home/you/.config/echis/password echis -- node /path/adapters/mcp/src/index.js
+```
+
+OpenCode 1.x, in `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "echis": {
+      "type": "local",
+      "command": ["node", "/path/adapters/mcp/src/index.js"],
+      "environment": { "ECHIS_PASSWORD_FILE": "/home/you/.config/echis/password" }
+    }
+  }
+}
+```
+
+### Assistant on Windows, Echis in WSL2
+
+Start the MCP server inside WSL2, where the repository and the password file are. In Claude Code:
+
+```sh
+claude mcp add echis -- wsl.exe -d kali-linux env ECHIS_PASSWORD_FILE=/home/you/.config/echis/password node /path/adapters/mcp/src/index.js
+```
+
+In the other assistants use the same command: `wsl.exe`, with the rest as arguments.
+
+## Check
+
+`claude mcp list`, `opencode mcp list` and `agy mcp list` show the status. In Codex, use `/mcp` inside a session.
+
+Checked on 2026-12-23 against a real Echis server: Claude Code 2.1.357 (Linux and Windows with WSL2), Codex 0.180.0 and OpenCode 1.19.6 connected. Antigravity CLI 1.6.3 accepted the settings, but the connection was not checked, because it needs a Google account.
+
+## Care
+
+Findings contain text that came from the tested target, which may try to give orders to the assistant. Keep writing off when you only want to read.
+
+## Test
 
 ```sh
 npm test
+ECHIS_LIVE_TEST=1 ECHIS_PASSWORD_FILE=/home/you/.config/echis/password npm test   # also reads your server
 ```
-
-Os testes usam um servidor falso. Falta validar com o servidor real.

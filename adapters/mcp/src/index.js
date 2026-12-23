@@ -7,6 +7,6 @@ try {
   const config = loadConfig();
   await buildServer(createApi(config), config).connect(new StdioServerTransport());
 } catch (err) {
-  console.error(`echis-mcp: ${err.message}`); // stdout é do protocolo
+  console.error(`echis-mcp: ${err.message}`); // stdout belongs to the protocol
   process.exit(1);
 }

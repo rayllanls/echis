@@ -13,7 +13,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Agents can read the code analysis alerts and tie each one to the finding that proves it.
 - `wstg-checklist` skill: tracks which tests of the OWASP Web Security Testing Guide were done, were not done or do not apply.
 - `nuclei_scan` and `ffuf_fuzz` tools: Nuclei and ffuf with the target checked against the scope of the task and limits of speed and time. The `web-fuzzing` skill brings three small wordlists from SecLists.
-- MCP server to look up tasks and findings (`adapters/mcp`).
+- MCP server to look up tasks and findings (`adapters/mcp`), with instructions for Claude Code, Codex, OpenCode and Antigravity. The password can stay in a file, out of the settings of the assistant.
 
 ### Changed
 
@@ -27,6 +27,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - The database password and the LLM keys given as environment variables are no longer visible to the commands of the agents.
 - The blocking rules now apply to the planner and the main agent too, not only to workers and chat.
 - Asset blocking rules are also checked against the targets written in commands.
+- When a task has an allowlist, the URLs, addresses and ranges written in commands must be in it.
 - A blocking rule that is broken or cannot be read now blocks the call instead of letting it through.
 
 ### Removed

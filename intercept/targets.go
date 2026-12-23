@@ -14,7 +14,7 @@ var commandTools = map[string]bool{"Bash": true, "shell_open": true, "shell_send
 
 var targetArguments = []string{"url", "target"}
 
-// MatchTargets applies the asset blocking rules (global and of the task in ctx) to the targets written
+// MatchTargets applies the asset blocking rules (global and of the task in ctx), and to commands also the allowlist of the task, to the targets written
 // in a tool call. A failure to read the rules blocks the call.
 func (i *Interceptor) MatchTargets(ctx context.Context, tool string, input []byte) (Decision, bool) {
 	text := targetText(tool, input)
@@ -23,7 +23,7 @@ func (i *Interceptor) MatchTargets(ctx context.Context, tool string, input []byt
 	}
 	id, _ := taskInfoFromCtx(ctx)
 	taskID, _ := strconv.ParseInt(id, 10, 64)
-	reason, err := i.db.Assets().CheckCommandTargets(taskID, text)
+	reason, err := i.db.Assets().CheckCommandTargets(taskID, text, commandTools[tool] && tool != "WebFetch")
 	if err != nil {
 		reason = "The asset rules could not be read, so the call was not allowed: " + err.Error()
 	}

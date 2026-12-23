@@ -54,3 +54,32 @@ func TestBrokenAssetRuleBlocks(t *testing.T) {
 		t.Fatalf("a disabled rule blocked the asset: %+v", d)
 	}
 }
+
+func TestOutsideAllowlist(t *testing.T) {
+	allow := []AssetInterceptRule{
+		{Enabled: true, Kind: "fuzzy_domain", Pattern: "app.lab.example"},
+		{Enabled: true, Kind: "cidr", Pattern: "10.0.0.0/24"},
+		{Enabled: true, Kind: "exact_ip", Pattern: "192.0.2.7"},
+		{Enabled: false, Kind: "cidr", Pattern: "172.16.0.0/16"},
+	}
+	for text, refused := range map[string]bool{
+		`curl https://app.lab.example/x`:                                false,
+		`curl http://10.0.0.7:8080/ && nmap -sT 10.0.0.0/28 192.0.2.7`:  false,
+		`python3 exploit.py --out result.zip; echo requests.post`:       false,
+		`curl http://localhost:8000/ -o file:///tmp/x; nc -l 0.0.0.0 1`: false,
+		`curl https://other.example/`:                                   true,
+		`curl https://app.lab.example/ https://other.example/`:          true,
+		`curl http://10.0.0.7/ http://10.0.1.7/`:                        true,
+		`nc 10.0.1.7 80`:                                                true,
+		`curl http://127.0.0.1:5432/`:                                   true,
+		`nmap 10.0.0.0/16`:                                              true,
+		`nmap 172.16.0.0/24`:                                            true,
+	} {
+		if got := outsideAllowlist(allow, text); (got != "") != refused {
+			t.Errorf("%s = %q, want refused=%v", text, got, refused)
+		}
+	}
+	if got := outsideAllowlist(allow[3:], "nc 10.0.1.7 80"); got != "" {
+		t.Errorf("without an active allowlist = %q", got)
+	}
+}

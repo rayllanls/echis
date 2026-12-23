@@ -74,21 +74,82 @@ func commandTargets(text string) (domains, ips []string, nets []netip.Prefix, ur
 // CheckCommandTargets returns why the text of a tool call may not run ("" = no objection), from the
 // global block rules and those of the task (taskID 0 = none).
 //
-// The task's allowlist is not applied here: commands also reach places that are not targets, such as
-// a package index.
-func (s *AssetStore) CheckCommandTargets(taskID int64, text string) (string, error) {
+// With allowlist, the targets also have to be in the allowlist of the task, when it has one. Tools that
+// only read pages, such as WebFetch, do not use it: documentation is not a target.
+func (s *AssetStore) CheckCommandTargets(taskID int64, text string, allowlist bool) (string, error) {
 	rules, err := s.db.ListAssetInterceptRules()
 	if err != nil {
 		return "", err
 	}
+	var allow []AssetInterceptRule
 	if taskID > 0 {
-		block, _, err := s.TaskInterceptRulesSplit(taskID)
+		var block []AssetInterceptRule
+		block, allow, err = s.TaskInterceptRulesSplit(taskID)
 		if err != nil {
 			return "", err
 		}
 		rules = append(rules, block...)
 	}
-	return matchCommandTargets(rules, text), nil
+	if reason := matchCommandTargets(rules, text); reason != "" || !allowlist {
+		return reason, nil
+	}
+	return outsideAllowlist(allow, text), nil
+}
+
+// outsideAllowlist returns why a target written in text is not allowed. It looks at each one, so that an
+// allowed target does not cover for another. Names without a scheme are not refused: in a command,
+// "exploit.py" and "requests.post" look like domains too.
+func outsideAllowlist(allow []AssetInterceptRule, text string) string {
+	if !hasEnabledRule(allow) {
+		return ""
+	}
+	refuse := func(target string) string {
+		return target + " is outside the task allowlist; testing is not allowed"
+	}
+	_, ips, nets, urls := commandTargets(text)
+	inURL := map[string]bool{}
+	for _, raw := range urls {
+		u, err := url.Parse(raw)
+		if err != nil {
+			return refuse(raw)
+		}
+		host := strings.TrimSuffix(u.Hostname(), ".")
+		if host == "" || !strings.Contains(host, ".") && !strings.Contains(host, ":") { // file:///x, http://localhost
+			continue
+		}
+		domains, addrs := []string{host}, []string(nil)
+		if ip, err := netip.ParseAddr(host); err == nil {
+			domains, addrs = nil, []string{ip.Unmap().String()}
+			inURL[addrs[0]] = true
+		}
+		if !EvaluateAssetGate(nil, allow, domains, addrs, []string{raw}).Allowed {
+			return refuse(raw)
+		}
+	}
+	for _, ip := range ips {
+		if addr, err := netip.ParseAddr(ip); inURL[ip] || err == nil && addr.IsUnspecified() {
+			continue
+		}
+		if !EvaluateAssetGate(nil, allow, nil, []string{ip}, nil).Allowed {
+			return refuse(ip)
+		}
+	}
+	for _, n := range nets {
+		inside := false
+		for _, r := range allow {
+			p, err := netip.ParsePrefix(strings.TrimSpace(r.Pattern))
+			if ip, ipErr := netip.ParseAddr(strings.TrimSpace(r.Pattern)); r.Kind == "exact_ip" && ipErr == nil {
+				p, err = netip.PrefixFrom(ip, ip.BitLen()), nil
+			}
+			if r.Enabled && (r.Kind == "cidr" || r.Kind == "exact_ip") && err == nil && p.Bits() <= n.Bits() && p.Contains(n.Addr()) {
+				inside = true
+			}
+		}
+		if !inside {
+			return refuse(n.String())
+		}
+	}
+	return ""
 }
 
 func matchCommandTargets(rules []AssetInterceptRule, text string) string {
