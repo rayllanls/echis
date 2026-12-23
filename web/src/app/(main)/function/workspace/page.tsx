@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 import {
   DownloadIcon,
@@ -85,7 +86,7 @@ export default function WorkspacePage() {
           setEntries(r.entries);
           setPath(r.path);
         })
-        .catch((e) => toast.error(`读取目录失败：${(e as Error).message}`))
+        .catch((e) => toast.error(t(`Could not read the folder: ${(e as Error).message}`, `Falha ao ler a pasta: ${(e as Error).message}`)))
         .finally(() => setLoading(false));
     },
     [],
@@ -97,7 +98,7 @@ export default function WorkspacePage() {
 
   const crumbs = React.useMemo(() => {
     const parts = path ? path.split("/") : [];
-    const acc: { name: string; path: string }[] = [{ name: "工作空间", path: "" }];
+    const acc: { name: string; path: string }[] = [{ name: t("Workspace", "Workspace"), path: "" }];
     let cur = "";
     for (const part of parts) {
       cur = cur ? `${cur}/${part}` : part;
@@ -110,7 +111,7 @@ export default function WorkspacePage() {
     api
       .workspaceRead(e.path)
       .then((f) => setEdit({ file: f, content: f.content ?? "", dirty: false, saving: false }))
-      .catch((err) => toast.error(`打开文件失败：${(err as Error).message}`));
+      .catch((err) => toast.error(t(`Could not open the file: ${(err as Error).message}`, `Falha ao abrir o arquivo: ${(err as Error).message}`)));
   };
 
   const saveFile = () => {
@@ -119,25 +120,25 @@ export default function WorkspacePage() {
     api
       .workspaceWrite(edit.file.path, edit.content)
       .then(() => {
-        toast.success("已保存");
+        toast.success(t("Saved", "Salvo"));
         setEdit((cur) => (cur ? { ...cur, dirty: false, saving: false } : cur));
         load(path);
       })
       .catch((err) => {
-        toast.error(`保存失败：${(err as Error).message}`);
+        toast.error(t(`Save failed: ${(err as Error).message}`, `Falha ao salvar: ${(err as Error).message}`));
         setEdit((cur) => (cur ? { ...cur, saving: false } : cur));
       });
   };
 
   const del = (e: WorkspaceEntry) => {
-    if (!window.confirm(`确认删除 ${e.dir ? "目录" : "文件"} “${e.name}”？${e.dir ? "（含其下所有内容）" : ""}`)) return;
+    if (!window.confirm(t(`Delete ${e.dir ? t("folder", "a pasta") : t("file", "o arquivo")} "${e.name}"?${e.dir ? t(" (including everything inside)", " (com todo o conteúdo)") : ""}`, `Excluir ${e.dir ? t("folder", "a pasta") : t("file", "o arquivo")} "${e.name}"?${e.dir ? t(" (including everything inside)", " (com todo o conteúdo)") : ""}`))) return;
     api
       .workspaceDelete(e.path)
       .then(() => {
-        toast.success("已删除");
+        toast.success(t("Deleted", "Excluído"));
         load(path);
       })
-      .catch((err) => toast.error(`删除失败：${(err as Error).message}`));
+      .catch((err) => toast.error(t(`Delete failed: ${(err as Error).message}`, `Falha ao excluir: ${(err as Error).message}`)));
   };
 
   const doUpload = (files: FileList | null) => {
@@ -145,10 +146,10 @@ export default function WorkspacePage() {
     api
       .workspaceUpload(path, Array.from(files))
       .then((r) => {
-        toast.success(`已上传 ${r.uploaded} 个文件`);
+        toast.success(t(`${r.uploaded} files uploaded`, `${r.uploaded} arquivos enviados`));
         load(path);
       })
-      .catch((err) => toast.error(`上传失败：${(err as Error).message}`))
+      .catch((err) => toast.error(t(`Upload failed: ${(err as Error).message}`, `Falha no upload: ${(err as Error).message}`)))
       .finally(() => {
         if (uploadRef.current) uploadRef.current.value = "";
       });
@@ -161,12 +162,12 @@ export default function WorkspacePage() {
     api
       .workspaceMkdir(target)
       .then(() => {
-        toast.success("已创建目录");
+        toast.success(t("Folder created", "Pasta criada"));
         setMkdirOpen(false);
         setMkdirName("");
         load(path);
       })
-      .catch((err) => toast.error(`创建失败：${(err as Error).message}`));
+      .catch((err) => toast.error(t(`Create failed: ${(err as Error).message}`, `Falha ao criar: ${(err as Error).message}`)));
   };
 
   return (
@@ -193,12 +194,12 @@ export default function WorkspacePage() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setMkdirOpen(true)}>
-            <FolderPlusIcon /> 新建文件夹
+            <FolderPlusIcon />{t(" New folder", " Nova pasta")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => uploadRef.current?.click()}>
-            <UploadIcon /> 上传
+            <UploadIcon />{t(" Upload", " Enviar")}
           </Button>
-          <Button variant="ghost" size="icon" className="size-8" onClick={() => load(path)} title="刷新">
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => load(path)} title={t("Refresh", "Atualizar")}>
             <RefreshCwIcon className={cn("size-4", loading && "animate-spin")} />
           </Button>
           <input
@@ -216,17 +217,17 @@ export default function WorkspacePage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead className="w-28 text-right">大小</TableHead>
-                <TableHead className="w-40">修改时间</TableHead>
-                <TableHead className="w-24 text-right">操作</TableHead>
+                <TableHead>{t("Name", "Nome")}</TableHead>
+                <TableHead className="w-28 text-right">{t("Size", "Tamanho")}</TableHead>
+                <TableHead className="w-40">{t("Modified", "Modificado")}</TableHead>
+                <TableHead className="w-24 text-right">{t("Actions", "Ações")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {entries.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="text-muted-foreground py-10 text-center text-sm">
-                    {loading ? "加载中…" : "空目录"}
+                    {loading ? t("Loading…", "Carregando…") : t("Empty folder", "Pasta vazia")}
                   </TableCell>
                 </TableRow>
               )}
@@ -257,8 +258,8 @@ export default function WorkspacePage() {
                           variant="ghost"
                           size="icon"
                           className="size-7"
-                          title="下载"
-                          onClick={() => api.workspaceDownload(e.path).catch((err) => toast.error(`下载失败：${(err as Error).message}`))}
+                          title={t("Download", "Baixar")}
+                          onClick={() => api.workspaceDownload(e.path).catch((err) => toast.error(t(`Download failed: ${(err as Error).message}`, `Falha no download: ${(err as Error).message}`)))}
                         >
                           <DownloadIcon className="size-3.5" />
                         </Button>
@@ -267,7 +268,7 @@ export default function WorkspacePage() {
                         variant="ghost"
                         size="icon"
                         className="text-destructive size-7"
-                        title="删除"
+                        title={t("Delete", "Excluir")}
                         onClick={() => del(e)}
                       >
                         <Trash2Icon className="size-3.5" />
@@ -299,10 +300,10 @@ export default function WorkspacePage() {
               {edit.file.binary || edit.file.too_large ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                   <p className="text-muted-foreground text-sm">
-                    {edit.file.too_large ? "文件过大，不支持在线预览/编辑。" : "二进制文件，不支持在线预览/编辑。"}
+                    {edit.file.too_large ? t("The file is too large for online preview/editing.", "Arquivo grande demais para ver/editar aqui.") : t("Binary file; online preview/editing is not supported.", "Arquivo binário; não dá para ver/editar aqui.")}
                   </p>
                   <Button variant="outline" onClick={() => api.workspaceDownload(edit.file.path)}>
-                    <DownloadIcon /> 下载文件
+                    <DownloadIcon />{t(" Download file", " Baixar arquivo")}
                   </Button>
                 </div>
               ) : (
@@ -316,16 +317,16 @@ export default function WorkspacePage() {
                     />
                   </div>
                   <SheetFooter className="flex-row items-center justify-between border-t p-3">
-                    <span className="text-muted-foreground text-xs">{edit.dirty ? "未保存的修改" : "已同步"}</span>
+                    <span className="text-muted-foreground text-xs">{edit.dirty ? t("Unsaved changes", "Alterações não salvas") : t("Synced", "Sincronizado")}</span>
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
                         onClick={() => api.workspaceDownload(edit.file.path)}
                       >
-                        <DownloadIcon /> 下载
+                        <DownloadIcon />{t(" Download", " Baixar")}
                       </Button>
                       <Button onClick={saveFile} disabled={!edit.dirty || edit.saving}>
-                        <SaveIcon /> {edit.saving ? "保存中…" : "保存"}
+                        <SaveIcon /> {edit.saving ? t("Saving…", "Salvando…") : t("Save", "Salvar")}
                       </Button>
                     </div>
                   </SheetFooter>
@@ -340,21 +341,21 @@ export default function WorkspacePage() {
       <Dialog open={mkdirOpen} onOpenChange={setMkdirOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>新建文件夹</DialogTitle>
+            <DialogTitle>{t("New folder", "Nova pasta")}</DialogTitle>
           </DialogHeader>
           <Input
             autoFocus
             value={mkdirName}
             onChange={(e) => setMkdirName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && doMkdir()}
-            placeholder="文件夹名称"
+            placeholder={t("Folder name", "Nome da pasta")}
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setMkdirOpen(false)}>
-              取消
+              {t("Cancel", "Cancelar")}
             </Button>
             <Button onClick={doMkdir} disabled={!mkdirName.trim()}>
-              创建
+              {t("create", "criar")}
             </Button>
           </DialogFooter>
         </DialogContent>

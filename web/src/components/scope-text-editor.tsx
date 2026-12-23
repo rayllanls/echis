@@ -47,7 +47,7 @@ export function ScopeTextEditor({
         rows={8}
         value={value}
         aria-invalid={parsed.errors.length > 0}
-        placeholder={t("example.com\\n203.0.113.10\\n198.51.100.0/24\\nICP filing number\\ncompany name keyword", "example.com\\n203.0.113.10\\n198.51.100.0/24\\nnúmero de registro ICP\\npalavra-chave da empresa")}
+        placeholder={t("example.com\n203.0.113.10\n198.51.100.0/24\nICP filing number\ncompany name keyword", "example.com\n203.0.113.10\n198.51.100.0/24\nnúmero de registro ICP\npalavra-chave da empresa")}
         className="min-h-36 resize-y font-mono text-sm"
         onChange={(event) => onValueChange(event.target.value)}
       />

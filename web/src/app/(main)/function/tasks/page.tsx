@@ -157,7 +157,7 @@ function appendUploads(desc: string, atts: ChatAttachment[]): string {
     return `${desc.replace(/\s*$/, "")}\n${bullets}\n`;
   }
   const head = desc.trim() ? `${desc.replace(/\s*$/, "")}\n\n` : "";
-  return t(`${head}${UPLOAD_MARKER} the worker can open them by path with Read/Bash:\\n${bullets}\\n`, `${head}${UPLOAD_MARKER} o worker pode abrir pelo caminho com Read/Bash:\\n${bullets}\\n`);
+  return t(`${head}${UPLOAD_MARKER} the worker can open them by path with Read/Bash:\n${bullets}\n`, `${head}${UPLOAD_MARKER} o worker pode abrir pelo caminho com Read/Bash:\n${bullets}\n`);
 }
 
 // POLL_MS is the task-list refresh interval. Task state moves on the server (planner /
