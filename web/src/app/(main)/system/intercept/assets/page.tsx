@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n";
 import * as React from "react";
 
 import { BanIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -22,20 +23,20 @@ import type { AssetInterceptKind, AssetInterceptRule } from "@/lib/types";
 // ---- kind 元信息 ----
 
 const KIND_OPTIONS: { value: AssetInterceptKind; label: string; group: string; placeholder: string }[] = [
-  { value: "exact_domain", label: "域名（全等）", group: "全等匹配", placeholder: "example.gov.cn" },
-  { value: "exact_ip", label: "IP（全等）", group: "全等匹配", placeholder: "203.0.113.10" },
-  { value: "exact_url", label: "URL（全等）", group: "全等匹配", placeholder: "https://example.gov.cn/login" },
-  { value: "fuzzy_domain", label: "域名（模糊）", group: "模糊匹配", placeholder: ".gov.cn" },
-  { value: "fuzzy_ip", label: "IP（模糊）", group: "模糊匹配", placeholder: "203.0.113." },
-  { value: "fuzzy_url", label: "URL（模糊）", group: "模糊匹配", placeholder: "/admin" },
-  { value: "cidr", label: "CIDR 网段", group: "网段", placeholder: "192.168.0.0/16" },
+  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "example.gov.cn" },
+  { value: "exact_ip", label: t("IP (exact)", "IP (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "203.0.113.10" },
+  { value: "exact_url", label: t("URL (exact)", "URL (exata)"), group: t("Exact match", "Correspondência exata"), placeholder: "https://example.gov.cn/login" },
+  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: ".gov.cn" },
+  { value: "fuzzy_ip", label: t("IP (partial)", "IP (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: "203.0.113." },
+  { value: "fuzzy_url", label: t("URL (partial)", "URL (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: "/admin" },
+  { value: "cidr", label: t("CIDR range", "Rede CIDR"), group: t("Network range", "Rede"), placeholder: "192.168.0.0/16" },
 ];
 
 const KIND_LABEL: Record<AssetInterceptKind, string> = Object.fromEntries(
   KIND_OPTIONS.map((o) => [o.value, o.label]),
 ) as Record<AssetInterceptKind, string>;
 
-const KIND_GROUPS = ["全等匹配", "模糊匹配", "网段"];
+const KIND_GROUPS = [t("Exact match", "Correspondência exata"), t("Partial match", "Correspondência parcial"), t("Network range", "Rede")];
 
 function KindBadge({ kind }: { kind: AssetInterceptKind }) {
   const fuzzy = kind.startsWith("fuzzy_");
@@ -80,9 +81,9 @@ const defaultForm = (): RuleForm => ({ enabled: true, kind: "fuzzy_domain", patt
 // 前端轻校验（与后端一致：仅 exact_ip / cidr 做格式校验，其余交后端）。
 function frontValidate(form: RuleForm): string | null {
   const p = form.pattern.trim();
-  if (!p) return "匹配内容不能为空";
+  if (!p) return t("The match value cannot be empty", "O valor não pode ficar vazio");
   if (form.kind === "cidr" && !/^[0-9a-fA-F:.]+\/\d{1,3}$/.test(p)) {
-    return "CIDR 格式无效，形如 192.168.0.0/16";
+    return t("Invalid CIDR format, e.g. 192.168.0.0/16", "CIDR inválido, ex.: 192.168.0.0/16");
   }
   return null;
 }
@@ -101,7 +102,7 @@ export default function AssetInterceptPage() {
     try {
       setRules(await api.assetInterceptRules());
     } catch {
-      toast.error("加载资产拦截规则失败");
+      toast.error(t("Could not load asset block rules", "Falha ao carregar as regras de bloqueio de ativos"));
     } finally {
       setLoading(false);
     }
@@ -138,10 +139,10 @@ export default function AssetInterceptPage() {
     try {
       if (editing) {
         await api.updateAssetInterceptRule(editing.id, payload);
-        toast.success("规则已更新");
+        toast.success(t("Rule updated", "Regra atualizada"));
       } else {
         await api.createAssetInterceptRule(payload);
-        toast.success("规则已创建");
+        toast.success(t("Rule created", "Regra criada"));
       }
       setOpen(false);
       load();
@@ -153,10 +154,10 @@ export default function AssetInterceptPage() {
   }
 
   async function handleDelete(rule: AssetInterceptRule) {
-    if (!window.confirm(`确定删除资产拦截规则「${rule.pattern}」？`)) return;
+    if (!window.confirm(t(`Delete asset block rule "${rule.pattern}"?`, `Excluir a regra de bloqueio "${rule.pattern}"?`))) return;
     try {
       await api.deleteAssetInterceptRule(rule.id);
-      toast.success("规则已删除");
+      toast.success(t("Rule deleted", "Regra excluída"));
       load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -180,45 +181,44 @@ export default function AssetInterceptPage() {
       <div className="flex items-center gap-2.5">
         <BanIcon className="h-5 w-5 shrink-0" />
         <div>
-          <h1 className="text-lg font-semibold leading-tight">资产拦截</h1>
+          <h1 className="text-lg font-semibold leading-tight">{t("Asset blocking", "Bloqueio de ativos")}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            全局资产黑名单：命中的域名 / IP / URL / 网段将被拦截，不对其执行任何操作
+            {t("Global asset blocklist: matching domains / IPs / URLs / ranges are blocked and no action is taken on them", "Blocklist global de ativos: domínios / IPs / URLs / redes que casarem são bloqueados, sem nenhuma ação sobre eles")}
           </p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          支持全等与模糊匹配的域名 / IP / URL，以及 CIDR 网段；默认内置模糊拦截政府（.gov / .gov.cn）与教育（.edu /
-          .edu.cn）网站
+          {t("Exact and partial matching for domains / IPs / URLs, plus CIDR ranges; by default government (.gov / .gov.cn) and education (.edu / .edu.cn) sites are blocked", "Correspondência exata ou parcial de domínio / IP / URL e redes CIDR; por padrão, sites de governo (.gov / .gov.cn) e educação (.edu / .edu.cn) são bloqueados")}
         </p>
         <Button onClick={openNew} size="sm" className="shrink-0">
           <PlusIcon className="h-4 w-4" />
-          新建规则
+          {t("New rule", "Nova regra")}
         </Button>
       </div>
 
       <Card>
         <CardContent className="p-0">
           {loading ? (
-            <p className="p-6 text-sm text-muted-foreground">加载中…</p>
+            <p className="p-6 text-sm text-muted-foreground">{t("Loading…", "Carregando…")}</p>
           ) : rules.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
               <BanIcon className="h-8 w-8 text-muted-foreground/40" />
-              <p className="text-sm text-muted-foreground">暂无资产拦截规则</p>
+              <p className="text-sm text-muted-foreground">{t("No asset block rules yet", "Nenhuma regra de bloqueio de ativos")}</p>
               <Button size="sm" variant="outline" onClick={openNew}>
                 <PlusIcon className="h-4 w-4" />
-                新建第一条规则
+                {t("Create the first rule", "Criar a primeira regra")}
               </Button>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[130px]">类型</TableHead>
-                  <TableHead>匹配内容</TableHead>
-                  <TableHead>备注</TableHead>
-                  <TableHead className="w-[64px] text-center">启用</TableHead>
+                  <TableHead className="w-[130px]">{t("Type", "Tipo")}</TableHead>
+                  <TableHead>{t("Match value", "Valor")}</TableHead>
+                  <TableHead>{t("Note", "Nota")}</TableHead>
+                  <TableHead className="w-[64px] text-center">{t("Enabled", "Ativa")}</TableHead>
                   <TableHead className="w-[80px]" />
                 </TableRow>
               </TableHeader>
@@ -237,7 +237,7 @@ export default function AssetInterceptPage() {
                       <div className="flex items-center gap-1.5">
                         {rule.builtin && (
                           <Badge variant="secondary" className="shrink-0 px-1 py-0 text-[10px]">
-                            内置
+                            {t("Built-in", "Nativo")}
                           </Badge>
                         )}
                         <span className="truncate">{rule.note}</span>
@@ -273,12 +273,12 @@ export default function AssetInterceptPage() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="flex flex-col gap-0 p-0 sm:max-w-md">
           <SheetHeader className="border-b px-6 py-4">
-            <SheetTitle>{editing ? "编辑资产拦截规则" : "新建资产拦截规则"}</SheetTitle>
-            <SheetDescription className="text-xs">命中此规则的目标资产会被全局拦截</SheetDescription>
+            <SheetTitle>{editing ? t("Edit asset block rule", "Editar regra de bloqueio") : t("New asset block rule", "Nova regra de bloqueio")}</SheetTitle>
+            <SheetDescription className="text-xs">{t("Target assets matching this rule are blocked globally", "Alvos que casarem com esta regra são bloqueados globalmente")}</SheetDescription>
           </SheetHeader>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
-            <Field label="匹配类型">
+            <Field label={t("Match type", "Tipo de correspondência")}>
               <Select value={form.kind} onValueChange={(v) => set({ kind: v as AssetInterceptKind })}>
                 <SelectTrigger>
                   <SelectValue />
@@ -301,13 +301,13 @@ export default function AssetInterceptPage() {
             </Field>
 
             <Field
-              label="匹配内容"
+              label={t("Match value", "Valor")}
               hint={
                 form.kind === "cidr"
-                  ? "CIDR 网段，形如 192.168.0.0/16"
+                  ? t("CIDR range, e.g. 192.168.0.0/16", "Rede CIDR, ex.: 192.168.0.0/16")
                   : form.kind.startsWith("fuzzy_")
-                    ? "模糊匹配：目标包含此内容即命中"
-                    : "全等匹配：目标需与此内容完全一致"
+                    ? t("Partial match: any target containing this value matches", "Parcial: casa qualquer alvo que contenha o valor")
+                    : t("Exact match: the target must be identical", "Exata: o alvo precisa ser idêntico")
               }
             >
               <Input
@@ -317,9 +317,9 @@ export default function AssetInterceptPage() {
               />
             </Field>
 
-            <Field label="备注（可选）">
+            <Field label={t("Note (optional)", "Nota (opcional)")}>
               <Textarea
-                placeholder="说明这条规则的用途"
+                placeholder={t("What this rule is for", "Para que serve a regra")}
                 value={form.note}
                 onChange={(e) => set({ note: e.target.value })}
                 rows={2}
@@ -332,17 +332,17 @@ export default function AssetInterceptPage() {
             <div className="flex items-center gap-3">
               <Switch id="asset-rule-enabled" checked={form.enabled} onCheckedChange={(v) => set({ enabled: v })} />
               <Label htmlFor="asset-rule-enabled" className="cursor-pointer">
-                启用此规则
+                {t("Enable this rule", "Ativar esta regra")}
               </Label>
             </div>
           </div>
 
           <SheetFooter className="border-t px-6 py-4 flex-row justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              取消
+              {t("Cancel", "Cancelar")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? "保存中…" : "保存"}
+              {saving ? t("Saving…", "Salvando…") : t("Save", "Salvar")}
             </Button>
           </SheetFooter>
         </SheetContent>

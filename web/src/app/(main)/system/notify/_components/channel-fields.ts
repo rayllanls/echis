@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 // 渠道字段表与配置值的解析工具。
 //
 // 与页面拆开是因为这一份是**数据**而不是视图：它描述每种渠道有哪些字段、
@@ -5,12 +6,12 @@
 // 单独放一个文件后，新增渠道只需要动这里，页面本身不必改。
 // 渠道类型的展示名与简介。放在前端是因为它只影响文案，后端不需要知道。
 export const KIND_LABEL: Record<string, string> = {
-  dingtalk: "钉钉",
-  feishu: "飞书",
-  wecom: "企业微信",
-  webhook: "通用 Webhook",
+  dingtalk: t("DingTalk", "DingTalk"),
+  feishu: t("Feishu", "Feishu"),
+  wecom: t("WeCom", "WeCom"),
+  webhook: t("Generic Webhook", "Webhook genérico"),
   telegram: "Telegram",
-  email: "邮件",
+  email: t("Email", "E-mail"),
 };
 
 // 各渠道的配置字段定义。
@@ -34,56 +35,56 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
   dingtalk: [
     {
       key: "webhook",
-      label: "Webhook 地址",
+      label: t("Webhook address", "Endereço do webhook"),
       kind: "text",
       placeholder: "https://oapi.dingtalk.com/robot/send?access_token=...",
     },
     {
       key: "secret",
-      label: "加签密钥",
+      label: t("Signing secret", "Secret de assinatura"),
       kind: "password",
-      help: "机器人安全设置选「加签」时填写；选「自定义关键词」或未开启安全设置则留空",
+      help: t("Fill in if the robot uses \"signature\"; leave empty for \"custom keywords\" or no security setting", "Preencha se o bot usa \"assinatura\"; deixe vazio para \"palavra-chave\" ou sem segurança"),
     },
   ],
   feishu: [
     {
       key: "webhook",
-      label: "Webhook 地址",
+      label: t("Webhook address", "Endereço do webhook"),
       kind: "text",
       placeholder: "https://open.feishu.cn/open-apis/bot/v2/hook/...",
     },
-    { key: "secret", label: "签名校验密钥", kind: "password", help: "机器人开启「签名校验」时填写，否则留空" },
+    { key: "secret", label: t("Signature verification secret", "Secret de verificação de assinatura"), kind: "password", help: t("Fill in if \"signature verification\" is enabled on the robot, otherwise leave empty", "Preencha se o bot tem \"verificação de assinatura\", senão deixe vazio") },
   ],
   wecom: [
     {
       key: "webhook",
-      label: "Webhook 地址",
+      label: t("Webhook address", "Endereço do webhook"),
       kind: "text",
       placeholder: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...",
     },
   ],
   webhook: [
-    { key: "url", label: "目标 URL", kind: "text", placeholder: "https://your-endpoint.example.com/hook" },
+    { key: "url", label: t("Target URL", "URL de destino"), kind: "text", placeholder: "https://your-endpoint.example.com/hook" },
     {
       key: "method",
-      label: "请求方法",
+      label: t("Request method", "Método da request"),
       kind: "select",
       options: [
-        { value: "POST", label: "POST（带请求体）" },
-        { value: "PUT", label: "PUT（带请求体）" },
-        { value: "PATCH", label: "PATCH（带请求体）" },
-        { value: "GET", label: "GET（不带请求体）" },
+        { value: "POST", label: t("POST (with body)", "POST (com body)") },
+        { value: "PUT", label: t("PUT (with body)", "PUT (com body)") },
+        { value: "PATCH", label: t("PATCH (with body)", "PATCH (com body)") },
+        { value: "GET", label: t("GET (no body)", "GET (sem body)") },
       ],
     },
-    { key: "headers", label: "自定义请求头", kind: "kv", help: "每行 KEY=VALUE，例如 Authorization=Bearer xxx" },
+    { key: "headers", label: t("Custom headers", "Headers personalizados"), kind: "kv", help: t("One KEY=VALUE per line, e.g. Authorization=Bearer xxx", "Um KEY=VALUE por linha, ex.: Authorization=Bearer xxx") },
     {
       key: "body_template",
-      label: "请求体模板",
+      label: t("Body template", "Template do body"),
       kind: "textarea",
       help:
-        "留空用内置默认模板。变量：{{.Title}} {{.Batch}} {{.Count}} {{.HomeURL}} {{.SentAt}}，" +
-        "以及 range .Items 下的 .Name/.VulnClass/.Severity/.Summary/.Assets/.DetailURL/.StatusLabel。" +
-        "插入字符串请用 {{json .Xxx}} 而不是 {{.Xxx}}，否则标题里的引号会破坏 JSON。",
+        t("Empty uses the default template. Variables: {{.Title}} {{.Batch}} {{.Count}} {{.HomeURL}} {{.SentAt}}, ", "Vazio usa o template padrão. Variáveis: {{.Title}} {{.Batch}} {{.Count}} {{.HomeURL}} {{.SentAt}}, ") +
+        t("and, inside range .Items, .Name/.VulnClass/.Severity/.Summary/.Assets/.DetailURL/.StatusLabel. ", "e, dentro de range .Items, .Name/.VulnClass/.Severity/.Summary/.Assets/.DetailURL/.StatusLabel. ") +
+        t("Insert strings with {{json .Xxx}} instead of {{.Xxx}}, or quotes in a title will break the JSON.", "Insira strings com {{json .Xxx}} e não {{.Xxx}}, senão aspas no título quebram o JSON."),
     },
   ],
   telegram: [
@@ -91,35 +92,35 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
     { key: "chat_id", label: "Chat ID", kind: "text", placeholder: "-1001234567890" },
     {
       key: "base_url",
-      label: "API 地址",
+      label: t("API address", "Endereço da API"),
       kind: "text",
       placeholder: "https://api.telegram.org",
-      help: "留空用官方地址；自建 Bot API 反代时填写",
+      help: t("Empty uses the official address; set it for a self-hosted Bot API reverse proxy", "Vazio usa o endereço oficial; preencha se usar proxy reverso próprio da Bot API"),
     },
   ],
   email: [
-    { key: "host", label: "SMTP 服务器", kind: "text", placeholder: "smtp.example.com" },
+    { key: "host", label: t("SMTP server", "Servidor SMTP"), kind: "text", placeholder: "smtp.example.com" },
     {
       key: "port",
-      label: "端口",
+      label: t("Port", "Porta"),
       kind: "number",
       placeholder: "587",
-      help: "587 走 STARTTLS；465 请把「隐式 TLS」打开",
+      help: t("587 uses STARTTLS; for 465 turn on \"Implicit TLS\"", "587 usa STARTTLS; para 465 ative \"TLS implícito\""),
     },
-    { key: "username", label: "账号", kind: "text" },
-    { key: "password", label: "密码 / 授权码", kind: "password" },
-    { key: "from", label: "发件人", kind: "text", placeholder: "artex@example.com" },
-    { key: "to", label: "收件人", kind: "list", help: "多个地址用逗号分隔" },
-    { key: "tls", label: "隐式 TLS", kind: "switch", help: "465 端口打开；587 保持关闭（会自动 STARTTLS）" },
+    { key: "username", label: t("Account", "Conta"), kind: "text" },
+    { key: "password", label: t("Password / app password", "Senha / senha de app"), kind: "password" },
+    { key: "from", label: t("Sender", "Remetente"), kind: "text", placeholder: "artex@example.com" },
+    { key: "to", label: t("Recipients", "Destinatários"), kind: "list", help: t("Separate multiple addresses with commas", "Separe vários endereços por vírgula") },
+    { key: "tls", label: t("Implicit TLS", "TLS implícito"), kind: "switch", help: t("On for port 465; off for 587 (STARTTLS is automatic)", "Ligado na porta 465; desligado na 587 (STARTTLS automático)") },
   ],
 };
 
 export const SEVERITY_OPTIONS = [
-  { value: "", label: "不限" },
-  { value: "low", label: "低危及以上" },
-  { value: "medium", label: "中危及以上" },
-  { value: "high", label: "高危及以上" },
-  { value: "critical", label: "仅严重" },
+  { value: "", label: t("Any", "Todas") },
+  { value: "low", label: t("Low and above", "Low ou acima") },
+  { value: "medium", label: t("Medium and above", "Medium ou acima") },
+  { value: "high", label: t("High and above", "High ou acima") },
+  { value: "critical", label: t("Critical only", "Só Critical") },
 ];
 
 export type ChannelForm = {
