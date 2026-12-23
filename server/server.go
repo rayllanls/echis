@@ -44,6 +44,7 @@ type Server struct {
 	m      *Manager
 	engine *Engine
 	ctx    context.Context
+	code   codeScans
 
 	skillDir string // root directory for skill subdirectories
 	jwtKey   []byte // HS256 signing key loaded from / generated into dataDir/jwt.key
@@ -769,6 +770,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/exploration/findings/{id}/retests", s.startFindingRetest)
 	mux.HandleFunc("PATCH /api/exploration/findings/{id}", s.patchFinding)
 	mux.HandleFunc("DELETE /api/exploration/findings/{id}", s.deleteFinding)
+	mux.HandleFunc("GET /api/code/scans", s.listCodeScans)
+	mux.HandleFunc("POST /api/code/scans", s.startCodeScan)
+	mux.HandleFunc("POST /api/code/scans/upload", s.uploadCodeScan)
+	mux.HandleFunc("GET /api/code/scans/{id}", s.getCodeScan)
+	mux.HandleFunc("DELETE /api/code/scans/{id}", s.deleteCodeScan)
+	mux.HandleFunc("POST /api/code/scans/{id}/stop", s.stopCodeScan)
+	mux.HandleFunc("GET /api/code/scans/{id}/alerts", s.listCodeAlerts)
+	mux.HandleFunc("GET /api/code/scans/{id}/report", s.codeScanReport)
+	mux.HandleFunc("GET /api/code/alerts/{id}/source", s.codeAlertSource)
+	mux.HandleFunc("PATCH /api/code/alerts/{id}", s.triageCodeAlert)
 	mux.HandleFunc("GET /api/exploration/intents", s.intents)
 	mux.HandleFunc("GET /api/exploration/graph", s.explorationGraph)
 	mux.HandleFunc("GET /api/exploration/nodes", s.explorationNodes)

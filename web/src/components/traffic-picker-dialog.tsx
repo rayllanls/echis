@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import * as React from "react";
 
 import { toast } from "sonner";
@@ -218,7 +218,7 @@ export function TrafficPickerDialog({
                       {alreadyBound.has(e.id) ? <Badge variant="secondary">{t("Linked", "Vinculado")}</Badge> : null}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-xs">
-                      {new Date(e.ts).toLocaleString("zh-CN")}
+                      {new Date(e.ts).toLocaleString(dateLocale)}
                     </TableCell>
                     <TableCell>{e.status}</TableCell>
                     <TableCell>

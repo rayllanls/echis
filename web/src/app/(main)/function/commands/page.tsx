@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import * as React from "react";
 
 import { BarChart3Icon, ChevronLeftIcon, ChevronRightIcon, Loader2Icon, SearchIcon, TerminalIcon } from "lucide-react";
@@ -18,7 +18,7 @@ import type { CommandRecord, ToolStat } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function fmtTime(ts: string) {
-  return new Date(ts).toLocaleString("zh-CN", {
+  return new Date(ts).toLocaleString(dateLocale, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

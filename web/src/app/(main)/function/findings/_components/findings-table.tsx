@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import * as React from "react";
 
 import Link from "next/link";
@@ -79,7 +79,7 @@ export function isSameFinding(left: Finding, right: Finding): boolean {
 }
 
 export function fmtTime(ts: string) {
-  return new Date(ts).toLocaleString("zh-CN", {
+  return new Date(ts).toLocaleString(dateLocale, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

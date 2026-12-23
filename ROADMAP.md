@@ -9,6 +9,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [x] Telas da interface em inglês (padrão) e português, com termos técnicos no original. Conferidas só em parte, com dados de demonstração.
 - [x] README próprio em inglês e português, com crédito ao ARTEX e a licença
 - [x] Atualização automática desativada: ela ainda apontava para as versões do ARTEX
+- [x] Análise de código (SAST) na interface: Semgrep, Gitleaks e Trivy sobre um repositório Git ou uma pasta, com revisão dos alertas e relatórios em PDF, CSV e SARIF
 - [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
 
 ## 1. Base
@@ -29,7 +30,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [ ] **PROD-19 · Teste de senhas (opcional, desligado por padrão).** Hydra para SSH, FTP, RDP e bancos de dados; John the Ripper para hashes. Só com escopo definido e limite de tentativas para não travar contas.
 - [ ] **PROD-20 · Wordlists sob demanda pela interface web.** A imagem leva só três listas pequenas (diretórios e arquivos comuns, nomes de parâmetros e mil senhas mais usadas). SecLists e rockyou são baixados por um botão, já prontos para uso, com tamanho visível, opção de remover, fonte e versão fixas, conferência de integridade e gravação no volume de dados. Quando faltar uma lista, a skill avisa a IA e o usuário.
 - [ ] **PROD-21 · sqlmap (opcional, desligado por padrão).** Só com escopo definido, `level` e `risk` moderados e limite de requisições; extração de dados e execução de comandos no alvo bloqueadas por padrão.
-- [ ] **PROD-11 · SAST (análise de código-fonte) ligada aos Agents.**
+- [ ] **PROD-11 · Ligar o SAST aos Agents.** A análise já funciona na interface. Falta os Agents lerem os alertas, confirmarem no alvo e registrarem como finding só o que for provado.
 - [ ] **PROD-01 · LLM local com Ollama.**
 - [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.**
 - [ ] **PROD-23 · Estabilidade, instalador para Windows e testes automáticos.**

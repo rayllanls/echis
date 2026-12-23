@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import * as React from "react";
 import {
   RadioIcon,
@@ -50,7 +50,7 @@ import { api } from "@/lib/api";
 import type { LLMRecordItem, LLMRecordDetail, LLMTask } from "@/lib/types";
 
 function fmtTime(ts: string) {
-  return new Date(ts).toLocaleString("zh-CN", {
+  return new Date(ts).toLocaleString(dateLocale, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

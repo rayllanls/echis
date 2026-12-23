@@ -21,6 +21,9 @@ if (typeof document !== "undefined") {
   document.cookie = `echis_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
 }
 
+// For toLocaleString and the like.
+export const dateLocale = lang === "pt" ? "pt-BR" : "en-US";
+
 export function t(en: string, pt: string): string {
   return lang === "pt" ? pt : en;
 }

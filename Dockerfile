@@ -29,6 +29,27 @@ RUN npm install -g @playwright/mcp@latest @playwright/cli@latest playwright@late
     && playwright-cli --help \
     && playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
+# Code analysis (SAST) scanners, pinned. Semgrep gets its own environment so its
+# dependencies never mix with the Python used by agents.
+RUN python -m venv /opt/semgrep \
+    && /opt/semgrep/bin/pip install --no-cache-dir semgrep==1.190.0 \
+    && ln -s /opt/semgrep/bin/semgrep /opt/semgrep/bin/pysemgrep /usr/local/bin/ \
+    && case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+         amd64) g=x64; t=64bit; \
+           gs=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb; \
+           ts=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 ;; \
+         arm64) g=arm64; t=ARM64; \
+           gs=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080; \
+           ts=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 ;; \
+         *) echo "unsupported architecture" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_${g}.tar.gz" \
+    && curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-${t}.tar.gz" \
+    && printf '%s  /tmp/gitleaks.tgz\n%s  /tmp/trivy.tgz\n' "$gs" "$ts" | sha256sum -c - \
+    && tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks \
+    && tar -xzf /tmp/trivy.tgz -C /usr/local/bin trivy \
+    && rm /tmp/gitleaks.tgz /tmp/trivy.tgz \
+    && semgrep --version && gitleaks version && trivy --version
 WORKDIR /app
 # 预编译好的对应架构二进制（dist/amd64/artex 或 dist/arm64/artex）
 COPY dist/${TARGETARCH}/artex /app/artex

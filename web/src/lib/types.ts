@@ -1594,3 +1594,53 @@ export interface InterceptExecution {
   seq: number;
   items: Activity[];
 }
+
+// ---- code analysis (SAST) ----
+export type CodeSeverity = "critical" | "high" | "medium" | "low";
+export type CodeCategory = "code" | "secret" | "dependency" | "config";
+export type CodeTriage = "new" | "likely" | "unlikely" | "false_positive";
+export interface CodeScannerResult {
+  scanner: "semgrep" | "gitleaks" | "trivy";
+  status: "ok" | "failed" | "missing" | "cancelled";
+  alerts: number;
+  warnings: number;
+  error?: string;
+  seconds: number;
+}
+export interface CodeScan {
+  id: number;
+  source_kind: "git" | "folder" | "upload";
+  source: string;
+  commit: string;
+  status: "queued" | "running" | "completed" | "partial" | "failed" | "stopped";
+  error: string;
+  scanners: CodeScannerResult[];
+  counts: Partial<Record<CodeSeverity, number>>;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+export interface CodeAlert {
+  id: number;
+  scan_id: number;
+  triage: CodeTriage;
+  note: string;
+  finding_id: number | null;
+  scanner: string;
+  rule_id: string;
+  category: CodeCategory;
+  severity: CodeSeverity;
+  title: string;
+  message: string;
+  file: string;
+  line: number;
+  end_line: number;
+  cwe: string;
+  package: string;
+  version: string;
+  fixed_version: string;
+}
+export interface CodeLine {
+  number: number;
+  text: string;
+}

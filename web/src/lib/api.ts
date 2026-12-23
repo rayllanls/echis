@@ -8,6 +8,10 @@ import type { ChatMention } from "@/lib/chat-mentions";
 import { MOCK } from "@/lib/mock/enabled";
 import { mockHandle } from "@/lib/mock/handler";
 import type {
+  CodeAlert,
+  CodeLine,
+  CodeScan,
+  CodeTriage,
   ActiveFindingRetest,
   Activity,
   Agent,
@@ -1333,4 +1337,48 @@ export const api = {
   // 202 即返回，实际下载在后台跑，进度走 /api/update/stream。
   applyUpdate: () => post<{ ok: boolean; target: string }>(`/update/apply`),
   rollbackUpdate: () => post<{ ok: boolean }>(`/update/rollback`),
+
+  // ---- code analysis (SAST) ----
+  codeScans: () => get<{ scans: CodeScan[]; folders: string[] }>("/code/scans"),
+  startCodeScan: (kind: "git" | "folder", source: string) => post<CodeScan>("/code/scans", { kind, source }),
+  uploadCodeScan: async (files: File[]) => {
+    if (MOCK) return post<CodeScan>("/code/scans", { kind: "upload", source: files[0].webkitRelativePath.split("/")[0] });
+    const body = new FormData();
+    for (const f of files) body.append(encodeURIComponent(f.webkitRelativePath), f);
+    const token = getToken();
+    const r = await fetch("/api/code/scans/upload", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body,
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new ApiError(data?.error ?? `${t("Upload failed", "Falha no envio")} (${r.status})`, r.status);
+    return data as CodeScan;
+  },
+  stopCodeScan: (id: number) => post<{ ok: boolean }>(`/code/scans/${id}/stop`),
+  deleteCodeScan: (id: number) => del<{ ok: boolean }>(`/code/scans/${id}`),
+  codeAlerts: (id: number, params: Record<string, string>) =>
+    get<{ alerts: CodeAlert[]; total: number }>(`/code/scans/${id}/alerts?${new URLSearchParams(params)}`),
+  downloadCodeReport: async (id: number, format: "pdf" | "csv" | "sarif") => {
+    if (MOCK) throw new Error(t("Reports are not available in the demo", "Os relatórios não estão disponíveis na demonstração"));
+    const token = getToken();
+    const r = await fetch(`/api/code/scans/${id}/report?format=${format}&tz=${-new Date().getTimezoneOffset()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!r.ok) {
+      const data = await r.json().catch(() => null);
+      throw new ApiError(data?.error ?? `${t("Download failed", "Falha no download")} (${r.status})`, r.status);
+    }
+    const name = r.headers.get("Content-Disposition")?.match(/filename="?([^"]+)"?/)?.[1];
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name ?? `echis-sast.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  codeAlertSource: (id: number) => get<{ lines: CodeLine[] }>(`/code/alerts/${id}/source`),
+  triageCodeAlert: (id: number, triage: CodeTriage, note: string) => patch<CodeAlert>(`/code/alerts/${id}`, { triage, note }),
 };

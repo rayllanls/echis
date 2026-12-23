@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Echis · {{t "title"}}</title>
+<style>
+@page{size:A4;margin:16mm 14mm 16mm;@bottom-left{content:"Echis · echis.app";font:8pt sans-serif;color:#777}@bottom-right{content:counter(page) " / " counter(pages);font:8pt sans-serif;color:#777}}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:9.5pt/1.45 "Liberation Sans",Arial,sans-serif;color:#1b1b1d}
+header{background:#0b0b0c;color:#fff;padding:7mm 8mm;border-bottom:1.2mm solid #f01418}
+header svg{height:8mm;display:block}
+header h1{font-size:19pt;margin:6mm 0 1mm;line-height:1.15}
+header p{margin:0;color:#c9c9cd;overflow-wrap:anywhere}
+h2{font-size:13pt;margin:8mm 0 2mm;padding-bottom:1mm;border-bottom:.3mm solid #1b1b1d;break-after:avoid}
+h2 small{font-weight:400;color:#666;font-size:9.5pt}
+h3{font-size:10.5pt;margin:0;overflow-wrap:anywhere}
+p{margin:1.2mm 0}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:.8mm 5mm;margin:5mm 0}
+.meta dt{color:#666}.meta dd{margin:0;overflow-wrap:anywhere}
+.note{border-left:1mm solid #888;background:#f3f3f4;padding:2mm 3mm}
+.warn{border-color:#d08700;background:#fff6e0}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:3mm 0}
+.counts div{border:.3mm solid #d5d5d8;border-top:1.2mm solid;padding:2mm 3mm}
+.counts b{display:block;font-size:18pt;line-height:1.1}
+.c-critical{border-top-color:#a30012!important}.c-high{border-top-color:#f01418!important}.c-medium{border-top-color:#d08700!important}.c-low{border-top-color:#777!important}
+table{width:100%;border-collapse:collapse;font-size:8.8pt}
+th{text-align:left;color:#555;font-weight:600;border-bottom:.3mm solid #999;padding:1.2mm 2mm 1.2mm 0}
+td{vertical-align:top;border-bottom:.2mm solid #ddd;padding:1.4mm 2mm 1.4mm 0;overflow-wrap:anywhere}
+thead{display:table-header-group}tr{break-inside:avoid}
+.sev{display:inline-block;border-radius:1mm;padding:.2mm 1.6mm;font-size:8pt;font-weight:700;color:#fff;white-space:nowrap}
+.critical{background:#a30012}.high{background:#d60f14}.medium{background:#9a6200}.low{background:#666}
+.item{margin:3.5mm 0 0;padding-top:2.5mm;border-top:.2mm solid #ccc}
+.head{display:flex;gap:2.5mm;align-items:baseline;break-after:avoid}
+.muted{color:#666;font-size:8.5pt;overflow-wrap:anywhere}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere}
+ul{margin:1.2mm 0;padding:0;list-style:none}li{margin:.8mm 0;break-inside:avoid}
+code,pre{font-family:"Liberation Mono","DejaVu Sans Mono",monospace;font-size:8pt}
+code{overflow-wrap:anywhere}
+pre{margin:.8mm 0 1.6mm;background:#f3f3f4;padding:1.4mm 2mm;white-space:pre-wrap;overflow-wrap:anywhere}
+pre i{color:#888;font-style:normal;user-select:none}
+.deps{table-layout:fixed}.w1{width:20mm}.w2{width:58mm}.w3{width:30mm}
+</style></head><body>
+<header>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 50 1548 309" role="img" aria-label="Echis"><g fill="#f5f5f5"><path d="M70 52H366L326 120H118V171H302L249 236H118V290H335L347 357H70L43 330V79Z"/><path d="M470 52H704L696 120H495Q457 120 457 158V252Q457 290 495 290H680L696 357H470Q382 357 382 270V140Q382 52 470 52Z"/><path d="M745 52H821V163H1003V52H1080V357H1003V236H821V357H745Z"/><path d="M1134 180 1210 150V357H1134Z"/><path d="M1350 52H1580L1551 120H1365Q1330 120 1330 146T1365 171H1495Q1585 175 1585 264T1495 357H1268V290H1485Q1510 290 1510 263T1485 236H1350Q1257 236 1257 145T1350 52Z"/></g><path fill="#F01418" d="M1134 52H1210V135L1134 163Z"/></svg>
+<h1>{{t "title"}}</h1><p>{{.R.Scan.Source}}</p>
+</header>
+<dl class="meta">
+{{if .R.Scan.Commit}}<dt>Commit</dt><dd><code>{{.R.Scan.Commit}}</code></dd>{{end}}
+<dt>{{t "scanned"}}</dt><dd>{{.Started}}</dd>
+<dt>{{t "generated"}}</dt><dd>{{.Generated}}</dd>
+</dl>
+{{if .Partial}}<p class="note warn"><b>{{t "partial"}}</b></p>{{end}}
+<p class="note">{{t "leads"}}</p>
+
+<h2>{{t "summary"}}</h2>
+<div class="counts">{{range .Counts}}<div class="c-{{.Severity}}"><b>{{.N}}</b>{{t .Severity}}</div>{{end}}</div>
+<p>{{t "reviewed" .Reviewed .NotReviewed}}{{if .NumberFPs}} {{t "excluded" .NumberFPs}}{{end}}</p>
+
+<h2>{{t "tools"}}</h2>
+<table><thead><tr><th>{{t "tool"}}</th><th>{{t "searches"}}</th><th>{{t "result"}}</th></tr></thead><tbody>
+{{range .R.Results}}<tr><td style="text-transform:capitalize">{{.Scanner}}</td><td>{{t (print "tool." .Scanner)}}</td>
+<td>{{if eq .Status "ok"}}{{t "finished" .Alerts}}{{if .Warnings}}<br>{{t "skipped" .Warnings}}{{end}}{{else}}<b>{{t "unfinished" .Error}}</b>{{end}}</td></tr>{{end}}
+</tbody></table>
+
+{{range .Sections}}
+<h2>{{t (print "section." .Category)}} <small>({{.Total}})</small></h2>
+{{if eq .Category "secret"}}{{if .Total}}<p class="note">{{t "secretNote"}}</p>{{end}}{{end}}
+{{if not .Total}}<p class="muted">{{t "none"}}</p>{{end}}
+{{range .Groups}}<section class="item">
+<div class="head"><span class="sev {{.First.Severity}}">{{t .First.Severity}}</span><h3>{{.First.Title}}</h3></div>
+<p class="muted">{{if .First.CWE}}{{.First.CWE}} · {{end}}{{.First.Scanner}} · {{.First.RuleID}}</p>
+<p class="msg">{{.First.Message}}</p>
+<ul>{{range .Places}}<li><code>{{place .Alert}}</code>{{if ne .Alert.Triage "new"}} · <b>{{triage .Alert}}</b>{{if .Alert.Note}}: {{.Alert.Note}}{{end}}{{end}}
+{{if .Lines}}<pre>{{range $i, $l := .Lines}}{{if $i}}
+{{end}}<i>{{$l.Number}}</i>  {{clip $l.Text}}{{end}}</pre>{{end}}</li>{{end}}</ul>
+{{if .More}}<p class="muted">{{t "more" .More}}</p>{{end}}
+</section>{{end}}
+{{end}}
+
+<h2>{{t "section.dependency"}} <small>({{.Dependencies}})</small></h2>
+{{if .Packages}}<table class="deps"><thead><tr><th class="w1">{{t "severity"}}</th><th class="w2">{{t "package"}}</th><th class="w3">{{t "update"}}</th><th>{{t "vulnerabilities"}}</th></tr></thead><tbody>
+{{range .Packages}}<tr><td><span class="sev {{.Severity}}">{{t .Severity}}</span></td><td><b>{{.Package}}</b> {{.Version}}<br><span class="muted">{{.File}}</span></td>
+<td>{{if .Update}}<b>{{.Update}}</b>{{if .NoFix}}<br><span class="muted">{{t "someNoFix" .NoFix}}</span>{{end}}{{else}}{{t "noFix"}}{{end}}</td>
+<td>{{range $i, $a := .Alerts}}{{if $i}}, {{end}}{{$a.RuleID}}{{if ne $a.Triage "new"}} ({{triage $a}}{{if $a.Note}}: {{$a.Note}}{{end}}){{end}}{{end}}</td></tr>{{end}}
+</tbody></table>{{else}}<p class="muted">{{t "none"}}</p>{{end}}
+
+{{if .FalsePositives}}<h2>{{t "appendix"}} <small>({{.NumberFPs}})</small></h2>
+<table><thead><tr><th>{{t "alert"}}</th><th>{{t "file"}}</th><th>{{t "note"}}</th></tr></thead><tbody>
+{{range .FalsePositives}}<tr><td>{{.Title}}<br><span class="muted">{{.RuleID}}</span></td><td><code>{{place .}}</code></td><td>{{if .Note}}{{.Note}}{{else}}-{{end}}</td></tr>{{end}}
+</tbody></table>{{end}}
+
+<h2>{{t "limits"}}</h2>
+<p>{{t "limitStatic"}}</p><p>{{t "limitHistory"}}</p><p>{{t "limitEmpty"}}</p><p>{{t "limitEnglish"}}</p>
+</body></html>

@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import * as React from "react";
 
 import {
@@ -177,8 +177,8 @@ function relTime(ts: number, now: number): string {
   return t(`${Math.floor(sec / 86400)} d ago`, `há ${Math.floor(sec / 86400)} d`);
 }
 
-const dayFmt = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short" });
-const clockFmt = new Intl.DateTimeFormat("zh-CN", {
+const dayFmt = new Intl.DateTimeFormat(dateLocale, { month: "long", day: "numeric", weekday: "short" });
+const clockFmt = new Intl.DateTimeFormat(dateLocale, {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
@@ -261,7 +261,7 @@ function RelatedNodeCard({ node, assets }: { node: TaskNode; assets: FindingAsse
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
         <span>{t("Type ", "Tipo ")}{meta.label}</span>
         <span>{t("Source ", "Origem ")}{node.origin || "system"}</span>
-        <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString("zh-CN")}</span>
+        <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(dateLocale)}</span>
       </div>
       <p className="line-clamp-4 text-xs break-words">{summary || t("(no summary)", "(sem resumo)")}</p>
       <AssetList assets={assets} dense />
@@ -404,7 +404,7 @@ function BroadcastRow({
               </span>
               <span>{t("Type ", "Tipo ")}{meta.label}</span>
               <span>{t("Source ", "Origem ")}{node.origin || "system"}</span>
-              <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString("zh-CN")}</span>
+              <span>{Number.isNaN(ts) ? node.ts : new Date(ts).toLocaleString(dateLocale)}</span>
             </div>
             {node.state === "deleted" && node.delete_reason && (
               <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">

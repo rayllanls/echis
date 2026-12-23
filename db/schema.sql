@@ -1384,3 +1384,42 @@ CREATE INDEX IF NOT EXISTS idx_notification_deliveries_batch
     ON notification_deliveries(batch_id) WHERE batch_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_notification_deliveries_channel
     ON notification_deliveries(channel_id, id DESC);
+
+-- Code analysis (SAST): scans and the unconfirmed alerts of the scanners.
+CREATE TABLE IF NOT EXISTS code_scans (
+    id BIGSERIAL PRIMARY KEY,
+    source_kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    commit_sha TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','completed','partial','failed','stopped')),
+    error TEXT NOT NULL DEFAULT '',
+    scanners JSONB NOT NULL DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    started_at TIMESTAMPTZ,
+    finished_at TIMESTAMPTZ
+);
+ALTER TABLE code_scans DROP CONSTRAINT IF EXISTS code_scans_source_kind_check;
+ALTER TABLE code_scans ADD CONSTRAINT code_scans_source_kind_check CHECK (source_kind IN ('git','folder','upload'));
+CREATE TABLE IF NOT EXISTS code_alerts (
+    id BIGSERIAL PRIMARY KEY,
+    scan_id BIGINT NOT NULL REFERENCES code_scans(id) ON DELETE CASCADE,
+    scanner TEXT NOT NULL,
+    rule_id TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('code','secret','dependency','config')),
+    severity TEXT NOT NULL CHECK (severity IN ('critical','high','medium','low')),
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    file TEXT NOT NULL,
+    line INTEGER NOT NULL DEFAULT 0,
+    end_line INTEGER NOT NULL DEFAULT 0,
+    cwe TEXT NOT NULL DEFAULT '',
+    package TEXT NOT NULL DEFAULT '',
+    version TEXT NOT NULL DEFAULT '',
+    fixed_version TEXT NOT NULL DEFAULT '',
+    fingerprint TEXT NOT NULL,
+    triage TEXT NOT NULL DEFAULT 'new' CHECK (triage IN ('new','likely','unlikely','false_positive')),
+    note TEXT NOT NULL DEFAULT '',
+    finding_id BIGINT REFERENCES findings(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (scan_id, fingerprint)
+);
