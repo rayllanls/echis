@@ -110,6 +110,7 @@ func (s *Server) requireAuth(h http.Handler) http.Handler {
 			writeErr(w, 401, "token 无效或已过期")
 			return
 		}
+		s.rememberLanguage(r)
 		h.ServeHTTP(w, r)
 	})
 }

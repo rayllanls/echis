@@ -831,7 +831,7 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
       return;
     }
     if (onToolCall && toolNames.length === 0) {
-      toast.error(t("A tool-call trigger needs at least one tool", "O gatilho de tool precisa de ao menos uma tool"));
+      toast.error(t("A tool-call trigger needs at least one tool", "O trigger de tool precisa de ao menos uma tool"));
       return;
     }
     const body = {
@@ -857,7 +857,7 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
         toast.success(t("Changes saved", "Alterações salvas"));
       } else {
         await api.createTrigger(agentKey, { ...body, enabled: true });
-        toast.success(t("Trigger added", "Gatilho adicionado"));
+        toast.success(t("Trigger added", "Trigger adicionado"));
       }
       resetForm();
       reload();
@@ -914,7 +914,7 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
   return (
     <div className="grid gap-4">
       <p className="text-muted-foreground text-xs">
-        {t("Triggers make this custom Agent run by itself: each firing ", "Gatilhos fazem este Agent rodar sozinho: cada disparo ")}<b>{t("runs in a new chat", "roda em uma conversa nova")}</b>{t(" (visible on the \"Chat\" page). Several conditions can be chosen; why it fired and the related task/finding/goal are appended to your base message.", " (visível em \"Conversa\"). Dá para marcar várias condições; o motivo do disparo e a tarefa/finding/objetivo entram depois da sua mensagem.")}
+        {t("Triggers make this custom Agent run by itself: each firing ", "Triggers fazem este Agent rodar sozinho: cada disparo ")}<b>{t("runs in a new chat", "roda em uma conversa nova")}</b>{t(" (visible on the \"Chat\" page). Several conditions can be chosen; why it fired and the related task/finding/goal are appended to your base message.", " (visível em \"Conversa\"). Dá para marcar várias condições; o motivo do disparo e a tarefa/finding/objetivo entram depois da sua mensagem.")}
       </p>
 
       {/* 触发后处理策略 */}
@@ -997,14 +997,14 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
       <div className="grid gap-3 rounded-md border p-3">
         <Label className="text-muted-foreground text-xs">
           {editingId != null
-            ? t(`Edit trigger #${editingId} (click "Save changes" when done)`, `Editar gatilho #${editingId} (clique em "Salvar alterações")`)
-            : t("Add trigger (each condition can have its own message)", "Novo gatilho (cada condição pode ter sua mensagem)")}
+            ? t(`Edit trigger #${editingId} (click "Save changes" when done)`, `Editar trigger #${editingId} (clique em "Salvar alterações")`)
+            : t("Add trigger (each condition can have its own message)", "Novo trigger (cada condição pode ter sua mensagem)")}
         </Label>
 
         {/* 定时 */}
         <div className="grid gap-1.5">
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={onInterval} onCheckedChange={(v) => setOnInterval(!!v)} />{t(" Scheduled trigger", " Gatilho agendado")}
+            <Checkbox checked={onInterval} onCheckedChange={(v) => setOnInterval(!!v)} />{t(" Scheduled trigger", " Trigger agendado")}
           </label>
           {onInterval && (
             <div className="grid gap-1.5">
@@ -1097,7 +1097,7 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
 
         <div className="flex items-center gap-2">
           <Button size="sm" onClick={submit} disabled={saving}>
-            <SaveIcon /> {editingId != null ? t("Save changes", "Salvar alterações") : t("Add trigger", "Adicionar gatilho")}
+            <SaveIcon /> {editingId != null ? t("Save changes", "Salvar alterações") : t("Add trigger", "Adicionar trigger")}
           </Button>
           {editingId != null && (
             <Button size="sm" variant="ghost" onClick={resetForm} disabled={saving}>
@@ -1109,7 +1109,7 @@ function AgentTriggersTab({ agentKey, agent }: { agentKey: string; agent?: Agent
 
       {/* 已有触发器 */}
       <div className="grid gap-2">
-        <Label className="text-muted-foreground text-xs">{t("Existing triggers", "Gatilhos cadastrados")}</Label>
+        <Label className="text-muted-foreground text-xs">{t("Existing triggers", "Triggers cadastrados")}</Label>
         {triggers.length === 0 && <span className="text-muted-foreground text-xs">{t("(none)", "(nenhum)")}</span>}
         {triggers.map((item) => (
           <div

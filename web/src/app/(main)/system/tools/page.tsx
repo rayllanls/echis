@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/i18n";
+import { toolSummary } from "@/i18n/tool-summaries";
 import * as React from "react";
 import { toast } from "sonner";
 import { PlayIcon, PlusIcon, RotateCcwIcon, SaveIcon, SearchIcon, Trash2Icon } from "lucide-react";
@@ -348,7 +349,7 @@ function ToolGridCard({ tool, onClick }: { tool: Tool; onClick: () => void }) {
         </Badge>
       </div>
       <p className="text-muted-foreground line-clamp-1 h-4 text-xs">
-        {tool.description || t("(no description)", "(sem descrição)")}
+        {toolSummary(tool) || t("(no description)", "(sem descrição)")}
       </p>
       <div className="mt-auto flex flex-wrap gap-1 pt-1">
         {tool.agents.length === 0 && (
@@ -389,6 +390,7 @@ export default function ToolsPage() {
     return (
       t.key.toLowerCase().includes(q) ||
       t.description.toLowerCase().includes(q) ||
+      toolSummary(t).toLowerCase().includes(q) ||
       t.agents.some((a) => a.toLowerCase().includes(q))
     );
   }, [query]);

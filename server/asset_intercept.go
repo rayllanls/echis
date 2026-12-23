@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/locale"
 )
 
 // --- asset intercept rule CRUD ---
@@ -40,6 +41,7 @@ func (s *Server) assetInterceptCreateRule(w http.ResponseWriter, r *http.Request
 		writeErr(w, 400, err.Error())
 		return
 	}
+	req.Note = locale.Original(req.Note)
 	if err := validateAssetInterceptRuleReq(&req); err != nil {
 		writeErr(w, 400, err.Error())
 		return
@@ -67,6 +69,7 @@ func (s *Server) assetInterceptUpdateRule(w http.ResponseWriter, r *http.Request
 		writeErr(w, 400, err.Error())
 		return
 	}
+	req.Note = locale.Original(req.Note)
 	if err := validateAssetInterceptRuleReq(&req); err != nil {
 		writeErr(w, 400, err.Error())
 		return

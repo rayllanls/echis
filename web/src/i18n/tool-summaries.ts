@@ -1,0 +1,62 @@
+import { t } from "@/i18n";
+
+// The description of a built-in tool is the instruction the model receives, and
+// it stays in its original language. The tool list shows these summaries.
+const summaries: Record<string, string> = {
+  add_company_scope: t("Adds domains, IPs, CIDRs, ICP records or keywords to the scope of a company.", "Adiciona domínios, IPs, CIDRs, registros ICP ou palavras-chave ao escopo de uma empresa."),
+  add_hint: t("Leaves a strategy hint that the Planner reads when it creates new intents.", "Deixa um hint de estratégia que o Planner lê ao criar novos intents."),
+  add_intent: t("Creates intents (exploration directions) in the frontier.", "Cria intents (direções de exploração) na frontier."),
+  add_task_hint: t("Sends a hint to the Planner of a given task.", "Envia um hint ao Planner de uma tarefa."),
+  add_task_scope: t("Adds targets to the authorized scope of the task.", "Adiciona alvos ao escopo autorizado da tarefa."),
+  bind_finding_traffic: t("Links verified HTTP traffic to a finding as evidence.", "Associa tráfego HTTP verificado a um finding como evidência."),
+  create_custom_tool: t("Creates a custom tool (shell, command, script or http).", "Cria uma tool própria (shell, command, script ou http)."),
+  create_mcp: t("Creates an MCP server (stdio, http or sse).", "Cria um servidor MCP (stdio, http ou sse)."),
+  create_skill: t("Creates a new skill with its SKILL.md.", "Cria uma nova skill com o SKILL.md."),
+  delete_assets_by_host: t("Permanently deletes the assets of an exact host, with its services and endpoints.", "Exclui de forma definitiva os ativos de um host exato, com serviços e endpoints."),
+  expand_digest: t("Opens a digest and lists the nodes folded into it.", "Abre um digest e lista os nós reunidos nele."),
+  get_finding_retest_context: t("Reads the evidence, status and constraints of the current retest.", "Lê a evidência, o status e as restrições do retest atual."),
+  get_finding_traffic: t("Reads the traffic evidence linked to a finding.", "Lê a evidência de tráfego associada a um finding."),
+  get_task_graph: t("Overview of the exploration graph of a given task.", "Visão geral do grafo de exploração de uma tarefa."),
+  get_task_node_detail: t("Full content of one graph node of a given task.", "Conteúdo completo de um nó do grafo de uma tarefa."),
+  get_task_worker_trace: t("Steps of one Worker run in a given task.", "Passos de uma execução do Worker em uma tarefa."),
+  get_worker_output: t("Final output of an intent of this task or of a linked task.", "Saída final de um intent desta tarefa ou de uma tarefa associada."),
+  get_worker_trace: t("Steps of an intent run, with search and full details.", "Passos da execução de um intent, com busca e detalhes completos."),
+  goal_met: t("Ends the whole task when every goal has been reached.", "Encerra a tarefa inteira quando todos os objetivos foram alcançados."),
+  graph_overview: t("Summary of the exploration: assets, frontier, findings and hints.", "Resumo da exploração: ativos, frontier, findings e hints."),
+  insert_assets: t("Registers new assets in batch.", "Cadastra novos ativos em lote."),
+  kill_work: t("Stops a running intent that went off track.", "Encerra um intent em execução que saiu do rumo."),
+  list_assets: t("Searches the asset store with the DSL or by id.", "Busca no cadastro de ativos pela DSL ou por id."),
+  list_companies: t("Lists companies, their scope and asset counts.", "Lista empresas, seus escopos e a quantidade de ativos."),
+  list_facts: t("Lists the exploration facts of the task, page by page.", "Lista os fatos da exploração da tarefa, por página."),
+  list_findings: t("Lists the confirmed findings of the task.", "Lista os findings confirmados da tarefa."),
+  list_goals: t("Lists the goals of the task and their status.", "Lista os objetivos da tarefa e o status de cada um."),
+  list_llm_profiles: t("Lists the LLM profiles, without API keys.", "Lista os perfis de LLM, sem as API keys."),
+  list_task_findings: t("Lists the confirmed findings of a given task.", "Lista os findings confirmados de uma tarefa."),
+  list_task_worker_traces: t("Lists the Worker runs of a given task and their step counts.", "Lista as execuções do Worker de uma tarefa e a quantidade de passos."),
+  list_tasks: t("Lists all tasks with status, running time and LLM profile.", "Lista todas as tarefas com status, tempo de execução e perfil de LLM."),
+  list_untested_assets: t("Lists assets in scope that no fact covers yet.", "Lista ativos do escopo que nenhum fato cobre ainda."),
+  node_detail: t("Full content of a graph node by id.", "Conteúdo completo de um nó do grafo por id."),
+  pause_task: t("Pauses a task.", "Pausa uma tarefa."),
+  prove_goal: t("Links the evidence to a goal and marks the goal as met.", "Liga a evidência a um objetivo e marca o objetivo como met."),
+  record_fact: t("Saves what was observed as facts in the exploration graph.", "Salva o que foi observado como fatos no grafo de exploração."),
+  record_finding_retest_result: t("Saves the conclusion of the current retest.", "Salva a conclusão do retest atual."),
+  report_finding: t("Records a confirmed finding with evidence.", "Registra um finding confirmado com evidência."),
+  search_all_worker_traces: t("Searches the other Worker runs of this task by keyword.", "Busca por palavra-chave nas outras execuções do Worker desta tarefa."),
+  search_task_worker_traces: t("Searches the Worker runs of a given task by keyword.", "Busca por palavra-chave nas execuções do Worker de uma tarefa."),
+  set_constraints: t("Adds what may and may not be done in the task.", "Adiciona o que pode e o que não pode ser feito na tarefa."),
+  set_goals: t("Adds goals to the task.", "Adiciona objetivos à tarefa."),
+  spawn_task: t("Creates a child task and starts it.", "Cria uma tarefa filha e a inicia."),
+  steer_work: t("Sends a correction to a running intent without stopping it.", "Envia uma correção a um intent em execução sem pará-lo."),
+  traffic_blob: t("Reads a large request or response body in parts.", "Lê em partes um body grande de request ou response."),
+  traffic_get: t("Reads one captured request and its response.", "Lê um request capturado e o response."),
+  traffic_search: t("Searches the captured traffic of a host.", "Busca no tráfego capturado de um host."),
+  update_custom_tool: t("Changes a custom tool.", "Altera uma tool própria."),
+  update_finding_report: t("Writes or replaces the detailed report of a finding.", "Escreve ou substitui o relatório detalhado de um finding."),
+  update_mcp: t("Changes an MCP server.", "Altera um servidor MCP."),
+  update_skill_file: t("Writes or replaces a file of a skill.", "Escreve ou substitui um arquivo de uma skill."),
+};
+
+/** Text of a tool card. A description that was rewritten is shown as it is. */
+export function toolSummary(tool: { key: string; description: string }): string {
+  return /[\u4e00-\u9fff]/.test(tool.description) ? (summaries[tool.key] ?? tool.description) : tool.description;
+}

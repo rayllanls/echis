@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"text/template"
 	"time"
+
+	"github.com/Autumn-27/artex/locale"
 )
 
 // PromptOverride, if set, returns the stored system-prompt template for an agent
@@ -36,6 +38,10 @@ func nowStr() string { return time.Now().Format("2006-01-02 15:04:05 MST") }
 // half-rendered prompt. Callers append the code-owned tail (trafficTool / 中间产物
 // 输出规约) AFTER this, so those can't be edited away via the DB body.
 func renderSystem(agentKey, def string, vars any) string {
+	return renderPrompt(agentKey, def, vars) + locale.OutputDirective()
+}
+
+func renderPrompt(agentKey, def string, vars any) string {
 	tmpl := def
 	if PromptOverride != nil {
 		if t, ok := PromptOverride(agentKey); ok && t != "" {

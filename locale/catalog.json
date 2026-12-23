@@ -1,0 +1,3998 @@
+{
+ "用户暂停了任务": [
+  "The user paused the task",
+  "O usuário pausou a tarefa"
+ ],
+ "用户通过任务控制接口（POST /api/tasks/{id}/control，action=pause）暂停了任务。本次 Planner/Worker 运行被主动取消；运行中的意图会退回 frontier(open)，恢复任务后重新领取并从头执行": [
+  "The user paused the task from the task controls. This Planner/Worker run was cancelled on purpose. Running intents go back to open and start again from the beginning when the task resumes",
+  "O usuário pausou a tarefa pelos controles. Esta execução do Planner/Worker foi cancelada de propósito. Os intents em andamento voltam para open e recomeçam do início quando a tarefa for retomada"
+ ],
+ "编排 Agent 暂停了任务": [
+  "An orchestration agent paused the task",
+  "Um Agent de orquestração pausou a tarefa"
+ ],
+ "编排 Agent 调用了 pause_task 工具暂停本任务。本次 Planner/Worker 运行被主动取消；运行中的意图会退回 frontier(open)，恢复后重新执行": [
+  "An orchestration agent called pause_task. This Planner/Worker run was cancelled on purpose. Running intents go back to open and run again when the task resumes",
+  "Um Agent de orquestração chamou pause_task. Esta execução do Planner/Worker foi cancelada de propósito. Os intents em andamento voltam para open e rodam de novo quando a tarefa for retomada"
+ ],
+ "任务被删除": [
+  "The task was deleted",
+  "A tarefa foi excluída"
+ ],
+ "任务正在删除（DELETE /api/tasks/{id}），删除屏障已取消该任务正在运行的 Planner、Worker 和主 Agent；本次运行结果不会再被使用": [
+  "The task is being deleted. Its running Planner, Workers and Main Agent were cancelled, and the result of this run will not be used",
+  "A tarefa está sendo excluída. O Planner, os Workers e o Main Agent dela foram cancelados, e o resultado desta execução não será usado"
+ ],
+ "后端恢复了任务的暂停状态": [
+  "The server restored the paused state of the task",
+  "O servidor restaurou o estado pausado da tarefa"
+ ],
+ "后端启动时根据数据库中持久化的状态恢复了任务暂停。本次运行被取消；正常情况下恢复阶段没有正在运行的 Agent": [
+  "At startup the server restored the paused state saved in the database. This run was cancelled; normally no Agent is running at that point",
+  "Ao iniciar, o servidor restaurou o estado pausado salvo no banco. Esta execução foi cancelada; normalmente nenhum Agent está rodando nesse momento"
+ ],
+ "规划者判定任务目标已达成": [
+  "The Planner decided that the task goal was reached",
+  "O Planner decidiu que o objetivo da tarefa foi alcançado"
+ ],
+ "规划者判定任务目标已达成并将任务置为 done，随后取消仍在运行的 Worker；这些意图会标记为 stopped，而不是失败": [
+  "The Planner decided that the goal was reached and marked the task as done, then cancelled the Workers still running. Those intents are marked stopped, not failed",
+  "O Planner decidiu que o objetivo foi alcançado e concluiu a tarefa, depois cancelou os Workers ainda em execução. Esses intents ficam como stopped, não como falha"
+ ],
+ "任务超时收尾的等待时间已用尽": [
+  "The time to wrap up after the task timeout ran out",
+  "O tempo para encerrar após o limite da tarefa acabou"
+ ],
+ "任务到达 timeout 后等待正在运行的 Worker 优雅收尾，但 90 秒 drain 宽限仍不足，因此执行硬取消；意图会标记为 exhausted，收尾阶段已经写入的事实和资产会保留": [
+  "After the timeout the task waited for running Workers to finish, but the 90 second grace period was not enough, so they were cancelled. The intents are marked exhausted; facts and assets already saved are kept",
+  "Depois do limite de tempo, a tarefa esperou os Workers terminarem, mas os 90 segundos de tolerância não bastaram, então eles foram cancelados. Os intents ficam como exhausted; fatos e ativos já salvos são mantidos"
+ ],
+ "规划者终止了这条意图": [
+  "The Planner ended this intent",
+  "O Planner encerrou este intent"
+ ],
+ "规划者调用 kill_work 主动终止了这条意图，通常表示方向跑偏或已无继续价值；意图会标记为 stopped，不会自动重新领取": [
+  "The Planner called kill_work to end this intent, usually because it went off track or is no longer useful. It is marked stopped and is not picked up again automatically",
+  "O Planner chamou kill_work para encerrar este intent, normalmente porque saiu do rumo ou não é mais útil. Ele fica como stopped e não é retomado automaticamente"
+ ],
+ "用户暂停了这条 Worker 意图": [
+  "The user paused this Worker intent",
+  "O usuário pausou este intent do Worker"
+ ],
+ "用户暂停了正在运行的 Worker。本次调用被取消，意图转为 paused；已经登记的意图、事实、漏洞和活动记录全部保留，恢复后从头重新执行": [
+  "The user paused the running Worker. This call was cancelled and the intent is now paused. Intents, facts, findings and activity already saved are kept; it runs from the beginning when resumed",
+  "O usuário pausou o Worker em execução. Esta chamada foi cancelada e o intent ficou pausado. Intents, fatos, findings e atividades já salvos são mantidos; ele roda do início quando for retomado"
+ ],
+ "用户删除了这条 Worker 意图": [
+  "The user deleted this Worker intent",
+  "O usuário excluiu este intent do Worker"
+ ],
+ "用户删除了正在运行的 Worker。本次调用被取消；Worker 退出写入区后，服务端按用户选择的删除模式处理该意图——假删除仅标记为已删除并保留全部产出，真删除会级联移除该意图及仅由它支撑的下游节点": [
+  "The user deleted the running Worker. This call was cancelled. Once the Worker stops writing, the intent is handled as the user chose: a soft delete only marks it as deleted and keeps its output; a permanent delete also removes the nodes that depend only on it",
+  "O usuário excluiu o Worker em execução. Esta chamada foi cancelada. Quando o Worker parar de gravar, o intent é tratado como o usuário escolheu: a exclusão simples só o marca como excluído e mantém o que produziu; a definitiva remove também os nós que dependem só dele"
+ ],
+ "Worker 已正常结束并释放 context": [
+  "The Worker finished normally and released its context",
+  "O Worker terminou normalmente e liberou o contexto"
+ ],
+ "Worker 已正常结束，引擎在 detachWork 中释放其 context 资源。这不是运行中断；若它出现在中断消息中，说明取消与收场事件发生了竞态": [
+  "The Worker finished normally and its resources were released. This is not an interruption; if it shows up in an interruption message, the cancellation and the end of the run happened at the same time",
+  "O Worker terminou normalmente e seus recursos foram liberados. Isto não é uma interrupção; se aparecer numa mensagem de interrupção, o cancelamento e o fim da execução aconteceram ao mesmo tempo"
+ ],
+ "任务暂停期间拒绝启动新运行": [
+  "New runs are refused while the task is paused",
+  "Novas execuções são recusadas enquanto a tarefa está pausada"
+ ],
+ "任务处于暂停状态时，引擎拒绝发出新的执行 context，用于防止 claim 与暂停之间的竞态导致 Worker 继续启动；已领取的意图会退回 frontier": [
+  "While the task is paused no new run is started, so that a Worker does not start at the same moment as the pause. Intents already picked up go back to the queue",
+  "Enquanto a tarefa está pausada, nenhuma execução nova começa, para um Worker não iniciar no mesmo instante da pausa. Intents já retirados voltam para a fila"
+ ],
+ "用户停止了本轮对话": [
+  "The user stopped this reply",
+  "O usuário parou esta resposta"
+ ],
+ "用户点击了停止，主动中止本轮主 Agent 或会话 Agent 运行。已经产生的活动记录会保留，可以继续发送下一条消息": [
+  "The user clicked Stop and ended this run of the Main Agent or chat Agent. Activity already recorded is kept, and you can send another message",
+  "O usuário clicou em Parar e encerrou esta execução do Main Agent ou do Agent do chat. As atividades já registradas são mantidas, e você pode enviar outra mensagem"
+ ],
+ "任务暂停并中止了主 Agent 对话": [
+  "The task pause also stopped the Main Agent chat",
+  "A pausa da tarefa também parou o chat do Main Agent"
+ ],
+ "用户暂停任务时，正在运行的主 Agent 对话也被同步取消。已经产生的活动记录会保留；恢复任务后不会自动重放本轮消息": [
+  "When the user paused the task, the Main Agent reply in progress was cancelled too. Activity already recorded is kept; this message is not sent again when the task resumes",
+  "Quando o usuário pausou a tarefa, a resposta do Main Agent em andamento também foi cancelada. As atividades já registradas são mantidas; esta mensagem não é reenviada quando a tarefa for retomada"
+ ],
+ "本轮对话已正常结束并释放 context": [
+  "This reply finished normally and released its context",
+  "Esta resposta terminou normalmente e liberou o contexto"
+ ],
+ "本轮对话已正常结束，服务端正在释放该轮 context 资源。这不是运行中断；若它出现在中断消息中，说明取消与收场事件发生了竞态": [
+  "This reply finished normally and the server is releasing its resources. This is not an interruption; if it shows up in an interruption message, the cancellation and the end of the run happened at the same time",
+  "Esta resposta terminou normalmente e o servidor está liberando os recursos. Isto não é uma interrupção; se aparecer numa mensagem de interrupção, o cancelamento e o fim da execução aconteceram ao mesmo tempo"
+ ],
+ "后端进程正在关闭": [
+  "The server is shutting down",
+  "O servidor está sendo desligado"
+ ],
+ "后端进程收到 SIGINT 或 SIGTERM，正在重启、更新或关闭。所有运行中的 Agent 会被取消；重启后残留的 running 意图会重置为 open 并重新执行": [
+  "The server received a stop signal and is restarting, updating or shutting down. All running Agents are cancelled. After the restart, intents left as running go back to open and run again",
+  "O servidor recebeu um sinal de parada e está reiniciando, atualizando ou desligando. Todos os Agents em execução são cancelados. Depois de reiniciar, os intents que ficaram como running voltam para open e rodam de novo"
+ ],
+ "单次运行的硬超时兜底已触发": [
+  "The hard time limit of a single run was reached",
+  "O limite máximo de tempo de uma execução foi atingido"
+ ],
+ "单次运行超过软墙钟预算及额外宽限，说明模型请求或某个工具长时间没有返回，导致正常的回合边界收尾无法执行。请重点检查中断前最后一个未返回的工具调用": [
+  "The run went past its time budget and the extra grace period. A model request or a tool took too long to return, so the run could not wrap up normally. Check the last tool call that did not return",
+  "A execução passou do tempo previsto e da tolerância extra. Uma chamada ao modelo ou uma tool demorou demais para responder, então a execução não conseguiu encerrar normalmente. Confira a última chamada de tool que não retornou"
+ ],
+ "上游 context 到达 deadline": [
+  "The parent context reached its deadline",
+  "O contexto de origem atingiu o prazo"
+ ],
+ "上游 context 到达 deadline，但设置方没有通过 WithTimeoutCause 附加具名原因: ": [
+  "The parent context reached its deadline without a named reason: ",
+  "O contexto de origem atingiu o prazo sem um motivo informado: "
+ ],
+ "取消方未附加具名原因": [
+  "The cancellation came without a reason",
+  "O cancelamento veio sem um motivo"
+ ],
+ "上游 context 被取消，但取消方没有通过 context.WithCancelCause 附加具名原因；请在 agent/cancelcause.go 登记原因并接入该取消点": [
+  "The parent context was cancelled without a named reason. Record the reason in agent/cancelcause.go and use it where the cancellation happens",
+  "O contexto de origem foi cancelado sem um motivo informado. Registre o motivo em agent/cancelcause.go e use-o no ponto do cancelamento"
+ ],
+ "模型正常结束了本轮，但没有留下文字总结；事实和资产以本轮工具调用记录为准": [
+  "The model finished this turn normally but left no written summary. Rely on the facts and assets recorded by its tool calls",
+  "O modelo terminou este turno normalmente, mas não deixou um resumo. Considere os fatos e ativos registrados pelas chamadas de tool"
+ ],
+ "达到步数上限(MaxTurns)：SDK 已执行收尾并写回事实和资产，意图会标记为 exhausted，供规划者换方向继续，而不是作为失败处理": [
+  "Step limit reached (MaxTurns). The run wrapped up and saved its facts and assets. The intent is marked exhausted, so the Planner can try another direction; it is not a failure",
+  "Limite de passos atingido (MaxTurns). A execução encerrou e salvou fatos e ativos. O intent fica como exhausted, para o Planner tentar outra direção; não é uma falha"
+ ],
+ "达到单次运行的墙钟预算(MaxDuration)：到点会打断在跑的工具并就地进收尾，把已识别的事实和资产写回，意图会标记为 exhausted": [
+  "Time budget of the run reached (MaxDuration). Running tools were interrupted, the facts and assets found were saved, and the intent is marked exhausted",
+  "Tempo previsto da execução atingido (MaxDuration). As tools em andamento foram interrompidas, os fatos e ativos encontrados foram salvos, e o intent fica como exhausted"
+ ],
+ "模型或 API 调用失败（网络、鉴权、限流、供应商 5xx 等），重试用尽后意图标记为 blocked——传输层故障导致这条意图基本没真正探成；查其执行过程（get_worker_trace）后再决定重派或换法": [
+  "The model or API call failed (network, authentication, rate limit, provider 5xx and so on). After all retries the intent is marked blocked. It was barely explored; check its run (get_worker_trace) before sending it again or trying another way",
+  "A chamada ao modelo ou à API falhou (rede, autenticação, limite de uso, erro 5xx do provedor etc.). Depois de todas as tentativas, o intent fica como blocked. Ele quase não foi explorado; confira a execução (get_worker_trace) antes de repetir ou mudar a abordagem"
+ ],
+ "上下文长度达到硬上限，请求在发出前被拦截；应收窄意图粒度或压缩工具返回": [
+  "The context reached its hard limit and the request was not sent. Use a narrower intent or shorten what the tools return",
+  "O contexto atingiu o limite máximo e o request não foi enviado. Use um intent mais restrito ou reduza o que as tools retornam"
+ ],
+ "提示词过长且上下文压缩重试已经用尽，无法继续执行": [
+  "The prompt is too long and all attempts to compact the context were used",
+  "O prompt é longo demais e todas as tentativas de compactar o contexto já foram usadas"
+ ],
+ "当前模型不支持本轮多模态内容；请切换支持视觉的模型或避免工具返回图片": [
+  "The current model does not support the images in this turn. Use a model with vision or avoid tools that return images",
+  "O modelo atual não aceita as imagens deste turno. Use um modelo com visão ou evite tools que retornam imagens"
+ ],
+ "Stop 钩子阻止本轮结束，随后未能继续；请检查任务 Guard 规则是否过严": [
+  "A Stop hook kept this turn from ending and the run could not continue. Check whether the task Guard rules are too strict",
+  "Um hook de Stop impediu o fim deste turno e a execução não pôde continuar. Confira se as regras do Guard da tarefa estão rígidas demais"
+ ],
+ "工具或钩子主动停止继续执行，例如越界目标或禁用命令；请检查最后一条 tool_result 的拦截说明": [
+  "A tool or hook stopped the run on purpose, for example because of an out-of-scope target or a forbidden command. Check the blocking message in the last tool_result",
+  "Uma tool ou um hook parou a execução de propósito, por exemplo por um alvo fora do escopo ou um comando proibido. Confira a mensagem de bloqueio no último tool_result"
+ ],
+ "运行在模型输出流式生成阶段被取消": [
+  "The run was cancelled while the model was writing its answer",
+  "A execução foi cancelada enquanto o modelo escrevia a resposta"
+ ],
+ "运行在工具执行阶段被取消": [
+  "The run was cancelled while a tool was running",
+  "A execução foi cancelada enquanto uma tool rodava"
+ ],
+ "未能取得取消原因": [
+  "The reason for the cancellation could not be found",
+  "Não foi possível saber o motivo do cancelamento"
+ ],
+ "执行过程中": [
+  "during the run",
+  "durante a execução"
+ ],
+ "模型输出阶段": [
+  "while the model was answering",
+  "enquanto o modelo respondia"
+ ],
+ "工具执行阶段": [
+  "while a tool was running",
+  "enquanto uma tool rodava"
+ ],
+ "- **终态**: `%s` - %s\n": [
+  "- **Final state**: `%s` - %s\n",
+  "- **Estado final**: `%s` - %s\n"
+ ],
+ "- **中断原因** (`%s`): %s\n": [
+  "- **Reason** (`%s`): %s\n",
+  "- **Motivo** (`%s`): %s\n"
+ ],
+ "- **中断原因**: 无法取得；取消方可能没有通过 context.WithCancelCause 附加具名原因\n": [
+  "- **Reason**: not available; the cancellation may have come without a named reason\n",
+  "- **Motivo**: não disponível; o cancelamento pode ter vindo sem um motivo informado\n"
+ ],
+ "- **底层错误**: `%v`\n": [
+  "- **Underlying error**: `%v`\n",
+  "- **Erro de origem**: `%v`\n"
+ ],
+ "- **取消前已生成的部分输出**:\n\n": [
+  "- **Partial output before the cancellation**:\n\n",
+  "- **Saída parcial antes do cancelamento**:\n\n"
+ ],
+ "- **已执行**: %d 轮模型回合\n": [
+  "- **Done**: %d model turns\n",
+  "- **Feito**: %d turnos do modelo\n"
+ ],
+ "- **本次运行耗时**: %s\n": [
+  "- **Duration of this run**: %s\n",
+  "- **Duração desta execução**: %s\n"
+ ],
+ "- **累计 token**: 输入 %d / 输出 %d / 缓存读 %d / 缓存写 %d\n": [
+  "- **Total tokens**: input %d / output %d / cache read %d / cache write %d\n",
+  "- **Total de tokens**: entrada %d / saída %d / leitura de cache %d / escrita de cache %d\n"
+ ],
+ "- **工具调用**: 本次运行还没有发出工具调用就结束了\n": [
+  "- **Tool calls**: the run ended before making any\n",
+  "- **Chamadas de tool**: a execução terminou antes de fazer alguma\n"
+ ],
+ "- **中断时正在执行的工具**: `%s`（已运行 %s，**未返回结果**）\n\n  ```json\n  %s\n  ```\n": [
+  "- **Tool running at the interruption**: `%s` (for %s, **no result**)\n\n  ```json\n  %s\n  ```\n",
+  "- **Tool em execução na interrupção**: `%s` (há %s, **sem resultado**)\n\n  ```json\n  %s\n  ```\n"
+ ],
+ "- **中断前最后一个工具**: `%s`（已正常返回）\n": [
+  "- **Last tool before the interruption**: `%s` (returned normally)\n",
+  "- **Última tool antes da interrupção**: `%s` (retornou normalmente)\n"
+ ],
+ "运行的 context 已取消，但底层没有产生 Terminal 事件": [
+  "The run context was cancelled but no final event was produced",
+  "O contexto da execução foi cancelado, mas nenhum evento final foi gerado"
+ ],
+ "未知终态；harness 可能新增了 TerminalReason，请补充 reasonHint": [
+  "Unknown final state; a new TerminalReason may exist and needs a description",
+  "Estado final desconhecido; pode existir um TerminalReason novo, ainda sem descrição"
+ ],
+ "%d 轮": [
+  "%d turns",
+  "%d turnos"
+ ],
+ "未找到数据库配置：环境变量 ARTEX_PG_DSN 未设置，且配置文件 %s 未提供 database（dsn 或 host/user/dbname）。请创建该配置文件或设置环境变量后重试": [
+  "No database configuration found: the ARTEX_PG_DSN environment variable is not set and the file %s has no database section (dsn, or host/user/dbname). Create the file or set the variable and try again",
+  "Nenhuma configuração de banco encontrada: a variável de ambiente ARTEX_PG_DSN não está definida e o arquivo %s não tem a seção database (dsn, ou host/user/dbname). Crie o arquivo ou defina a variável e tente de novo"
+ ],
+ "DSL 语法错误：缺少右括号 ')'": [
+  "DSL syntax error: missing closing parenthesis ')'",
+  "Erro de sintaxe na DSL: falta o parêntese de fechamento ')'"
+ ],
+ "DSL 语法错误：表达式不完整": [
+  "DSL syntax error: incomplete expression",
+  "Erro de sintaxe na DSL: expressão incompleta"
+ ],
+ "DSL 语法错误：意外的 token '%s'": [
+  "DSL syntax error: unexpected token '%s'",
+  "Erro de sintaxe na DSL: token inesperado '%s'"
+ ],
+ "DSL 语法错误：意外的内容 '%s'": [
+  "DSL syntax error: unexpected content '%s'",
+  "Erro de sintaxe na DSL: conteúdo inesperado '%s'"
+ ],
+ "task_id 需要整数值: %s": [
+  "task_id must be an integer: %s",
+  "task_id precisa ser um número inteiro: %s"
+ ],
+ "company_id 需要整数值: %s": [
+  "company_id must be an integer: %s",
+  "company_id precisa ser um número inteiro: %s"
+ ],
+ "字段 %s 需要整数值: %s": [
+  "Field %s must be an integer: %s",
+  "O campo %s precisa ser um número inteiro: %s"
+ ],
+ "字段 %s 不支持运算符 %s": [
+  "Field %s does not support the operator %s",
+  "O campo %s não aceita o operador %s"
+ ],
+ "数组字段 %s 不支持运算符 %s": [
+  "Array field %s does not support the operator %s",
+  "O campo de lista %s não aceita o operador %s"
+ ],
+ "字符串字段 %s 不支持运算符 %s": [
+  "Text field %s does not support the operator %s",
+  "O campo de texto %s não aceita o operador %s"
+ ],
+ "未知字段: %s": [
+  "Unknown field: %s",
+  "Campo desconhecido: %s"
+ ],
+ "域名(全等)": [
+  "Domain (exact)",
+  "Domínio (exato)"
+ ],
+ "IP(全等)": [
+  "IP (exact)",
+  "IP (exato)"
+ ],
+ "URL(全等)": [
+  "URL (exact)",
+  "URL (exata)"
+ ],
+ "域名(模糊)": [
+  "Domain (partial)",
+  "Domínio (parcial)"
+ ],
+ "IP(模糊)": [
+  "IP (partial)",
+  "IP (parcial)"
+ ],
+ "URL(模糊)": [
+  "URL (partial)",
+  "URL (parcial)"
+ ],
+ "CIDR 网段": [
+  "CIDR range",
+  "Faixa CIDR"
+ ],
+ "命中资产拦截规则 [%s: %s]": [
+  "Matched the asset blocking rule [%s: %s]",
+  "Corresponde à regra de bloqueio de ativos [%s: %s]"
+ ],
+ "资产#%d[%s] %s": [
+  "Asset #%d[%s] %s",
+  "Ativo #%d[%s] %s"
+ ],
+ "不在任务允许(白名单)范围内，不允许测试": [
+  "Outside the task allowlist; testing is not allowed",
+  "Fora da lista permitida da tarefa; o teste não é permitido"
+ ],
+ "分页位置无效，请重新搜索": [
+  "Invalid page position; search again",
+  "Posição de página inválida; pesquise de novo"
+ ],
+ "不支持的引用类型": [
+  "Unsupported reference type",
+  "Tipo de referência não aceito"
+ ],
+ "企业范围第 %d 条原始值过长: 最多 %d 个字符": [
+  "Company scope entry %d is too long: at most %d characters",
+  "O item %d do escopo da empresa é longo demais: no máximo %d caracteres"
+ ],
+ "重新计算企业归属失败: %w": [
+  "Could not recalculate which company the assets belong to: %w",
+  "Não foi possível recalcular a empresa dos ativos: %w"
+ ],
+ "企业范围第 %d 条规范化值过长: 最多 %d 个字符": [
+  "Company scope entry %d is too long after normalization: at most %d characters",
+  "O item %d do escopo da empresa ficou longo demais depois de normalizado: no máximo %d caracteres"
+ ],
+ "%d 条资产的 ip 字段不是合法 IP，已跳过 IP/CIDR 范围匹配（这些资产不会被网段规则归属到企业）：%s": [
+  "%d assets have an invalid IP and were skipped when matching IP/CIDR ranges, so no range assigns them to a company: %s",
+  "%d ativos têm IP inválido e foram ignorados na comparação com faixas de IP/CIDR, então nenhuma faixa os associa a uma empresa: %s"
+ ],
+ "企业范围包含 %d 条无效规则，未覆盖原有范围": [
+  "The company scope has %d invalid rules; the previous scope was kept",
+  "O escopo da empresa tem %d regras inválidas; o escopo anterior foi mantido"
+ ],
+ "%q 不是有效的 %s 范围": [
+  "%q is not a valid %s scope",
+  "%q não é um escopo %s válido"
+ ],
+ "ICP 不能为空": [
+  "ICP cannot be empty",
+  "O ICP não pode ficar vazio"
+ ],
+ "企业关键词不能为空": [
+  "The company keyword cannot be empty",
+  "A palavra-chave da empresa não pode ficar vazia"
+ ],
+ "不支持的范围类型: %s": [
+  "Unsupported scope type: %s",
+  "Tipo de escopo não aceito: %s"
+ ],
+ "空行": [
+  "Empty line",
+  "Linha vazia"
+ ],
+ "无效 CIDR: %s": [
+  "Invalid CIDR: %s",
+  "CIDR inválido: %s"
+ ],
+ "无效 IP: %s": [
+  "Invalid IP: %s",
+  "IP inválido: %s"
+ ],
+ "主机名为空": [
+  "The host name is empty",
+  "O nome do host está vazio"
+ ],
+ "缺少主机名": [
+  "Missing host name",
+  "Falta o nome do host"
+ ],
+ "域名超过 253 个字符": [
+  "The domain has more than 253 characters",
+  "O domínio tem mais de 253 caracteres"
+ ],
+ "域名至少需要两个标签": [
+  "The domain needs at least two parts",
+  "O domínio precisa de pelo menos duas partes"
+ ],
+ "域名标签无效": [
+  "Invalid domain part",
+  "Parte do domínio inválida"
+ ],
+ "域名包含无效字符": [
+  "The domain has invalid characters",
+  "O domínio tem caracteres inválidos"
+ ],
+ "网段过宽(IPv4 需 >= /16): %s": [
+  "Range too wide (IPv4 must be /16 or narrower): %s",
+  "Faixa ampla demais (IPv4 precisa ser /16 ou menor): %s"
+ ],
+ "网段过宽(IPv6 需 >= /32): %s": [
+  "Range too wide (IPv6 must be /32 or narrower): %s",
+  "Faixa ampla demais (IPv6 precisa ser /32 ou menor): %s"
+ ],
+ "无法识别为有效域名/IP/CIDR: %s": [
+  "Not a valid domain, IP or CIDR: %s",
+  "Não é um domínio, IP ou CIDR válido: %s"
+ ],
+ "IP 段请用 CIDR 表示(如 1.2.3.0/24): %s": [
+  "Write IP ranges as CIDR (such as 1.2.3.0/24): %s",
+  "Escreva faixas de IP como CIDR (por exemplo, 1.2.3.0/24): %s"
+ ],
+ "不能用裸 TLD 作为范围: %s": [
+  "A bare TLD cannot be used as scope: %s",
+  "Um TLD sozinho não pode ser usado como escopo: %s"
+ ],
+ "内置默认": [
+  "Built-in default",
+  "Padrão de fábrica"
+ ],
+ "恢复为内置默认": [
+  "Restored to the built-in default",
+  "Restaurado para o padrão de fábrica"
+ ],
+ "kind 必须是 allow 或 deny": [
+  "kind must be allow or deny",
+  "kind precisa ser allow ou deny"
+ ],
+ "约束不存在": [
+  "Constraint not found",
+  "Restrição não encontrada"
+ ],
+ "目标拆解": [
+  "Goals",
+  "Goals"
+ ],
+ "把渗透任务目标拆解成若干独立、可验证的子目标。": [
+  "Splits the task goal into independent goals that can be verified.",
+  "Divide o objetivo da tarefa em objetivos independentes que podem ser verificados."
+ ],
+ "任务描述（测试对象/背景）": [
+  "Task description (target and background)",
+  "Descrição da tarefa (alvo e contexto)"
+ ],
+ "测试 example.com 站点": [
+  "Test the example.com site",
+  "Testar o site example.com"
+ ],
+ "规划": [
+  "Planner",
+  "Planner"
+ ],
+ "读取态势、判定目标，只在确有未覆盖的新方向时补充探索意图（每任务一个规划循环）。": [
+  "Reads the current state, judges the goals, and adds intents only when there is a new direction to explore (one planning loop per task).",
+  "Lê a situação atual, avalia os objetivos e só cria intents quando há uma direção nova para explorar (um ciclo de planejamento por tarefa)."
+ ],
+ "任务总目标": [
+  "Overall task goal",
+  "Objetivo geral da tarefa"
+ ],
+ "拿下 example.com 的管理员权限": [
+  "Get administrator access to example.com",
+  "Obter acesso de administrador em example.com"
+ ],
+ "资产计数/类型分布摘要(可选)": [
+  "Summary of asset counts and types (optional)",
+  "Resumo da quantidade e dos tipos de ativos (opcional)"
+ ],
+ "主": [
+  "Main",
+  "Main"
+ ],
+ "人机接口：观察进展，把人的意图落成 hint 或高优先级意图。": [
+  "Talks to people: watches progress and turns what the person wants into hints or high-priority intents.",
+  "Conversa com as pessoas: acompanha o progresso e transforma o que a pessoa quer em hints ou intents de alta prioridade."
+ ],
+ "当前任务目标": [
+  "Current task goal",
+  "Objetivo atual da tarefa"
+ ],
+ "开局态势摘要(可选)": [
+  "Summary of the initial state (optional)",
+  "Resumo da situação inicial (opcional)"
+ ],
+ "已确认漏洞摘要(可选)": [
+  "Summary of confirmed findings (optional)",
+  "Resumo dos findings confirmados (opcional)"
+ ],
+ "执行": [
+  "Worker",
+  "Worker"
+ ],
+ "领取一条意图执行，把发现的事实/漏洞写回知识图谱后停止。": [
+  "Takes one intent, runs it, saves the facts and findings to the graph, and stops.",
+  "Pega um intent, executa, salva os fatos e findings no grafo e para."
+ ],
+ "记录代理地址(驱动 if 双文案)": [
+  "Recording proxy address (selects the text used)",
+  "Endereço do proxy de gravação (define o texto usado)"
+ ],
+ "worker 自我标识(可选)": [
+  "Name the Worker uses for itself (optional)",
+  "Nome que o Worker usa para si (opcional)"
+ ],
+ "平台操作助手：用工具管理任务(建/看/暂停/给提示)与资产，并可创建/修改 skill、自定义工具、MCP。": [
+  "Platform assistant: manages tasks (create, view, pause, hint) and assets with tools, and can create or change skills, custom tools and MCP servers.",
+  "Assistente da plataforma: gerencia tarefas (criar, ver, pausar, orientar) e ativos com tools, e pode criar ou alterar skills, tools próprias e servidores MCP."
+ ],
+ "渗透测试": [
+  "Pentest",
+  "Pentest"
+ ],
+ "独立渗透 agent：一人从侦察→找攻击面→深入利用→验证→收尾走完整条链，自己规划、自己执行、自己对抗式验证。": [
+  "Standalone pentest agent: does the whole chain alone, from recon and attack surface to exploitation, verification and wrap-up. It plans, executes and challenges its own results.",
+  "Agent de pentest independente: faz sozinho a cadeia inteira, do reconhecimento e superfície de ataque até exploração, verificação e encerramento. Planeja, executa e contesta os próprios resultados."
+ ],
+ "[内置] 政府网站 (.gov)": [
+  "[Built-in] Government sites (.gov)",
+  "[Padrão] Sites de governo (.gov)"
+ ],
+ "[内置] 政府网站 (.gov.cn)": [
+  "[Built-in] Government sites (.gov.cn)",
+  "[Padrão] Sites de governo (.gov.cn)"
+ ],
+ "[内置] 教育网站 (.edu)": [
+  "[Built-in] Education sites (.edu)",
+  "[Padrão] Sites de educação (.edu)"
+ ],
+ "[内置] 教育网站 (.edu.cn)": [
+  "[Built-in] Education sites (.edu.cn)",
+  "[Padrão] Sites de educação (.edu.cn)"
+ ],
+ "[内置] 递归强制删除 rm -rf": [
+  "[Built-in] Forced recursive delete rm -rf",
+  "[Padrão] Exclusão recursiva forçada rm -rf"
+ ],
+ "禁止执行递归强制删除（rm -rf / rm --recursive），可能永久损坏系统或靶机环境": [
+  "Forced recursive delete (rm -rf / rm --recursive) is forbidden; it can permanently damage the system or the lab",
+  "A exclusão recursiva forçada (rm -rf / rm --recursive) é proibida; ela pode danificar o sistema ou o laboratório de forma permanente"
+ ],
+ "[内置] 删除系统关键目录": [
+  "[Built-in] Delete critical system folders",
+  "[Padrão] Excluir pastas críticas do sistema"
+ ],
+ "禁止删除系统关键路径": [
+  "Deleting critical system paths is forbidden",
+  "É proibido excluir caminhos críticos do sistema"
+ ],
+ "[内置] 磁盘格式化 mkfs": [
+  "[Built-in] Format disk mkfs",
+  "[Padrão] Formatar disco mkfs"
+ ],
+ "禁止格式化磁盘（mkfs）": [
+  "Formatting disks (mkfs) is forbidden",
+  "É proibido formatar discos (mkfs)"
+ ],
+ "[内置] 覆写磁盘设备 dd": [
+  "[Built-in] Overwrite disk devices dd",
+  "[Padrão] Sobrescrever discos dd"
+ ],
+ "禁止使用 dd 覆写磁盘设备": [
+  "Overwriting disk devices with dd is forbidden",
+  "É proibido sobrescrever discos com dd"
+ ],
+ "[内置] Fork 炸弹": [
+  "[Built-in] Fork bomb",
+  "[Padrão] Fork bomb"
+ ],
+ "禁止执行 Fork 炸弹": [
+  "Fork bombs are forbidden",
+  "Fork bombs são proibidas"
+ ],
+ "[内置] 关机 / 重启": [
+  "[Built-in] Shut down / restart",
+  "[Padrão] Desligar / reiniciar"
+ ],
+ "禁止执行关机或重启命令": [
+  "Shutdown and restart commands are forbidden",
+  "Comandos de desligar ou reiniciar são proibidos"
+ ],
+ "[内置] 杀死全部进程": [
+  "[Built-in] Kill all processes",
+  "[Padrão] Encerrar todos os processos"
+ ],
+ "禁止 kill -9 -1 或 killall -9（杀死所有进程）": [
+  "kill -9 -1 and killall -9 (kill every process) are forbidden",
+  "kill -9 -1 e killall -9 (encerrar todos os processos) são proibidos"
+ ],
+ "[内置] 磁盘擦除 shred / wipe": [
+  "[Built-in] Wipe disk shred / wipe",
+  "[Padrão] Apagar disco shred / wipe"
+ ],
+ "禁止对磁盘设备执行 shred/wipe 擦除": [
+  "Wiping disk devices with shred/wipe is forbidden",
+  "É proibido apagar discos com shred/wipe"
+ ],
+ "[内置] 清空防火墙规则": [
+  "[Built-in] Flush firewall rules",
+  "[Padrão] Limpar regras do firewall"
+ ],
+ "禁止清空防火墙规则（iptables -F / nft flush）": [
+  "Flushing firewall rules (iptables -F / nft flush) is forbidden",
+  "É proibido limpar as regras do firewall (iptables -F / nft flush)"
+ ],
+ "[内置] SQL DROP DATABASE / TABLE / SCHEMA": [
+  "[Built-in] SQL DROP DATABASE / TABLE / SCHEMA",
+  "[Padrão] SQL DROP DATABASE / TABLE / SCHEMA"
+ ],
+ "禁止执行 DROP 操作，可能不可逆地销毁数据库对象": [
+  "DROP is forbidden; it can destroy database objects for good",
+  "DROP é proibido; ele pode destruir objetos do banco sem volta"
+ ],
+ "[内置] SQL TRUNCATE": [
+  "[Built-in] SQL TRUNCATE",
+  "[Padrão] SQL TRUNCATE"
+ ],
+ "禁止执行 TRUNCATE，可能清空数据表所有数据": [
+  "TRUNCATE is forbidden; it can erase all data in a table",
+  "TRUNCATE é proibido; ele pode apagar todos os dados de uma tabela"
+ ],
+ "[内置] MongoDB drop / dropDatabase": [
+  "[Built-in] MongoDB drop / dropDatabase",
+  "[Padrão] MongoDB drop / dropDatabase"
+ ],
+ "禁止执行 MongoDB drop 操作": [
+  "MongoDB drop is forbidden",
+  "O drop do MongoDB é proibido"
+ ],
+ "[内置] Redis FLUSHALL / FLUSHDB": [
+  "[Built-in] Redis FLUSHALL / FLUSHDB",
+  "[Padrão] Redis FLUSHALL / FLUSHDB"
+ ],
+ "禁止执行 Redis FLUSHALL / FLUSHDB，可能清空全部缓存数据": [
+  "Redis FLUSHALL / FLUSHDB is forbidden; it can erase all cached data",
+  "Redis FLUSHALL / FLUSHDB é proibido; ele pode apagar todos os dados em cache"
+ ],
+ "[内置] curl / wget 发送 DELETE 请求": [
+  "[Built-in] DELETE requests with curl / wget",
+  "[Padrão] Requests DELETE com curl / wget"
+ ],
+ "禁止通过 curl/wget 发送 HTTP DELETE 请求，可能删除目标系统数据": [
+  "HTTP DELETE requests with curl/wget are forbidden; they can delete target data",
+  "Requests HTTP DELETE com curl/wget são proibidos; eles podem excluir dados do alvo"
+ ],
+ "[内置] Python HTTP 客户端 DELETE（requests/httpx/aiohttp）": [
+  "[Built-in] DELETE with Python HTTP clients (requests/httpx/aiohttp)",
+  "[Padrão] DELETE com clientes HTTP em Python (requests/httpx/aiohttp)"
+ ],
+ "禁止使用 Python HTTP 客户端发送 DELETE 请求": [
+  "DELETE requests with Python HTTP clients are forbidden",
+  "Requests DELETE com clientes HTTP em Python são proibidos"
+ ],
+ "[内置] 脚本中声明 HTTP DELETE 方法（JS/通用）": [
+  "[Built-in] HTTP DELETE method in scripts (JS/generic)",
+  "[Padrão] Método HTTP DELETE em scripts (JS/genérico)"
+ ],
+ "禁止在脚本中声明并发送 HTTP DELETE 请求": [
+  "Scripts that send HTTP DELETE requests are forbidden",
+  "Scripts que enviam requests HTTP DELETE são proibidos"
+ ],
+ "[内置] 批量清空 / 清除接口路径": [
+  "[Built-in] Bulk clear / purge endpoints",
+  "[Padrão] Endpoints de limpeza em massa"
+ ],
+ "禁止调用批量清空或销毁类接口（/clear /wipe /flush /purge 等）": [
+  "Calling bulk clear or destroy endpoints (/clear /wipe /flush /purge and so on) is forbidden",
+  "É proibido chamar endpoints de limpeza ou destruição em massa (/clear /wipe /flush /purge etc.)"
+ ],
+ "[内置] 破坏性系统命令": [
+  "[Built-in] Destructive system commands",
+  "[Padrão] Comandos destrutivos do sistema"
+ ],
+ "破坏性命令被拒绝（rm -rf / / mkfs / dd / fork bomb / 关机重启 / 覆写磁盘设备）": [
+  "Destructive command refused (rm -rf / / mkfs / dd / fork bomb / shutdown or restart / overwriting disks)",
+  "Comando destrutivo recusado (rm -rf / / mkfs / dd / fork bomb / desligar ou reiniciar / sobrescrever discos)"
+ ],
+ "[内置] 数据外泄管道": [
+  "[Built-in] Data exfiltration pipe",
+  "[Padrão] Envio de dados para fora"
+ ],
+ "疑似数据外泄管道被拒绝（命令输出经 curl/wget/nc 外传）": [
+  "Possible data exfiltration refused (command output sent out with curl/wget/nc)",
+  "Possível envio de dados para fora recusado (saída de comando enviada com curl/wget/nc)"
+ ],
+ "[内置] 删除类接口路径": [
+  "[Built-in] Delete endpoints",
+  "[Padrão] Endpoints de exclusão"
+ ],
+ "禁止调用删除类接口（/delete /remove /unlink /erase 等），不论使用哪种 HTTP 方法——多数应用的删除接口用 GET/POST 就能触发，同样会真实删除目标数据": [
+  "Calling delete endpoints (/delete /remove /unlink /erase and so on) is forbidden with any HTTP method. In most applications GET or POST is enough to trigger them and really delete target data",
+  "É proibido chamar endpoints de exclusão (/delete /remove /unlink /erase etc.) com qualquer método HTTP. Na maioria das aplicações, GET ou POST já basta para acioná-los e excluir dados reais do alvo"
+ ],
+ "目标不存在": [
+  "Goal not found",
+  "Objetivo não encontrado"
+ ],
+ "已取消意图 #%d 的 Token 计量": [
+  "Token accounting for the cancelled intent #%d",
+  "Contagem de tokens do intent cancelado #%d"
+ ],
+ "未关联资产": [
+  "No linked asset",
+  "Sem ativo associado"
+ ],
+ "企业 #": [
+  "Company #",
+  "Empresa #"
+ ],
+ "本次复测已结束或尚未开始，请从漏洞详情发起新的复测": [
+  "This retest has ended or has not started; start a new one from the finding details",
+  "Este retest já terminou ou ainda não começou; inicie outro pelos detalhes do finding"
+ ],
+ "复测 #%d · %s": [
+  "Retest #%d · %s",
+  "Retest #%d · %s"
+ ],
+ "请复测漏洞 #%d": [
+  "Retest finding #%d",
+  "Faça o retest do finding #%d"
+ ],
+ "verdict 必须为 reproduced / fixed / inconclusive": [
+  "verdict must be reproduced / fixed / inconclusive",
+  "verdict precisa ser reproduced / fixed / inconclusive"
+ ],
+ "summary 与 evidence 不能为空；无法确认时说明实际检查及阻塞原因": [
+  "summary and evidence cannot be empty; if you cannot confirm, describe what was checked and what blocked it",
+  "summary e evidence não podem ficar vazios; se não der para confirmar, descreva o que foi verificado e o que impediu"
+ ],
+ "复测结论过长（summary ≤ 16KB，evidence ≤ 128KB）": [
+  "The retest conclusion is too long (summary ≤ 16KB, evidence ≤ 128KB)",
+  "A conclusão do retest é longa demais (summary ≤ 16KB, evidence ≤ 128KB)"
+ ],
+ "流量证据已变更，请刷新后重试": [
+  "The traffic evidence changed; refresh and try again",
+  "A evidência de tráfego mudou; atualize e tente de novo"
+ ],
+ "漏洞不存在": [
+  "Finding not found",
+  "Finding não encontrado"
+ ],
+ "流量证据不存在": [
+  "Traffic evidence not found",
+  "Evidência de tráfego não encontrada"
+ ],
+ "traffic_id 不能为空": [
+  "traffic_id cannot be empty",
+  "traffic_id não pode ficar vazio"
+ ],
+ "无效的流量用途 %q": [
+  "Invalid traffic purpose %q",
+  "Finalidade de tráfego inválida %q"
+ ],
+ "证据快照元数据哈希不匹配": [
+  "The evidence snapshot metadata hash does not match",
+  "O hash dos metadados da evidência não confere"
+ ],
+ "无效的流量用途": [
+  "Invalid traffic purpose",
+  "Finalidade de tráfego inválida"
+ ],
+ "漏洞所属任务与探索记录不匹配": [
+  "The finding's task does not match the exploration record",
+  "A tarefa do finding não corresponde ao registro de exploração"
+ ],
+ "intent_id 必须是本任务的意图（关联任务意图只读）": [
+  "intent_id must belong to this task (intents of linked tasks are read-only)",
+  "intent_id precisa ser desta tarefa (intents de tarefas associadas são somente leitura)"
+ ],
+ "任务已被删除或归档": [
+  "The task was deleted or archived",
+  "A tarefa foi excluída ou arquivada"
+ ],
+ "对应会话或执行记录已被删除或不存在": [
+  "The conversation or run record was deleted or does not exist",
+  "A conversa ou o registro de execução foi excluído ou não existe"
+ ],
+ "未找到可唯一关联的原始工具调用；记录可能已删除，或旧审批没有保存关联 ID": [
+  "The original tool call could not be identified. The record may have been deleted, or this older approval did not save the link",
+  "Não foi possível identificar a chamada de tool original. O registro pode ter sido excluído, ou esta aprovação antiga não salvou a ligação"
+ ],
+ "通知渠道不存在": [
+  "Notification channel not found",
+  "Canal de notificação não encontrado"
+ ],
+ "限流值不能为负": [
+  "The rate limit cannot be negative",
+  "O limite de envio não pode ser negativo"
+ ],
+ "渠道已停用": [
+  "The channel is disabled",
+  "O canal está desativado"
+ ],
+ "序列化通知事件快照失败: %w": [
+  "Could not save the notification event: %w",
+  "Não foi possível salvar o evento de notificação: %w"
+ ],
+ "投递 %d 不存在或当前状态不允许重发": [
+  "Delivery %d does not exist or cannot be sent again in its current state",
+  "A entrega %d não existe ou não pode ser reenviada no estado atual"
+ ],
+ "当前会话已有旁路问题正在回答": [
+  "A side question is already being answered in this conversation",
+  "Já há uma pergunta paralela sendo respondida nesta conversa"
+ ],
+ "旁路父会话已删除或归档": [
+  "The parent conversation of this side question was deleted or archived",
+  "A conversa principal desta pergunta paralela foi excluída ou arquivada"
+ ],
+ "同一请求 ID 不能用于不同问题": [
+  "The same request ID cannot be used for different questions",
+  "O mesmo ID de request não pode ser usado em perguntas diferentes"
+ ],
+ "任务分类 %d 已删除，已恢复为未分类": [
+  "Task category %d was deleted; restored as uncategorized",
+  "A categoria de tarefa %d foi excluída; restaurada sem categoria"
+ ],
+ "任务企业 %d 已删除，企业关联已跳过": [
+  "Task company %d was deleted; the link was skipped",
+  "A empresa %d da tarefa foi excluída; a associação foi ignorada"
+ ],
+ "LLM 配置 %d 已删除，已从任务配置中移除": [
+  "LLM profile %d was deleted and removed from the task",
+  "O perfil de LLM %d foi excluído e removido da tarefa"
+ ],
+ "资产 %d 的企业 %d 已删除，已恢复为未归属": [
+  "Asset %d: company %d was deleted; restored without a company",
+  "Ativo %d: a empresa %d foi excluída; restaurado sem empresa"
+ ],
+ "资产 ID %d 已被占用，恢复为 %d": [
+  "Asset ID %d is in use; restored as %d",
+  "O ID de ativo %d já está em uso; restaurado como %d"
+ ],
+ "来源任务 %d 不可用，继承关系已跳过": [
+  "Source task %d is not available; the link was skipped",
+  "A tarefa de origem %d não está disponível; a ligação foi ignorada"
+ ],
+ "企业 %d 已删除，关联范围已跳过": [
+  "Company %d was deleted; the linked scope was skipped",
+  "A empresa %d foi excluída; o escopo associado foi ignorado"
+ ],
+ "LLM 配置 %d 已删除，配置链项已跳过": [
+  "LLM profile %d was deleted; the chain item was skipped",
+  "O perfil de LLM %d foi excluído; o item da cadeia foi ignorado"
+ ],
+ "任务归档期间审批已超时": [
+  "The approval timed out while the task was archived",
+  "A aprovação expirou enquanto a tarefa estava arquivada"
+ ],
+ "用户在测试资产页手工新增": [
+  "Added by the user on the test assets page",
+  "Adicionado pelo usuário na página de ativos de teste"
+ ],
+ "%w: 第 %d 条范围无效: %v": [
+  "%w: scope entry %d is invalid: %v",
+  "%w: o item %d do escopo é inválido: %v"
+ ],
+ "%w: 无效 IP: %s": [
+  "%w: invalid IP: %s",
+  "%w: IP inválido: %s"
+ ],
+ "需要 task_id": [
+  "task_id is required",
+  "task_id é obrigatório"
+ ],
+ "value 不能为空": [
+  "value cannot be empty",
+  "value não pode ficar vazio"
+ ],
+ "company store 未启用": [
+  "The company store is not enabled",
+  "O cadastro de empresas não está ativo"
+ ],
+ "company 不存在: %s（先用 list_companies 确认，或建好企业）": [
+  "company not found: %s (check with list_companies or create it first)",
+  "company não encontrada: %s (confira com list_companies ou crie antes)"
+ ],
+ "无效根域: %s": [
+  "Invalid root domain: %s",
+  "Domínio raiz inválido: %s"
+ ],
+ "无效子域: %s": [
+  "Invalid subdomain: %s",
+  "Subdomínio inválido: %s"
+ ],
+ "无效 ip/cidr: %s": [
+  "Invalid ip/cidr: %s",
+  "ip/cidr inválido: %s"
+ ],
+ "不支持的 kind: %s（company/root_domain/subdomain/ip/cidr/icp/keyword）": [
+  "Unsupported kind: %s (company/root_domain/subdomain/ip/cidr/icp/keyword)",
+  "kind não aceito: %s (company/root_domain/subdomain/ip/cidr/icp/keyword)"
+ ],
+ "证据正文校验失败: %s": [
+  "Evidence body check failed: %s",
+  "A verificação do body da evidência falhou: %s"
+ ],
+ "正文不完整: 预期 %d 字节，读取 %d 字节": [
+  "Incomplete body: expected %d bytes, read %d bytes",
+  "Body incompleto: esperados %d bytes, lidos %d bytes"
+ ],
+ "原始流量正文哈希不匹配": [
+  "The hash of the original traffic body does not match",
+  "O hash do body original do tráfego não confere"
+ ],
+ "side 必须为 request 或 response": [
+  "side must be request or response",
+  "side precisa ser request ou response"
+ ],
+ "归档证据快照元数据哈希不匹配": [
+  "The archived evidence metadata hash does not match",
+  "O hash dos metadados da evidência arquivada não confere"
+ ],
+ "工作已取消，平台安全管控阻止执行": [
+  "The work was cancelled; the platform blocked the execution",
+  "O trabalho foi cancelado; a plataforma impediu a execução"
+ ],
+ "人工审批未通过（用户拒绝或审批超时）": [
+  "The approval was not granted (refused by the user or timed out)",
+  "A aprovação não foi concedida (recusada pelo usuário ou expirada)"
+ ],
+ "模型输出无法解析,按失败策略处理": [
+  "The model output could not be read; the failure policy was applied",
+  "Não foi possível ler a saída do modelo; a política de falha foi aplicada"
+ ],
+ "放行": [
+  "Allow",
+  "Permitir"
+ ],
+ "拦截": [
+  "Block",
+  "Bloquear"
+ ],
+ "转人工审批": [
+  "Ask a person",
+  "Pedir aprovação"
+ ],
+ "工具 %s 请求审批 (#%d)": [
+  "Tool %s is asking for approval (#%d)",
+  "A tool %s pede aprovação (#%d)"
+ ],
+ "工作已取消": [
+  "The work was cancelled",
+  "O trabalho foi cancelado"
+ ],
+ "执行前工作已取消": [
+  "The work was cancelled before running",
+  "O trabalho foi cancelado antes de rodar"
+ ],
+ "审批超时，按超时策略处理": [
+  "The approval timed out; the timeout policy was applied",
+  "A aprovação expirou; a política de timeout foi aplicada"
+ ],
+ "审批已处理或不存在，请刷新记录": [
+  "The approval was already handled or does not exist; refresh the list",
+  "A aprovação já foi tratada ou não existe; atualize a lista"
+ ],
+ "人工拒绝执行": [
+  "Refused by a person",
+  "Recusado por uma pessoa"
+ ],
+ "人工允许执行": [
+  "Allowed by a person",
+  "Permitido por uma pessoa"
+ ],
+ "工具参数不是有效 JSON": [
+  "The tool arguments are not valid JSON",
+  "Os argumentos da tool não são um JSON válido"
+ ],
+ "执行结束但未收到工具结果": [
+  "The run ended without a tool result",
+  "A execução terminou sem um resultado da tool"
+ ],
+ "LLM 轮询：所有配置均不可用": [
+  "LLM rotation: no profile is available",
+  "Rodízio de LLM: nenhum perfil está disponível"
+ ],
+ "缺少 Webhook 地址": [
+  "Missing webhook address",
+  "Falta o endereço do webhook"
+ ],
+ "Webhook 地址无效: %w": [
+  "Invalid webhook address: %w",
+  "Endereço do webhook inválido: %w"
+ ],
+ "查看详情": [
+  "View details",
+  "Ver detalhes"
+ ],
+ "解析钉钉响应失败: %w (%s)": [
+  "Could not read the DingTalk response: %w (%s)",
+  "Não foi possível ler a resposta do DingTalk: %w (%s)"
+ ],
+ "钉钉返回错误 %d: %s": [
+  "DingTalk returned error %d: %s",
+  "O DingTalk retornou o erro %d: %s"
+ ],
+ "解析 Webhook 地址失败: %s": [
+  "Could not read the webhook address: %s",
+  "Não foi possível ler o endereço do webhook: %s"
+ ],
+ "地址无法解析（%s）": [
+  "The address could not be read (%s)",
+  "Não foi possível ler o endereço (%s)"
+ ],
+ "只支持 http/https，收到 %q": [
+  "Only http/https is supported, received %q",
+  "Só http/https é aceito, recebido %q"
+ ],
+ "拒绝投递到本机/链路本地地址 %s（如确需投递到本机服务，设置 %s=1）": [
+  "Delivery to the local or link-local address %s was refused (to allow a service on this machine, set %s=1)",
+  "A entrega para o endereço local %s foi recusada (para permitir um serviço nesta máquina, defina %s=1)"
+ ],
+ "缺少 SMTP 服务器地址": [
+  "Missing SMTP server address",
+  "Falta o endereço do servidor SMTP"
+ ],
+ "SMTP 端口无效（应为 1-65535）": [
+  "Invalid SMTP port (use 1-65535)",
+  "Porta SMTP inválida (use 1-65535)"
+ ],
+ "缺少发件人地址": [
+  "Missing sender address",
+  "Falta o endereço do remetente"
+ ],
+ "至少需要一个收件人地址": [
+  "At least one recipient is required",
+  "É preciso pelo menos um destinatário"
+ ],
+ "STARTTLS 失败: %w": [
+  "STARTTLS failed: %w",
+  "O STARTTLS falhou: %w"
+ ],
+ "拒发凭据：连接未加密。请启用 TLS，或改用 465 端口(隐式 TLS)，或把「启用 TLS」勾上 (%w)": [
+  "Credentials were not sent because the connection is not encrypted. Turn on TLS or use port 465 (implicit TLS) (%w)",
+  "As credenciais não foram enviadas porque a conexão não é criptografada. Ative o TLS ou use a porta 465 (TLS implícito) (%w)"
+ ],
+ "SMTP 认证失败: %w": [
+  "SMTP authentication failed: %w",
+  "A autenticação SMTP falhou: %w"
+ ],
+ "发件人 %s 被拒": [
+  "Sender %s was refused",
+  "O remetente %s foi recusado"
+ ],
+ "收件人 %s 被拒": [
+  "Recipient %s was refused",
+  "O destinatário %s foi recusado"
+ ],
+ "SMTP DATA 失败: %w": [
+  "SMTP DATA failed: %w",
+  "O SMTP DATA falhou: %w"
+ ],
+ "写入邮件正文失败: %w": [
+  "Could not write the email body: %w",
+  "Não foi possível escrever o corpo do e-mail: %w"
+ ],
+ "提交邮件失败: %w": [
+  "Could not send the email: %w",
+  "Não foi possível enviar o e-mail: %w"
+ ],
+ "连接 SMTP 服务器失败: %w": [
+  "Could not connect to the SMTP server: %w",
+  "Não foi possível conectar ao servidor SMTP: %w"
+ ],
+ "SMTP 握手失败: %w": [
+  "SMTP handshake failed: %w",
+  "A negociação SMTP falhou: %w"
+ ],
+ "(未命名漏洞)": [
+  "(unnamed finding)",
+  "(finding sem nome)"
+ ],
+ "解析飞书响应失败: %w (%s)": [
+  "Could not read the Feishu response: %w (%s)",
+  "Não foi possível ler a resposta do Feishu: %w (%s)"
+ ],
+ "飞书返回错误 %d: %s": [
+  "Feishu returned error %d: %s",
+  "O Feishu retornou o erro %d: %s"
+ ],
+ "在平台中查看全部": [
+  "View all in the platform",
+  "Ver tudo na plataforma"
+ ],
+ "\n**状态变更**：%s → %s": [
+  "\n**Status change**: %s → %s",
+  "\n**Mudança de status**: %s → %s"
+ ],
+ "\n**类型**：%s": [
+  "\n**Type**: %s",
+  "\n**Tipo**: %s"
+ ],
+ "\n**资产**：%s": [
+  "\n**Assets**: %s",
+  "\n**Ativos**: %s"
+ ],
+ "\n**摘要**：%s": [
+  "\n**Summary**: %s",
+  "\n**Resumo**: %s"
+ ],
+ "最低级别 %q 无效，可选：low / medium / high / critical，或留空表示不限": [
+  "Invalid minimum level %q; use low / medium / high / critical, or leave it empty for no limit",
+  "Nível mínimo %q inválido; use low / medium / high / critical, ou deixe vazio para não limitar"
+ ],
+ "无法解析目标地址 %q": [
+  "Could not read the destination address %q",
+  "Não foi possível ler o endereço de destino %q"
+ ],
+ "重定向次数过多": [
+  "Too many redirects",
+  "Redirecionamentos demais"
+ ],
+ "拒绝跨主机重定向（%s → %s）": [
+  "Redirect to another host refused (%s → %s)",
+  "Redirecionamento para outro host recusado (%s → %s)"
+ ],
+ "构造请求体失败: %w": [
+  "Could not build the request body: %w",
+  "Não foi possível montar o body do request: %w"
+ ],
+ "请求地址非法: %s": [
+  "Invalid request address: %s",
+  "Endereço do request inválido: %s"
+ ],
+ "请求失败: %s": [
+  "Request failed: %s",
+  "O request falhou: %s"
+ ],
+ "读取响应失败: %w": [
+  "Could not read the response: %w",
+  "Não foi possível ler a resposta: %w"
+ ],
+ "对方限流或超时 (HTTP %d): %s": [
+  "The other side is limiting requests or timed out (HTTP %d): %s",
+  "O destino está limitando requests ou demorou demais (HTTP %d): %s"
+ ],
+ "对方服务异常 (HTTP %d): %s": [
+  "The other side had an error (HTTP %d): %s",
+  "O destino teve um erro (HTTP %d): %s"
+ ],
+ "对方拒绝请求 (HTTP %d): %s": [
+  "The other side refused the request (HTTP %d): %s",
+  "O destino recusou o request (HTTP %d): %s"
+ ],
+ "(地址不可解析)": [
+  "(unreadable address)",
+  "(endereço ilegível)"
+ ],
+ "%s %s: 未知错误": [
+  "%s %s: unknown error",
+  "%s %s: erro desconhecido"
+ ],
+ "漏洞汇总 · 共 %d 条": [
+  "Findings summary · %d in total",
+  "Resumo de findings · %d no total"
+ ],
+ "漏洞通知": [
+  "Finding notification",
+  "Notificação de finding"
+ ],
+ "\n[在平台中查看全部](%s)\n": [
+  "\n[View all in the platform](%s)\n",
+  "\n[Ver tudo na plataforma](%s)\n"
+ ],
+ "**近 %d 分钟新增 %d 个漏洞**": [
+  "**%[2]d new findings in the last %[1]d minutes**",
+  "**%[2]d findings novos nos últimos %[1]d minutos**"
+ ],
+ "**新增 %d 个漏洞**": [
+  "**%d new findings**",
+  "**%d findings novos**"
+ ],
+ "（本条显示前 %d 条，其余 %d 条将在下一条消息继续）": [
+  "(This message shows the first %d; the other %d continue in the next message)",
+  "(Esta mensagem mostra os primeiros %d; os outros %d continuam na próxima)"
+ ],
+ "**状态变更**：%s → %s\n": [
+  "**Status change**: %s → %s\n",
+  "**Mudança de status**: %s → %s\n"
+ ],
+ "**类型**：%s\n": [
+  "**Type**: %s\n",
+  "**Tipo**: %s\n"
+ ],
+ "**资产**：%s\n": [
+  "**Assets**: %s\n",
+  "**Ativos**: %s\n"
+ ],
+ "**摘要**：%s\n": [
+  "**Summary**: %s\n",
+  "**Resumo**: %s\n"
+ ],
+ "[查看详情](%s)\n": [
+  "[View details](%s)\n",
+  "[Ver detalhes](%s)\n"
+ ],
+ "渠道类型 %q 未注册": [
+  "Channel type %q is not registered",
+  "O tipo de canal %q não está registrado"
+ ],
+ "字段 %s 的内容里含掩码标记 %q：该字段只能整体留空表示沿用、或整体提交新值，不能在结构体内部夹带掩码占位": [
+  "Field %s contains the mask marker %q. Leave the whole field unchanged to keep the saved value, or send a complete new value",
+  "O campo %s contém o marcador de máscara %q. Deixe o campo inteiro como está para manter o valor salvo, ou envie um valor novo completo"
+ ],
+ "🔴 严重": [
+  "🔴 Critical",
+  "🔴 Crítica"
+ ],
+ "🟠 高危": [
+  "🟠 High",
+  "🟠 Alta"
+ ],
+ "🟡 中危": [
+  "🟡 Medium",
+  "🟡 Média"
+ ],
+ "🔵 低危": [
+  "🔵 Low",
+  "🔵 Baixa"
+ ],
+ "待处理": [
+  "Open",
+  "Pendente"
+ ],
+ "处理中": [
+  "In progress",
+  "Em andamento"
+ ],
+ "已确认": [
+  "Confirmed",
+  "Confirmado"
+ ],
+ "已处理": [
+  "Handled",
+  "Tratado"
+ ],
+ "已修复": [
+  "Fixed",
+  "Corrigido"
+ ],
+ "误报": [
+  "False positive",
+  "Falso positivo"
+ ],
+ "忽略": [
+  "Ignored",
+  "Ignorado"
+ ],
+ "重复": [
+  "Duplicate",
+  "Duplicado"
+ ],
+ "风险接受": [
+  "Risk accepted",
+  "Risco aceito"
+ ],
+ "缺少 Bot Token": [
+  "Missing bot token",
+  "Falta o token do bot"
+ ],
+ "缺少 Chat ID": [
+  "Missing chat ID",
+  "Falta o ID do chat"
+ ],
+ "API 地址无效: %w": [
+  "Invalid API address: %w",
+  "Endereço da API inválido: %w"
+ ],
+ "解析 Telegram 响应失败: %w (%s)": [
+  "Could not read the Telegram response: %w (%s)",
+  "Não foi possível ler a resposta do Telegram: %w (%s)"
+ ],
+ "Telegram 限流: %s": [
+  "Telegram is limiting requests: %s",
+  "O Telegram está limitando requests: %s"
+ ],
+ "Telegram 返回错误 %d: %s": [
+  "Telegram returned error %d: %s",
+  "O Telegram retornou o erro %d: %s"
+ ],
+ "拼接 API 地址失败（API 地址：%s）": [
+  "Could not build the API address (API address: %s)",
+  "Não foi possível montar o endereço da API (endereço: %s)"
+ ],
+ "缺少目标 URL": [
+  "Missing destination URL",
+  "Falta a URL de destino"
+ ],
+ "目标 URL 无效: %w": [
+  "Invalid destination URL: %w",
+  "URL de destino inválida: %w"
+ ],
+ "不支持的方法 %s（可用 GET/POST/PUT/PATCH）": [
+  "Unsupported method %s (use GET/POST/PUT/PATCH)",
+  "Método %s não aceito (use GET/POST/PUT/PATCH)"
+ ],
+ "请求体模板语法错误: %w": [
+  "Syntax error in the request body template: %w",
+  "Erro de sintaxe no template do body do request: %w"
+ ],
+ "请求体模板渲染结果不是合法 JSON": [
+  "The request body template did not produce valid JSON",
+  "O template do body do request não gerou um JSON válido"
+ ],
+ "渲染请求体模板失败: %w": [
+  "Could not apply the request body template: %w",
+  "Não foi possível aplicar o template do body do request: %w"
+ ],
+ "解析企业微信响应失败: %w (%s)": [
+  "Could not read the WeCom response: %w (%s)",
+  "Não foi possível ler a resposta do WeCom: %w (%s)"
+ ],
+ "企业微信限流 %d: %s": [
+  "WeCom is limiting requests %d: %s",
+  "O WeCom está limitando requests %d: %s"
+ ],
+ "企业微信返回错误 %d: %s": [
+  "WeCom returned error %d: %s",
+  "O WeCom retornou o erro %d: %s"
+ ],
+ "# 漏洞发现汇总报告\n\n": [
+  "# Findings report\n\n",
+  "# Relatório de findings\n\n"
+ ],
+ "- **生成时间**：%s\n": [
+  "- **Generated at**: %s\n",
+  "- **Gerado em**: %s\n"
+ ],
+ "- **发现总数**：%d 个\n\n": [
+  "- **Total findings**: %d\n\n",
+  "- **Total de findings**: %d\n\n"
+ ],
+ "## 摘要\n\n": [
+  "## Summary\n\n",
+  "## Resumo\n\n"
+ ],
+ "严重": [
+  "Critical",
+  "Crítica"
+ ],
+ "高危": [
+  "High",
+  "Alta"
+ ],
+ "中危": [
+  "Medium",
+  "Média"
+ ],
+ "低危": [
+  "Low",
+  "Baixa"
+ ],
+ "_无匹配的漏洞。_\n": [
+  "_No matching findings._\n",
+  "_Nenhum finding corresponde._\n"
+ ],
+ "## 漏洞明细\n\n": [
+  "## Finding details\n\n",
+  "## Detalhes dos findings\n\n"
+ ],
+ "- **类别**：%s\n": [
+  "- **Type**: %s\n",
+  "- **Tipo**: %s\n"
+ ],
+ "- **状态**：%s\n": [
+  "- **Status**: %s\n",
+  "- **Status**: %s\n"
+ ],
+ "- **所属任务**：%s\n": [
+  "- **Task**: %s\n",
+  "- **Tarefa**: %s\n"
+ ],
+ "- **发现时间**：%s\n\n": [
+  "- **Found at**: %s\n\n",
+  "- **Encontrado em**: %s\n\n"
+ ],
+ "**详细报告：**\n\n": [
+  "**Detailed report:**\n\n",
+  "**Relatório detalhado:**\n\n"
+ ],
+ "- **严重等级**：%s\n": [
+  "- **Severity**: %s\n",
+  "- **Severidade**: %s\n"
+ ],
+ "## 详细报告\n\n": [
+  "## Detailed report\n\n",
+  "## Relatório detalhado\n\n"
+ ],
+ "名称": [
+  "Name",
+  "Nome"
+ ],
+ "类别": [
+  "Type",
+  "Tipo"
+ ],
+ "严重等级": [
+  "Severity",
+  "Severidade"
+ ],
+ "状态": [
+  "Status",
+  "Status"
+ ],
+ "所属任务": [
+  "Task",
+  "Tarefa"
+ ],
+ "发现时间": [
+  "Found at",
+  "Encontrado em"
+ ],
+ "概述": [
+  "Summary",
+  "Resumo"
+ ],
+ "流量证据数量": [
+  "Traffic evidence count",
+  "Quantidade de evidências de tráfego"
+ ],
+ "流量证据ID": [
+  "Traffic evidence IDs",
+  "IDs das evidências de tráfego"
+ ],
+ "\n## 关联流量证据\n\n": [
+  "\n## Linked traffic evidence\n\n",
+  "\n## Evidências de tráfego associadas\n\n"
+ ],
+ "证据版本：%d；绑定数量：%d。\n\n": [
+  "Evidence version: %d; linked items: %d.\n\n",
+  "Versão da evidência: %d; itens associados: %d.\n\n"
+ ],
+ "证据已变更，详细报告待更新。\n\n": [
+  "The evidence changed; the detailed report needs an update.\n\n",
+  "A evidência mudou; o relatório detalhado precisa ser atualizado.\n\n"
+ ],
+ "%d. **证据 #%d · %s** — `%s %s`，状态码 %d\n": [
+  "%d. **Evidence #%d · %s** — `%s %s`, status code %d\n",
+  "%d. **Evidência #%d · %s** — `%s %s`, código de status %d\n"
+ ],
+ "   [请求报文](evidence/%d/%d/request.http) · [响应报文](evidence/%d/%d/response.http)\n": [
+  "   [Request](evidence/%d/%d/request.http) · [Response](evidence/%d/%d/response.http)\n",
+  "   [Request](evidence/%d/%d/request.http) · [Response](evidence/%d/%d/response.http)\n"
+ ],
+ "# 渗透测试报告 — %s\n\n": [
+  "# Pentest report — %s\n\n",
+  "# Relatório de pentest — %s\n\n"
+ ],
+ "- **任务目标**：%s\n": [
+  "- **Task goal**: %s\n",
+  "- **Objetivo da tarefa**: %s\n"
+ ],
+ "- 确认发现：**%d** 个\n": [
+  "- Confirmed findings: **%d**\n",
+  "- Findings confirmados: **%d**\n"
+ ],
+ "## 发现\n\n": [
+  "## Findings\n\n",
+  "## Findings\n\n"
+ ],
+ "_本次未确认漏洞。_\n\n": [
+  "_No findings were confirmed in this task._\n\n",
+  "_Nenhum finding foi confirmado nesta tarefa._\n\n"
+ ],
+ "pattern 不能为空": [
+  "pattern cannot be empty",
+  "pattern não pode ficar vazio"
+ ],
+ "exact_ip 不是有效 IP 地址：%s": [
+  "exact_ip is not a valid IP address: %s",
+  "exact_ip não é um endereço IP válido: %s"
+ ],
+ "cidr 不是有效网段（形如 192.168.0.0/16）：%s": [
+  "cidr is not a valid range (such as 192.168.0.0/16): %s",
+  "cidr não é uma faixa válida (por exemplo, 192.168.0.0/16): %s"
+ ],
+ "kind 无效：%s": [
+  "Invalid kind: %s",
+  "kind inválido: %s"
+ ],
+ "请求正文过大": [
+  "The request body is too large",
+  "O body do request é grande demais"
+ ],
+ "企业名称已存在": [
+  "The company name already exists",
+  "O nome da empresa já existe"
+ ],
+ "通过资产 API 登记": [
+  "Added through the asset API",
+  "Adicionado pela API de ativos"
+ ],
+ "未授权": [
+  "Not signed in",
+  "Acesso não autorizado"
+ ],
+ "token 无效或已过期": [
+  "The session is invalid or has expired",
+  "A sessão é inválida ou expirou"
+ ],
+ "密码已设置": [
+  "The password is already set",
+  "A senha já foi definida"
+ ],
+ "密码不能为空": [
+  "The password cannot be empty",
+  "A senha não pode ficar vazia"
+ ],
+ "密码加密失败": [
+  "Could not encrypt the password",
+  "Não foi possível criptografar a senha"
+ ],
+ "保存失败: ": [
+  "Could not save: ",
+  "Não foi possível salvar: "
+ ],
+ "token 生成失败": [
+  "Could not create the session",
+  "Não foi possível criar a sessão"
+ ],
+ "请求格式错误": [
+  "Invalid request format",
+  "Formato do request inválido"
+ ],
+ "新密码不能为空": [
+  "The new password cannot be empty",
+  "A nova senha não pode ficar vazia"
+ ],
+ "密码未初始化，请先设置密码": [
+  "No password has been set yet; set one first",
+  "Nenhuma senha foi definida ainda; defina uma antes"
+ ],
+ "当前密码错误": [
+  "The current password is wrong",
+  "A senha atual está errada"
+ ],
+ "用户名或密码错误": [
+  "Wrong username or password",
+  "Usuário ou senha incorretos"
+ ],
+ "漏洞": [
+  "finding",
+  "finding"
+ ],
+ "资产": [
+  "asset",
+  "ativo"
+ ],
+ "企业": [
+  "company",
+  "empresa"
+ ],
+ "接口": [
+  "endpoint",
+  "endpoint"
+ ],
+ "应用": [
+  "app",
+  "app"
+ ],
+ "域名": [
+  "domain",
+  "domínio"
+ ],
+ "子域名": [
+  "subdomain",
+  "subdomínio"
+ ],
+ "服务": [
+  "service",
+  "serviço"
+ ],
+ "引用 ID 无效，请重新选择": [
+  "Invalid reference ID; select it again",
+  "ID de referência inválido; selecione de novo"
+ ],
+ "每条消息最多引用 10 条记录": [
+  "A message can reference at most 10 records",
+  "Uma mensagem pode referenciar no máximo 10 registros"
+ ],
+ "引用类型无效或搜索关键词超过 200 字": [
+  "Invalid reference type, or the search text has more than 200 characters",
+  "Tipo de referência inválido, ou o texto da busca tem mais de 200 caracteres"
+ ],
+ "引用数据暂不可用": [
+  "Reference data is not available right now",
+  "Os dados de referência não estão disponíveis agora"
+ ],
+ "引用的%s #%d 不存在或类型不匹配，请移除后重新选择": [
+  "The referenced %s #%d does not exist or has another type; remove it and select it again",
+  "A referência %s #%d não existe ou é de outro tipo; remova e selecione de novo"
+ ],
+ "引用内容过大，请减少引用记录后重试": [
+  "The referenced content is too large; use fewer references and try again",
+  "O conteúdo referenciado é grande demais; use menos referências e tente de novo"
+ ],
+ "[仅展示前 100 条，已截断]": [
+  "[Only the first 100 items are shown]",
+  "[Só os primeiros 100 itens são exibidos]"
+ ],
+ "scope 必须是 task / session / staging": [
+  "scope must be task / session / staging",
+  "scope precisa ser task / session / staging"
+ ],
+ "非法 id": [
+  "Invalid id",
+  "id inválido"
+ ],
+ "任务正在删除，无法上传附件": [
+  "The task is being deleted; files cannot be attached",
+  "A tarefa está sendo excluída; não é possível anexar arquivos"
+ ],
+ "建目录失败: ": [
+  "Could not create the folder: ",
+  "Não foi possível criar a pasta: "
+ ],
+ "解析上传失败或超出大小限制: ": [
+  "Could not read the upload, or it is too large: ",
+  "Não foi possível ler o envio, ou ele é grande demais: "
+ ],
+ "缺少上传文件(表单字段 file)": [
+  "Missing file (form field \"file\")",
+  "Falta o arquivo (campo de formulário \"file\")"
+ ],
+ "任务正在删除,无法新增约束": [
+  "The task is being deleted; constraints cannot be added",
+  "A tarefa está sendo excluída; não é possível adicionar restrições"
+ ],
+ "约束内容不能为空": [
+  "The constraint cannot be empty",
+  "A restrição não pode ficar vazia"
+ ],
+ "任务正在删除,无法修改约束": [
+  "The task is being deleted; constraints cannot be changed",
+  "A tarefa está sendo excluída; não é possível alterar restrições"
+ ],
+ "任务正在删除,无法删除约束": [
+  "The task is being deleted; constraints cannot be deleted",
+  "A tarefa está sendo excluída; não é possível excluir restrições"
+ ],
+ "agent_key 不能为空": [
+  "agent_key cannot be empty",
+  "agent_key não pode ficar vazio"
+ ],
+ "agent_key 最多 %d 个字符": [
+  "agent_key can have at most %d characters",
+  "agent_key pode ter no máximo %d caracteres"
+ ],
+ "agent 不存在": [
+  "Agent not found",
+  "Agent não encontrado"
+ ],
+ "指定的 LLM 配置不存在或未设置 API Key": [
+  "The selected LLM profile does not exist or has no API key",
+  "O perfil de LLM escolhido não existe ou está sem API key"
+ ],
+ "新对话": [
+  "New conversation",
+  "Nova conversa"
+ ],
+ "标题最多 %d 个字符": [
+  "The title can have at most %d characters",
+  "O título pode ter no máximo %d caracteres"
+ ],
+ "至少需要提供 title 或 pinned": [
+  "Send at least title or pinned",
+  "Envie pelo menos title ou pinned"
+ ],
+ "标题不能为空": [
+  "The title cannot be empty",
+  "O título não pode ficar vazio"
+ ],
+ "对话 id 无效": [
+  "Invalid conversation id",
+  "id da conversa inválido"
+ ],
+ "ids 数量必须为 1-%d": [
+  "ids must have 1-%d items",
+  "ids precisa ter de 1 a %d itens"
+ ],
+ "消息不能为空": [
+  "The message cannot be empty",
+  "A mensagem não pode ficar vazia"
+ ],
+ "该会话正在处理上一条消息，请稍候": [
+  "This conversation is still answering the previous message; wait a moment",
+  "Esta conversa ainda está respondendo à mensagem anterior; aguarde um pouco"
+ ],
+ "附件消息": [
+  "Attachment",
+  "Anexo"
+ ],
+ "复测未能启动": [
+  "The retest could not start",
+  "O retest não pôde começar"
+ ],
+ "复测状态读取失败，请重新发起": [
+  "Could not read the retest status; start it again",
+  "Não foi possível ler o status do retest; inicie de novo"
+ ],
+ "复测已停止或服务已关闭": [
+  "The retest was stopped or the server was shut down",
+  "O retest foi parado ou o servidor foi desligado"
+ ],
+ "合并触发 · task#%d · %d 条": [
+  "Merged triggers · task #%d · %d",
+  "Triggers reunidos · tarefa #%d · %d"
+ ],
+ "合并触发 · 全部 · %d 条": [
+  "Merged triggers · all · %d",
+  "Triggers reunidos · todos · %d"
+ ],
+ "key 需小写字母开头，仅含小写字母/数字/下划线": [
+  "key must start with a lowercase letter and use only lowercase letters, digits and underscores",
+  "key precisa começar com letra minúscula e usar só letras minúsculas, números e sublinhados"
+ ],
+ "kind 需为 command / script / http / shell": [
+  "kind must be command / script / http / shell",
+  "kind precisa ser command / script / http / shell"
+ ],
+ "http 工具必须提供参数 JSON Schema(不能留空)": [
+  "An http tool needs a JSON Schema for its parameters",
+  "Uma tool http precisa de um JSON Schema para os parâmetros"
+ ],
+ "该 key 已存在(内置或自定义工具)": [
+  "This key already exists (built-in or custom tool)",
+  "Esta key já existe (tool de fábrica ou própria)"
+ ],
+ "只能编辑自定义工具": [
+  "Only custom tools can be edited",
+  "Só é possível editar tools próprias"
+ ],
+ "无效的请求体": [
+  "Invalid request body",
+  "Body do request inválido"
+ ],
+ "shell 类型工具是 bash 环境声明，无可执行内容": [
+  "A shell tool only declares what is in the bash environment; there is nothing to run",
+  "Uma tool shell só declara o que existe no ambiente bash; não há nada para executar"
+ ],
+ "未知工具类型: ": [
+  "Unknown tool type: ",
+  "Tipo de tool desconhecido: "
+ ],
+ "命令/参数(自由文本)": [
+  "Command/arguments (free text)",
+  "Comando/argumentos (texto livre)"
+ ],
+ "%w: 意图 %d 当前没有运行中的 work（可能已结束或未被领取）": [
+  "%w: intent %d has no running work (it may have finished or not been picked up)",
+  "%w: o intent %d não tem trabalho em execução (pode ter terminado ou ainda não ter começado)"
+ ],
+ "%w: 意图 %d 正在执行 %s 操作": [
+  "%w: intent %d is already in the operation %s",
+  "%w: o intent %d já está na operação %s"
+ ],
+ "等待意图 %d %s 收尾: %w": [
+  "Waiting for intent %d to finish %s: %w",
+  "Aguardando o intent %d concluir %s: %w"
+ ],
+ "%w: 意图 %d 不再是 %s 状态": [
+  "%w: intent %d is no longer %s",
+  "%w: o intent %d não está mais como %s"
+ ],
+ "纠偏消息不能为空": [
+  "The correction message cannot be empty",
+  "A mensagem de correção não pode ficar vazia"
+ ],
+ "意图 %d 当前没有运行中的 work（可能已结束或未被领取）": [
+  "Intent %d has no running work (it may have finished or not been picked up)",
+  "O intent %d não tem trabalho em execução (pode ter terminado ou ainda não ter começado)"
+ ],
+ "目标已全部达成，直投意图已执行完毕，任务结束": [
+  "All goals were reached and the direct intents have finished; the task is complete",
+  "Todos os objetivos foram alcançados e os intents diretos terminaram; a tarefa está concluída"
+ ],
+ "第 %d 轮规划": [
+  "Planning round %d",
+  "Rodada de planejamento %d"
+ ],
+ "worker 尚未就绪": [
+  "The Worker is not ready yet",
+  "O Worker ainda não está pronto"
+ ],
+ "%w: 意图不再是 paused 状态": [
+  "%w: the intent is no longer paused",
+  "%w: o intent não está mais pausado"
+ ],
+ "任务超时收尾·终局判定(第 %d 轮)": [
+  "Task timeout wrap-up · final decision (round %d)",
+  "Encerramento por tempo · decisão final (rodada %d)"
+ ],
+ "复测补充说明最多 4000 个字符": [
+  "The retest note can have at most 4000 characters",
+  "A observação do retest pode ter no máximo 4000 caracteres"
+ ],
+ "漏洞复测 Agent 不存在或未启用，请在 Agent 管理中配置 retester": [
+  "The retest Agent does not exist or is disabled; set up the retester on the Agent page",
+  "O Agent de retest não existe ou está desativado; configure o retester na página Agent"
+ ],
+ "请为复测 Agent 启用并绑定工具：": [
+  "Enable these tools and link them to the retest Agent: ",
+  "Ative estas tools e vincule-as ao Agent de retest: "
+ ],
+ "服务正在停止": [
+  "The server is stopping",
+  "O servidor está parando"
+ ],
+ "继承漏洞只读，请在来源任务中修改": [
+  "This finding is inherited and read-only; change it in the source task",
+  "Este finding é herdado e somente leitura; altere na tarefa de origem"
+ ],
+ "请选择流量": [
+  "Select the traffic",
+  "Selecione o tráfego"
+ ],
+ "version 和有效请求体必填": [
+  "version and a valid request body are required",
+  "version e um body de request válido são obrigatórios"
+ ],
+ "binding_ids 必填": [
+  "binding_ids is required",
+  "binding_ids é obrigatório"
+ ],
+ "offset / length 不能为负数": [
+  "offset / length cannot be negative",
+  "offset / length não podem ser negativos"
+ ],
+ "offset 超出正文长度": [
+  "offset is past the end of the body",
+  "offset passa do fim do conteúdo"
+ ],
+ "[二进制正文，%d 字节；请下载查看]": [
+  "[Binary content, %d bytes; download it to view]",
+  "[Conteúdo binário, %d bytes; baixe para ver]"
+ ],
+ "任务不存在": [
+  "Task not found",
+  "Tarefa não encontrada"
+ ],
+ "当前任务不可读取该漏洞": [
+  "This task cannot read this finding",
+  "Esta tarefa não pode ler este finding"
+ ],
+ "继承漏洞的流量证据只读，请到来源任务修改": [
+  "The traffic evidence of inherited findings is read-only; change it in the source task",
+  "A evidência de tráfego de findings herdados é somente leitura; altere na tarefa de origem"
+ ],
+ "人工提交漏洞深入利用意图": [
+  "A person asked to explore this finding further",
+  "Uma pessoa pediu para explorar mais este finding"
+ ],
+ "第 0 轮目标拆解": [
+  "Round 0: goal breakdown",
+  "Rodada 0: divisão de objetivos"
+ ],
+ "终态任务不能执行继续": [
+  "A finished task cannot continue",
+  "Uma tarefa encerrada não pode continuar"
+ ],
+ "仅已暂停的任务可以继续": [
+  "Only paused tasks can continue",
+  "Só tarefas pausadas podem continuar"
+ ],
+ "任务等待运行准入": [
+  "The task is waiting to be allowed to run",
+  "A tarefa está aguardando liberação para rodar"
+ ],
+ "任务正在等待并发队列或准入状态提交，本次执行已停止；只有获得运行槽后才会重新领取意图": [
+  "The task is waiting in the queue and this run was stopped. Intents are picked up again only when it gets a slot",
+  "A tarefa está na fila e esta execução foi parada. Os intents só são retomados quando houver uma vaga"
+ ],
+ "已排队：达到并发上限 %d，等待空位后自动开始": [
+  "Queued: the limit of %d running tasks was reached; it starts when a slot is free",
+  "Na fila: o limite de %d tarefas simultâneas foi atingido; ela começa quando houver vaga"
+ ],
+ "已排队：当前没有可运行的 LLM 配置，配置恢复后自动开始": [
+  "Queued: no LLM profile can run now; it starts when one is available",
+  "Na fila: nenhum perfil de LLM pode rodar agora; ela começa quando houver um disponível"
+ ],
+ "已排队：已有更早的任务等待运行，将按 FIFO 顺序自动开始": [
+  "Queued: older tasks are waiting; it starts in order",
+  "Na fila: há tarefas mais antigas aguardando; ela começa na ordem"
+ ],
+ "LLM 不可用，任务进入等待队列": [
+  "No LLM is available; the task went to the queue",
+  "Nenhum LLM disponível; a tarefa foi para a fila"
+ ],
+ "任务当前无法解析可运行的 Planner/Worker LLM，已释放并发槽；配置恢复后按队列顺序继续": [
+  "The task has no usable Planner/Worker LLM right now. Its slot was released, and it continues in order when a profile is available",
+  "A tarefa não tem um LLM utilizável para Planner/Worker agora. A vaga foi liberada, e ela continua na ordem quando houver um perfil disponível"
+ ],
+ "任务正在删除,无法新增目标": [
+  "The task is being deleted; goals cannot be added",
+  "A tarefa está sendo excluída; não é possível adicionar objetivos"
+ ],
+ "目标内容不能为空": [
+  "The goal cannot be empty",
+  "O objetivo não pode ficar vazio"
+ ],
+ "目标写入后读取失败": [
+  "The goal was saved but could not be read back",
+  "O objetivo foi salvo, mas não pôde ser lido em seguida"
+ ],
+ "任务正在删除,无法修改目标": [
+  "The task is being deleted; goals cannot be changed",
+  "A tarefa está sendo excluída; não é possível alterar objetivos"
+ ],
+ "目标更新后读取失败": [
+  "The goal was updated but could not be read back",
+  "O objetivo foi atualizado, mas não pôde ser lido em seguida"
+ ],
+ "任务正在删除,无法删除目标": [
+  "The task is being deleted; goals cannot be deleted",
+  "A tarefa está sendo excluída; não é possível excluir objetivos"
+ ],
+ "请求体过大": [
+  "The request body is too large",
+  "O body do request é grande demais"
+ ],
+ "消息不能超过 4000 个字符": [
+  "The message can have at most 4000 characters",
+  "A mensagem pode ter no máximo 4000 caracteres"
+ ],
+ "request_id 必须是 1-128 位字母、数字、-、_、. 或 :": [
+  "request_id must have 1-128 letters, digits, -, _, . or : ",
+  "request_id precisa ter de 1 a 128 letras, números, -, _, . ou : "
+ ],
+ "任务正在删除，无法向 Worker 发送消息": [
+  "The task is being deleted; messages cannot be sent to the Worker",
+  "A tarefa está sendo excluída; não é possível enviar mensagens ao Worker"
+ ],
+ "任务已暂停，请先恢复任务再向 Worker 发送消息": [
+  "The task is paused; resume it before sending a message to the Worker",
+  "A tarefa está pausada; retome antes de enviar uma mensagem ao Worker"
+ ],
+ "排队中的任务无法向 Worker 发送消息": [
+  "A queued task cannot receive messages for the Worker",
+  "Uma tarefa na fila não pode receber mensagens para o Worker"
+ ],
+ "终态任务无法向 Worker 发送消息": [
+  "A finished task cannot receive messages for the Worker",
+  "Uma tarefa encerrada não pode receber mensagens para o Worker"
+ ],
+ "任务正在收尾，无法向 Worker 发送消息": [
+  "The task is wrapping up; messages cannot be sent to the Worker",
+  "A tarefa está sendo encerrada; não é possível enviar mensagens ao Worker"
+ ],
+ "继承意图为只读，不能发送 Worker 消息": [
+  "Inherited intents are read-only and cannot receive messages",
+  "Intents herdados são somente leitura e não podem receber mensagens"
+ ],
+ "仅已暂停的 Worker 可以发送消息，请先暂停": [
+  "Only paused Workers can receive messages; pause it first",
+  "Só Workers pausados podem receber mensagens; pause antes"
+ ],
+ "未配置可用的裁判模型": [
+  "No review model is set up",
+  "Nenhum modelo de revisão está configurado"
+ ],
+ "裁判模型 profile %d 不可用": [
+  "Review model profile %d is not available",
+  "O perfil %d do modelo de revisão não está disponível"
+ ],
+ "模型裁决格式无效，必须包含裁决、实际操作、成功后的后果和命中规则": [
+  "Invalid decision from the model: it needs the decision, the action, the result and the rule",
+  "Decisão do modelo inválida: precisa ter a decisão, a ação, o resultado e a regra"
+ ],
+ "status 必须是 pending、allowed、denied 或 timeout": [
+  "status must be pending, allowed, denied or timeout",
+  "status precisa ser pending, allowed, denied ou timeout"
+ ],
+ "decision_source 必须是 model、rule 或 unknown": [
+  "decision_source must be model, rule or unknown",
+  "decision_source precisa ser model, rule ou unknown"
+ ],
+ "decision 必须是 allowed 或 denied": [
+  "decision must be allowed or denied",
+  "decision precisa ser allowed ou denied"
+ ],
+ "fail_action 必须是 allow、ask 或 deny": [
+  "fail_action must be allow, ask or deny",
+  "fail_action precisa ser allow, ask ou deny"
+ ],
+ "ask_timeout_action 必须是 allow 或 deny": [
+  "ask_timeout_action must be allow or deny",
+  "ask_timeout_action precisa ser allow ou deny"
+ ],
+ "name 不能为空": [
+  "name cannot be empty",
+  "name não pode ficar vazio"
+ ],
+ "match_target 必须是 tool_name 或 tool_input": [
+  "match_target must be tool_name or tool_input",
+  "match_target precisa ser tool_name ou tool_input"
+ ],
+ "match_type 必须是 string 或 regex": [
+  "match_type must be string or regex",
+  "match_type precisa ser string ou regex"
+ ],
+ "action 必须是 allow、deny 或 ask": [
+  "action must be allow, deny or ask",
+  "action precisa ser allow, deny ou ask"
+ ],
+ "pattern 不是有效正则：%w": [
+  "pattern is not a valid regular expression: %w",
+  "pattern não é uma expressão regular válida: %w"
+ ],
+ "对话已被删除": [
+  "The conversation was deleted",
+  "A conversa foi excluída"
+ ],
+ "审批记录已被删除或不存在": [
+  "The approval record was deleted or does not exist",
+  "O registro de aprovação foi excluído ou não existe"
+ ],
+ "workers 必须 >0": [
+  "workers must be >0",
+  "workers precisa ser >0"
+ ],
+ "归档流量暂存日志缺少任务 ID": [
+  "The traffic archive log has no task ID",
+  "O registro do arquivo de tráfego está sem o ID da tarefa"
+ ],
+ "stdio 传输缺少命令": [
+  "The stdio transport needs a command",
+  "O transporte stdio precisa de um comando"
+ ],
+ "http 传输缺少 URL": [
+  "The http transport needs a URL",
+  "O transporte http precisa de uma URL"
+ ],
+ "sse 传输缺少 URL": [
+  "The sse transport needs a URL",
+  "O transporte sse precisa de uma URL"
+ ],
+ "未知传输方式 %q": [
+  "Unknown transport %q",
+  "Transporte desconhecido %q"
+ ],
+ "事件快照无法解析，本条漏洞无法渲染成消息": [
+  "The saved event could not be read, so this finding has no message",
+  "Não foi possível ler o evento salvo, então este finding ficou sem mensagem"
+ ],
+ "本条消息已达渠道长度上限，仅送达前 %d 条，其余留待下一批": [
+  "The message reached the channel size limit; only the first %d were sent and the rest go in the next batch",
+  "A mensagem atingiu o tamanho máximo do canal; só os primeiros %d foram enviados e o resto vai no próximo lote"
+ ],
+ "渠道未报告送达条数（delivered=%d）": [
+  "The channel did not report how many were delivered (delivered=%d)",
+  "O canal não informou quantos foram entregues (delivered=%d)"
+ ],
+ "重试 %d 次后仍失败: %s": [
+  "Failed after %d retries: %s",
+  "Falhou após %d tentativas: %s"
+ ],
+ "汇总批次 %d 条投递全部无法解析": [
+  "None of the %d deliveries in the batch could be read",
+  "Nenhuma das %d entregas do lote pôde ser lida"
+ ],
+ "投递 %d 的事件快照为空": [
+  "The saved event of delivery %d is empty",
+  "O evento salvo da entrega %d está vazio"
+ ],
+ "解析投递 %d 的事件快照失败: %w": [
+  "Could not read the saved event of delivery %d: %w",
+  "Não foi possível ler o evento salvo da entrega %d: %w"
+ ],
+ "请求体不是合法 JSON: ": [
+  "The request body is not valid JSON: ",
+  "O body do request não é um JSON válido: "
+ ],
+ "渠道类型无效，可选：%s": [
+  "Invalid channel type; use: %s",
+  "Tipo de canal inválido; use: %s"
+ ],
+ "缺少渠道名称": [
+  "Missing channel name",
+  "Falta o nome do canal"
+ ],
+ "推送模式无效，可选：realtime / digest": [
+  "Invalid delivery mode; use realtime / digest",
+  "Modo de envio inválido; use realtime / digest"
+ ],
+ "渠道 id 无效": [
+  "Invalid channel id",
+  "id do canal inválido"
+ ],
+ "渠道名称不能为空": [
+  "The channel name cannot be empty",
+  "O nome do canal não pode ficar vazio"
+ ],
+ "测试消息 · 渠道配置正常": [
+  "Test message · the channel works",
+  "Mensagem de teste · o canal funciona"
+ ],
+ "连通性测试": [
+  "Connection test",
+  "Teste de conexão"
+ ],
+ "这是 ARTEX 推送渠道的测试消息，收到即表示该渠道配置可用。": [
+  "This is a test message from the Echis notification channel. If you received it, the channel is working.",
+  "Esta é uma mensagem de teste do canal de notificação do Echis. Se você a recebeu, o canal está funcionando."
+ ],
+ "投递 id 无效": [
+  "Invalid delivery id",
+  "id da entrega inválido"
+ ],
+ "定时触发 · %s": [
+  "Scheduled trigger · %s",
+  "Trigger agendado · %s"
+ ],
+ "finding 触发 · task#%d": [
+  "Finding trigger · task #%d",
+  "Trigger de finding · tarefa #%d"
+ ],
+ "目标触发 · task#%d": [
+  "Goal trigger · task #%d",
+  "Trigger de objetivo · tarefa #%d"
+ ],
+ "超时触发 · task#%d": [
+  "Timeout trigger · task #%d",
+  "Trigger de timeout · tarefa #%d"
+ ],
+ "任务创建触发 · task#%d": [
+  "Task created trigger · task #%d",
+  "Trigger de tarefa criada · tarefa #%d"
+ ],
+ "工具触发 · %s · task#%d": [
+  "Tool trigger · %s · task #%d",
+  "Trigger de tool · %s · tarefa #%d"
+ ],
+ "尚未配置 LLM：请到 系统 → LLM 配置 添加一个配置": [
+  "No LLM is set up: add a profile in System → LLM",
+  "Nenhum LLM configurado: adicione um perfil em Sistema → LLM"
+ ],
+ "没有已激活的 LLM 配置：请到 系统 → LLM 配置 激活一个，或在本对话为该会话指定一个配置": [
+  "No LLM profile is active: activate one in System → LLM, or choose a profile for this conversation",
+  "Nenhum perfil de LLM está ativo: ative um em Sistema → LLM, ou escolha um perfil para esta conversa"
+ ],
+ "LLM 未就绪，无法对话：请检查 系统 → LLM 配置是否有可用且已激活的配置": [
+  "The LLM is not ready for chat: check in System → LLM that there is a working, active profile",
+  "O LLM não está pronto para o chat: confira em Sistema → LLM se há um perfil ativo e funcionando"
+ ],
+ "任务正在删除，无法控制意图": [
+  "The task is being deleted; intents cannot be controlled",
+  "A tarefa está sendo excluída; não é possível controlar intents"
+ ],
+ "任务正在删除，无法重跑意图": [
+  "The task is being deleted; intents cannot run again",
+  "A tarefa está sendo excluída; não é possível repetir intents"
+ ],
+ "该意图不是可重跑状态(仅 blocked/exhausted/stopped 可重跑)": [
+  "This intent cannot run again (only blocked/exhausted/stopped can)",
+  "Este intent não pode ser repetido (só blocked/exhausted/stopped podem)"
+ ],
+ "未提供 API Key": [
+  "No API key was provided",
+  "Nenhuma API key foi informada"
+ ],
+ "未命名任务": [
+  "Unnamed task",
+  "Tarefa sem nome"
+ ],
+ "关联任务最多选择 %d 个": [
+  "At most %d linked tasks can be selected",
+  "É possível escolher no máximo %d tarefas associadas"
+ ],
+ "关联任务 id 无效或重复": [
+  "A linked task id is invalid or repeated",
+  "Um id de tarefa associada é inválido ou repetido"
+ ],
+ "关联任务 #%d 不存在": [
+  "Linked task #%d does not exist",
+  "A tarefa associada #%d não existe"
+ ],
+ "关联企业无效：最多选择 %d 个有效企业": [
+  "Invalid companies: choose at most %d valid companies",
+  "Empresas inválidas: escolha no máximo %d empresas válidas"
+ ],
+ "任务级拦截规则无效：": [
+  "Invalid task blocking rule: ",
+  "Regra de bloqueio da tarefa inválida: "
+ ],
+ "任务分类不存在或无效": [
+  "The task category does not exist or is invalid",
+  "A categoria da tarefa não existe ou é inválida"
+ ],
+ "关联企业不存在或无效": [
+  "The linked company does not exist or is invalid",
+  "A empresa associada não existe ou é inválida"
+ ],
+ "LLM 配置 id 无效或重复": [
+  "An LLM profile id is invalid or repeated",
+  "Um id de perfil de LLM é inválido ou repetido"
+ ],
+ "LLM 配置 #%d 不存在或未设置 API Key": [
+  "LLM profile #%d does not exist or has no API key",
+  "O perfil de LLM #%d não existe ou está sem API key"
+ ],
+ "由任务描述或目标初始化": [
+  "Created from the task description or goal",
+  "Criado a partir da descrição ou do objetivo da tarefa"
+ ],
+ "完成任务目标：%s（任务：%s）": [
+  "Reach the task goal: %s (task: %s)",
+  "Alcançar o objetivo da tarefa: %s (tarefa: %s)"
+ ],
+ "asset store 未启用": [
+  "The asset store is not enabled",
+  "O cadastro de ativos não está ativo"
+ ],
+ "需要 asset_id": [
+  "asset_id is required",
+  "asset_id é obrigatório"
+ ],
+ "未检测到 python(python3/python 均不在 PATH)": [
+  "Python was not found (neither python3 nor python is in PATH)",
+  "Python não encontrado (nem python3 nem python estão no PATH)"
+ ],
+ "回链地址需以 http:// 或 https:// 开头": [
+  "The link address must start with http:// or https://",
+  "O endereço do link precisa começar com http:// ou https://"
+ ],
+ "汇总周期需在 1 到 1440 分钟之间": [
+  "The summary interval must be between 1 and 1440 minutes",
+  "O intervalo do resumo precisa ficar entre 1 e 1440 minutos"
+ ],
+ "搜索返回 0 条结果（可能被限流或代理不通）": [
+  "The search returned no results (it may be rate limited, or the proxy is not working)",
+  "A busca não retornou resultados (pode haver limite de uso, ou o proxy não está funcionando)"
+ ],
+ "任务正在删除，无法新建会话": [
+  "The task is being deleted; conversations cannot be created",
+  "A tarefa está sendo excluída; não é possível criar conversas"
+ ],
+ "任务正在删除，无法发送新消息": [
+  "The task is being deleted; messages cannot be sent",
+  "A tarefa está sendo excluída; não é possível enviar mensagens"
+ ],
+ "主 Agent 正在处理上一条消息，请稍候": [
+  "The Main Agent is still answering the previous message; wait a moment",
+  "O Main Agent ainda está respondendo à mensagem anterior; aguarde um pouco"
+ ],
+ "已注入一条高优先级意图：": [
+  "A high-priority intent was added: ",
+  "Um intent de alta prioridade foi adicionado: "
+ ],
+ "已记录提示，规划者下次会读到：": [
+  "The hint was saved; the Planner reads it next time: ",
+  "O hint foi salvo; o Planner vai ler na próxima vez: "
+ ],
+ "管理后台数据源(PostgreSQL)未连接": [
+  "The PostgreSQL database is not connected",
+  "O banco PostgreSQL não está conectado"
+ ],
+ "任务 id 无效": [
+  "Invalid task id",
+  "id da tarefa inválido"
+ ],
+ "任务正在删除": [
+  "The task is being deleted",
+  "A tarefa está sendo excluída"
+ ],
+ "任务仍有运行中的 Agent，删除已取消": [
+  "The task still has running Agents; it was not deleted",
+  "A tarefa ainda tem Agents em execução; ela não foi excluída"
+ ],
+ "名称不能为空": [
+  "The name cannot be empty",
+  "O nome não pode ficar vazio"
+ ],
+ "该 key 已存在": [
+  "This key already exists",
+  "Esta key já existe"
+ ],
+ "内置 agent 不可修改名称/描述": [
+  "The name and description of built-in agents cannot be changed",
+  "O nome e a descrição dos agents de fábrica não podem ser alterados"
+ ],
+ "内置 agent 不可删除": [
+  "Built-in agents cannot be deleted",
+  "Agents de fábrica não podem ser excluídos"
+ ],
+ "llm_profile_id 格式错误": [
+  "Invalid llm_profile_id format",
+  "Formato de llm_profile_id inválido"
+ ],
+ "指定的 LLM 配置不存在或无效": [
+  "The selected LLM profile does not exist or is invalid",
+  "O perfil de LLM escolhido não existe ou é inválido"
+ ],
+ "该 agent 无内置默认提示词，无法恢复": [
+  "This agent has no built-in prompt to restore",
+  "Este agent não tem um prompt de fábrica para restaurar"
+ ],
+ "工具不存在: ": [
+  "Tool not found: ",
+  "Tool não encontrada: "
+ ],
+ "非内置工具或不存在: ": [
+  "Not a built-in tool, or it does not exist: ",
+  "Não é uma tool de fábrica, ou não existe: "
+ ],
+ "MCP 不存在": [
+  "MCP server not found",
+  "Servidor MCP não encontrado"
+ ],
+ "工具发现失败：": [
+  "Could not list the tools: ",
+  "Não foi possível listar as tools: "
+ ],
+ "非法 skill 名": [
+  "Invalid skill name",
+  "Nome de skill inválido"
+ ],
+ "缺少上传文件(表单字段 file)或超出大小限制": [
+  "Missing file (form field \"file\"), or it is too large",
+  "Falta o arquivo (campo de formulário \"file\"), ou ele é grande demais"
+ ],
+ "压缩包内未找到 SKILL.md": [
+  "SKILL.md was not found in the archive",
+  "SKILL.md não encontrado no arquivo compactado"
+ ],
+ "读取 SKILL.md 失败：": [
+  "Could not read SKILL.md: ",
+  "Não foi possível ler o SKILL.md: "
+ ],
+ "压缩包含非法路径 ": [
+  "The archive contains a path that is not allowed ",
+  "O arquivo compactado contém um caminho não permitido "
+ ],
+ "压缩包文件过多": [
+  "The archive has too many files",
+  "O arquivo compactado tem arquivos demais"
+ ],
+ "文件过大：": [
+  "File too large: ",
+  "Arquivo grande demais: "
+ ],
+ "压缩包解压后过大": [
+  "The archive is too large when extracted",
+  "O arquivo compactado fica grande demais ao extrair"
+ ],
+ "解压后缺少 SKILL.md": [
+  "SKILL.md is missing after extraction",
+  "Falta o SKILL.md depois de extrair"
+ ],
+ "安装失败：": [
+  "Could not install: ",
+  "Não foi possível instalar: "
+ ],
+ "当前激活的 LLM 配置不能删除，请先激活其他配置": [
+  "The active LLM profile cannot be deleted; activate another one first",
+  "O perfil de LLM ativo não pode ser excluído; ative outro antes"
+ ],
+ "LLM 配置正在被任务或会话修改，请重试": [
+  "A task or conversation is changing this LLM profile; try again",
+  "Uma tarefa ou conversa está alterando este perfil de LLM; tente de novo"
+ ],
+ "等待 LLM 配置引用释放超时，请重试": [
+  "Timed out waiting for the LLM profile to be released; try again",
+  "O tempo de espera pela liberação do perfil de LLM acabou; tente de novo"
+ ],
+ "构建请求失败: ": [
+  "Could not build the request: ",
+  "Não foi possível montar o request: "
+ ],
+ "请求失败: ": [
+  "Request failed: ",
+  "O request falhou: "
+ ],
+ "API 返回 %d: %s": [
+  "The API returned %d: %s",
+  "A API retornou %d: %s"
+ ],
+ "解析响应失败: ": [
+  "Could not read the response: ",
+  "Não foi possível ler a resposta: "
+ ],
+ "未获取到模型列表": [
+  "No model list was returned",
+  "Nenhuma lista de modelos foi retornada"
+ ],
+ "服务端当前时间（每次运行实时刷新；可与固定起始时间相减判断已用时长）": [
+  "Current server time (updated on every run; subtract a fixed start time to know how long it has been)",
+  "Hora atual do servidor (atualizada a cada execução; subtraia uma hora inicial fixa para saber quanto tempo passou)"
+ ],
+ "服务端数据根目录（所有任务/会话产物的根；各 agent 实际写盘在其下的子目录，如 <DataDir>/<taskID>）": [
+  "Server data folder (root of everything tasks and conversations produce; each agent writes to a subfolder such as <DataDir>/<taskID>)",
+  "Pasta de dados do servidor (raiz de tudo o que tarefas e conversas produzem; cada agent grava em uma subpasta, como <DataDir>/<taskID>)"
+ ],
+ "模板语法错误: ": [
+  "Template syntax error: ",
+  "Erro de sintaxe no template: "
+ ],
+ "旁路上下文尚未保存，请重试": [
+  "The side question context has not been saved yet; try again",
+  "O contexto da pergunta paralela ainda não foi salvo; tente de novo"
+ ],
+ "模型配置已删除或变化，请先运行主 Agent 更新上下文": [
+  "The model profile was deleted or changed; run the Main Agent first to update the context",
+  "O perfil do modelo foi excluído ou mudou; rode o Main Agent antes para atualizar o contexto"
+ ],
+ "旁路服务不可用": [
+  "Side questions are not available",
+  "As perguntas paralelas não estão disponíveis"
+ ],
+ "任务已归档或正在删除": [
+  "The task is archived or being deleted",
+  "A tarefa está arquivada ou sendo excluída"
+ ],
+ "Worker 已删除": [
+  "The Worker was deleted",
+  "O Worker foi excluído"
+ ],
+ "问题须为 1–4000 字符，并提供有效请求 ID": [
+  "The question must have 1–4000 characters and a valid request ID",
+  "A pergunta precisa ter de 1 a 4000 caracteres e um ID de request válido"
+ ],
+ "任务正在归档或删除": [
+  "The task is being archived or deleted",
+  "A tarefa está sendo arquivada ou excluída"
+ ],
+ "尚无上下文快照，请先运行主 Agent": [
+  "There is no saved context yet; run the Main Agent first",
+  "Ainda não há contexto salvo; rode o Main Agent antes"
+ ],
+ "旁路请求已达并发上限，请稍后重试": [
+  "Too many side questions at the same time; try again later",
+  "Perguntas paralelas demais ao mesmo tempo; tente mais tarde"
+ ],
+ "回答已停止": [
+  "The answer was stopped",
+  "A resposta foi parada"
+ ],
+ "旁路回答超过 120 秒，已停止": [
+  "The side answer took more than 120 seconds and was stopped",
+  "A resposta paralela passou de 120 segundos e foi parada"
+ ],
+ "AES 加密": [
+  "AES encryption",
+  "criptografia AES"
+ ],
+ "未知": [
+  "unknown",
+  "desconhecido"
+ ],
+ "无法解析压缩包(需为 zip 格式)：%w": [
+  "Could not read the archive (it must be a zip): %w",
+  "Não foi possível ler o arquivo compactado (precisa ser zip): %w"
+ ],
+ "压缩包已加密(%s)，请上传未加密的 zip": [
+  "The archive is encrypted (%s); upload a zip without a password",
+  "O arquivo está criptografado (%s); envie um zip sem senha"
+ ],
+ "数据源 %s 不存在，请先创建": [
+  "Data source %s does not exist; create it first",
+  "A fonte de dados %s não existe; crie antes"
+ ],
+ "数据源 %s 未配置 URL，请先配置": [
+  "Data source %s has no URL; set it first",
+  "A fonte de dados %s está sem URL; configure antes"
+ ],
+ "list_projects_data 失败: ": [
+  "list_projects_data failed: ",
+  "list_projects_data falhou: "
+ ],
+ "解析项目列表失败: ": [
+  "Could not read the project list: ",
+  "Não foi possível ler a lista de projetos: "
+ ],
+ "list_tasks 失败: ": [
+  "list_tasks failed: ",
+  "list_tasks falhou: "
+ ],
+ "解析任务列表失败: ": [
+  "Could not read the task list: ",
+  "Não foi possível ler a lista de tarefas: "
+ ],
+ "dimension 必须是 project 或 task": [
+  "dimension must be project or task",
+  "dimension precisa ser project ou task"
+ ],
+ "targets 不能为空": [
+  "targets cannot be empty",
+  "targets não pode ficar vazio"
+ ],
+ "项目 %s 详情获取失败: %v": [
+  "Could not get the details of project %s: %v",
+  "Não foi possível obter os detalhes do projeto %s: %v"
+ ],
+ "公司 %s 创建失败: %v": [
+  "Could not create company %s: %v",
+  "Não foi possível criar a empresa %s: %v"
+ ],
+ "未知资产类型，已跳过: ": [
+  "Unknown asset type, skipped: ",
+  "Tipo de ativo desconhecido, ignorado: "
+ ],
+ "%s(%s) 拉取失败: %v": [
+  "Could not get %s(%s): %v",
+  "Não foi possível obter %s(%s): %v"
+ ],
+ "%s(%s) 达到 %d 条上限，已截断": [
+  "%s(%s) reached the limit of %d and was cut",
+  "%s(%s) atingiu o limite de %d e foi cortado"
+ ],
+ "subdomain 解析失败: ": [
+  "Could not read subdomain: ",
+  "Não foi possível ler subdomain: "
+ ],
+ "app 解析失败: ": [
+  "Could not read app: ",
+  "Não foi possível ler app: "
+ ],
+ "service 解析失败: ": [
+  "Could not read service: ",
+  "Não foi possível ler service: "
+ ],
+ "归档包原文件和删除暂存文件同时存在": [
+  "Both the archive file and its deletion copy exist",
+  "O arquivo original e a cópia para exclusão existem ao mesmo tempo"
+ ],
+ "任务正在进行其他归档或删除操作": [
+  "The task is in another archive or delete operation",
+  "A tarefa está em outra operação de arquivamento ou exclusão"
+ ],
+ "任务仍有运行中的 Agent，请先暂停后重试归档": [
+  "The task still has running Agents; pause it and archive again",
+  "A tarefa ainda tem Agents em execução; pause e arquive de novo"
+ ],
+ "任务探索记录在归档快照期间发生变化": [
+  "The task records changed while being archived",
+  "Os registros da tarefa mudaram durante o arquivamento"
+ ],
+ "归档已完成，但独占流量热存储清理失败（归档包仍可恢复）：": [
+  "The task was archived, but its live traffic could not be removed (the archive can still be restored): ",
+  "A tarefa foi arquivada, mas o tráfego ativo dela não pôde ser removido (o arquivo ainda pode ser restaurado): "
+ ],
+ "归档已完成，但暂存目录清理失败：": [
+  "The task was archived, but the temporary folder could not be removed: ",
+  "A tarefa foi arquivada, mas a pasta temporária não pôde ser removida: "
+ ],
+ "任务还原完成，但部分关联已降级": [
+  "The task was restored, but some links were lost",
+  "A tarefa foi restaurada, mas algumas associações foram perdidas"
+ ],
+ "归档包路径为空": [
+  "The archive path is empty",
+  "O caminho do arquivo está vazio"
+ ],
+ "归档包路径不在受管目录内": [
+  "The archive path is outside the managed folder",
+  "O caminho do arquivo está fora da pasta gerenciada"
+ ],
+ "归档 id 无效": [
+  "Invalid archive id",
+  "id do arquivo inválido"
+ ],
+ "归档不存在": [
+  "Archive not found",
+  "Arquivo não encontrado"
+ ],
+ "task_ids 不能为空": [
+  "task_ids cannot be empty",
+  "task_ids não pode ficar vazio"
+ ],
+ "一次最多处理 100 个任务": [
+  "At most 100 tasks at a time",
+  "No máximo 100 tarefas por vez"
+ ],
+ "archive_ids 不能为空": [
+  "archive_ids cannot be empty",
+  "archive_ids não pode ficar vazio"
+ ],
+ "一次最多处理 100 个归档": [
+  "At most 100 archives at a time",
+  "No máximo 100 arquivos por vez"
+ ],
+ "归档 id %d 无效": [
+  "Invalid archive id %d",
+  "id de arquivo %d inválido"
+ ],
+ "scope 与 asset_ids 不能同时提交": [
+  "scope and asset_ids cannot be sent together",
+  "scope e asset_ids não podem ser enviados juntos"
+ ],
+ "分类名称不能为空": [
+  "The category name cannot be empty",
+  "O nome da categoria não pode ficar vazio"
+ ],
+ "分类名称最多 80 个字符": [
+  "The category name can have at most 80 characters",
+  "O nome da categoria pode ter no máximo 80 caracteres"
+ ],
+ "分类名称已存在": [
+  "The category name already exists",
+  "O nome da categoria já existe"
+ ],
+ "任务分类 id 无效": [
+  "Invalid task category id",
+  "id da categoria de tarefa inválido"
+ ],
+ "task_ids 数量必须为 1-%d": [
+  "task_ids must have 1-%d items",
+  "task_ids precisa ter de 1 a %d itens"
+ ],
+ "任务正在删除，无法控制": [
+  "The task is being deleted and cannot be controlled",
+  "A tarefa está sendo excluída e não pode ser controlada"
+ ],
+ "终态任务不能执行暂停": [
+  "A finished task cannot be paused",
+  "Uma tarefa encerrada não pode ser pausada"
+ ],
+ "任务已经暂停": [
+  "The task is already paused",
+  "A tarefa já está pausada"
+ ],
+ "继承意图为只读，不能控制": [
+  "Inherited intents are read-only and cannot be controlled",
+  "Intents herdados são somente leitura e não podem ser controlados"
+ ],
+ "仅运行中的意图可以暂停": [
+  "Only running intents can be paused",
+  "Só intents em execução podem ser pausados"
+ ],
+ "仅已暂停的意图可以恢复": [
+  "Only paused intents can be resumed",
+  "Só intents pausados podem ser retomados"
+ ],
+ "仅待领/运行中/已暂停的意图可以删除": [
+  "Only open, running or paused intents can be deleted",
+  "Só intents abertos, em execução ou pausados podem ser excluídos"
+ ],
+ "请填写删除原因": [
+  "Write the reason for deleting",
+  "Escreva o motivo da exclusão"
+ ],
+ "action 必须是 block 或 allow": [
+  "action must be block or allow",
+  "action precisa ser block ou allow"
+ ],
+ "%s 额度不足": [
+  "%s has no quota left",
+  "%s está sem cota"
+ ],
+ "，后续调用切换到 %s": [
+  "; the next calls use %s",
+  "; as próximas chamadas usam %s"
+ ],
+ "，配置链已耗尽": [
+  "; the profile chain has ended",
+  "; a cadeia de perfis acabou"
+ ],
+ "配置 #%d": [
+  "Profile #%d",
+  "Perfil #%d"
+ ],
+ "默认配置": [
+  "Default profile",
+  "Perfil padrão"
+ ],
+ "用户手动将任务 LLM 从 %s 切换到 %s": [
+  "The user changed the task LLM from %s to %s",
+  "O usuário trocou o LLM da tarefa de %s para %s"
+ ],
+ "用户手动切换任务 LLM": [
+  "The user changed the task LLM",
+  "O usuário trocou o LLM da tarefa"
+ ],
+ "至少需要提供 name 或 pinned": [
+  "Send at least name or pinned",
+  "Envie pelo menos name ou pinned"
+ ],
+ "任务名称不能为空": [
+  "The task name cannot be empty",
+  "O nome da tarefa não pode ficar vazio"
+ ],
+ "任务名称最多 %d 个字符": [
+  "The task name can have at most %d characters",
+  "O nome da tarefa pode ter no máximo %d caracteres"
+ ],
+ "LLM 配置不存在": [
+  "LLM profile not found",
+  "Perfil de LLM não encontrado"
+ ],
+ "LLM 配置未设置 API Key": [
+  "The LLM profile has no API key",
+  "O perfil de LLM está sem API key"
+ ],
+ "LLM 配置格式或参数无效": [
+  "The LLM profile format or parameters are invalid",
+  "O formato ou os parâmetros do perfil de LLM são inválidos"
+ ],
+ "任务 LLM 配置链额度已耗尽": [
+  "The quota of the task's LLM profile chain has run out",
+  "A cota da cadeia de perfis de LLM da tarefa acabou"
+ ],
+ "全局配置": [
+  "Global setting",
+  "Configuração global"
+ ],
+ "没有可用的 LLM 配置": [
+  "No LLM profile is available",
+  "Nenhum perfil de LLM disponível"
+ ],
+ "%s 最多 %d 个字符": [
+  "%s can have at most %d characters",
+  "%s pode ter no máximo %d caracteres"
+ ],
+ "模板名称已存在": [
+  "The template name already exists",
+  "O nome do template já existe"
+ ],
+ "拦截/允许规则无效：": [
+  "Invalid block/allow rule: ",
+  "Regra de bloqueio/permissão inválida: "
+ ],
+ "至少需要提供 name、description、goal、category_id 或 intercept_rules": [
+  "Send at least name, description, goal, category_id or intercept_rules",
+  "Envie pelo menos name, description, goal, category_id ou intercept_rules"
+ ],
+ "至少选择一种触发条件(定时/发现finding/目标达成/任务超时/工具调用/任务创建)": [
+  "Choose at least one trigger (schedule/finding/goal reached/task timeout/tool call/task created)",
+  "Escolha pelo menos um trigger (agendamento/finding/objetivo alcançado/timeout/chamada de tool/tarefa criada)"
+ ],
+ "工具调用触发至少选择一个工具": [
+  "A tool call trigger needs at least one tool",
+  "Um trigger de chamada de tool precisa de pelo menos uma tool"
+ ],
+ "触发器仅支持自定义 agent": [
+  "Triggers only work with custom agents",
+  "Triggers só funcionam com agents próprios"
+ ],
+ "准备中…": [
+  "Preparing…",
+  "Preparando…"
+ ],
+ "更新失败": [
+  "The update failed",
+  "A atualização falhou"
+ ],
+ "新版本已就绪，正在重启…": [
+  "The new version is ready; restarting…",
+  "A nova versão está pronta; reiniciando…"
+ ],
+ "当前版本 %q 不是正式发布版本，已禁用一键更新": [
+  "The current version %q is not an official release, so one-click update is disabled",
+  "A versão atual %q não é uma versão oficial, então a atualização em um clique está desativada"
+ ],
+ "当前已是最新版本 %s": [
+  "You already have the latest version %s",
+  "Você já tem a versão mais recente %s"
+ ],
+ "已有一个更新正在进行中": [
+  "An update is already in progress",
+  "Já há uma atualização em andamento"
+ ],
+ "更新正在进行中，无法回滚": [
+  "An update is in progress; it is not possible to go back now",
+  "Há uma atualização em andamento; não é possível voltar agora"
+ ],
+ "非法路径": [
+  "Invalid path",
+  "Caminho inválido"
+ ],
+ "路径不存在": [
+  "The path does not exist",
+  "O caminho não existe"
+ ],
+ "不是目录": [
+  "Not a folder",
+  "Não é uma pasta"
+ ],
+ "文件不存在": [
+  "File not found",
+  "Arquivo não encontrado"
+ ],
+ "是目录，不能作为文件读取": [
+  "This is a folder and cannot be read as a file",
+  "Isto é uma pasta e não pode ser lido como arquivo"
+ ],
+ "目标是目录": [
+  "The destination is a folder",
+  "O destino é uma pasta"
+ ],
+ "不能删除工作区根目录": [
+  "The workspace root folder cannot be deleted",
+  "A pasta raiz do workspace não pode ser excluída"
+ ],
+ "目标目录不存在": [
+  "The destination folder does not exist",
+  "A pasta de destino não existe"
+ ],
+ "解析上传失败或超出大小限制：": [
+  "Could not read the upload, or it is too large: ",
+  "Não foi possível ler o envio, ou ele é grande demais: "
+ ],
+ "流量录制存储不可用": [
+  "Traffic recording storage is not available",
+  "O armazenamento da gravação de tráfego não está disponível"
+ ],
+ "流量 %s: %w": [
+  "Traffic %s: %w",
+  "Tráfego %s: %w"
+ ],
+ "旧流量路径无效": [
+  "Invalid path of old traffic",
+  "Caminho de tráfego antigo inválido"
+ ],
+ "旧流量报文头过大": [
+  "The headers of old traffic are too large",
+  "Os headers do tráfego antigo são grandes demais"
+ ],
+ "解析代理地址 %q: %w": [
+  "Could not read the proxy address %q: %w",
+  "Não foi possível ler o endereço do proxy %q: %w"
+ ],
+ "代理 %q 缺少协议(用 http://、https:// 或 socks5://)": [
+  "Proxy %q has no protocol (use http://, https:// or socks5://)",
+  "O proxy %q está sem protocolo (use http://, https:// ou socks5://)"
+ ],
+ "不支持的代理协议 %q(用 http、https 或 socks5)": [
+  "Unsupported proxy protocol %q (use http, https or socks5)",
+  "Protocolo de proxy %q não aceito (use http, https ou socks5)"
+ ],
+ "代理 %q 缺少主机地址": [
+  "Proxy %q has no host address",
+  "O proxy %q está sem o endereço do host"
+ ],
+ "当前实例未启用全文索引，无法按正文搜索": [
+  "Full-text search is not enabled here, so bodies cannot be searched",
+  "A busca full-text não está ativa aqui, então não é possível buscar no body"
+ ],
+ "正文搜索关键词至少需要 %d 个字符（当前 %d 个）": [
+  "Body search needs at least %d characters (now %d)",
+  "A busca no body precisa de pelo menos %d caracteres (agora %d)"
+ ],
+ "host 为必填参数": [
+  "host is required",
+  "host é obrigatório"
+ ],
+ "无法解析 host：%q": [
+  "Could not read host: %q",
+  "Não foi possível ler host: %q"
+ ],
+ "端口无效：%q": [
+  "Invalid port: %q",
+  "Porta inválida: %q"
+ ],
+ "（运行被中断：%s；停在%s，未完成）": [
+  "(Run interrupted: %s; stopped %s, not finished)",
+  "(Execução interrompida: %s; parou %s, não concluída)"
+ ],
+ "（达到运行预算上限(%s)，已收尾写回事实；本次无文字总结）": [
+  "(Run budget reached (%s); facts were saved; no written summary this time)",
+  "(Limite da execução atingido (%s); os fatos foram salvos; sem resumo escrito desta vez)"
+ ],
+ "（达到运行预算上限(%s)，已收尾写回事实，已运行 %s；本次无文字总结）": [
+  "(Run budget reached (%s); facts were saved, ran for %s; no written summary this time)",
+  "(Limite da execução atingido (%s); os fatos foram salvos, rodou por %s; sem resumo escrito desta vez)"
+ ],
+ "（无文字总结，终态 %s：%s）": [
+  "(No written summary, final state %s: %s)",
+  "(Sem resumo escrito, estado final %s: %s)"
+ ],
+ "%s，已运行 %s": [
+  "%s, after running for %s",
+  "%s, depois de rodar por %s"
+ ],
+ "配置文件 %s (database.dsn)": [
+  "Configuration file %s (database.dsn)",
+  "Arquivo de configuração %s (database.dsn)"
+ ],
+ "配置文件 %s (database 字段)": [
+  "Configuration file %s (database section)",
+  "Arquivo de configuração %s (seção database)"
+ ],
+ "环境变量 ARTEX_PG_DSN": [
+  "Environment variable ARTEX_PG_DSN",
+  "Variável de ambiente ARTEX_PG_DSN"
+ ],
+ "%w: ip 必须是 IPv4/IPv6 地址，收到 %q。若这是主机名，请改用 type=subdomain 并填 domain 字段；若确实要登记地址，请先解析出 A/AAAA 记录，再用解析出的地址填 ip": [
+  "%w: ip must be an IPv4/IPv6 address, received %q. If this is a host name, use type=subdomain and fill in domain; to register the address, resolve the A/AAAA records first and use the resolved address in ip",
+  "%w: ip precisa ser um endereço IPv4/IPv6, recebido %q. Se for um nome de host, use type=subdomain e preencha domain; para cadastrar o endereço, resolva antes os registros A/AAAA e use o endereço obtido em ip"
+ ],
+ "%s 等 %d 条": [
+  "%s and others, %d in total",
+  "%s e outros, %d no total"
+ ],
+ "%s 等 %d 个": [
+  "%s and others, %d in total",
+  "%s e outros, %d no total"
+ ],
+ "备案": [
+  "ICP record",
+  "Registro ICP"
+ ],
+ "请复测漏洞 #%d。先调用 get_finding_retest_context 读取本会话关联的原始证据与约束，再执行针对性验证，最后调用 record_finding_retest_result 保存结论。": [
+  "Retest finding #%d. First call get_finding_retest_context to read the original evidence and constraints of this conversation, then run a targeted check, and finally call record_finding_retest_result to save the conclusion.",
+  "Faça o retest do finding #%d. Primeiro chame get_finding_retest_context para ler a evidência original e as restrições desta conversa, depois faça uma verificação direcionada e, por fim, chame record_finding_retest_result para salvar a conclusão."
+ ],
+ "请复测漏洞 #%d。先调用 get_finding_retest_context 读取本会话关联的原始证据与约束，再执行针对性验证，最后调用 record_finding_retest_result 保存结论。\n\n本次复测补充说明：\n%s": [
+  "Retest finding #%d. First call get_finding_retest_context to read the original evidence and constraints of this conversation, then run a targeted check, and finally call record_finding_retest_result to save the conclusion.\n\nNote for this retest:\n%s",
+  "Faça o retest do finding #%d. Primeiro chame get_finding_retest_context para ler a evidência original e as restrições desta conversa, depois faça uma verificação direcionada e, por fim, chame record_finding_retest_result para salvar a conclusão.\n\nObservação deste retest:\n%s"
+ ],
+ "任务起点：%s；目标：%s": [
+  "Task start: %s; goal: %s",
+  "Início da tarefa: %s; objetivo: %s"
+ ],
+ "【ARTEX 平台管控·非目标防御】此调用被平台拦截。原因：%s。此操作被禁止。": [
+  "[Echis platform control, not a target defense] The platform blocked this call. Reason: %s. This operation is forbidden.",
+  "[Controle da plataforma Echis, não é defesa do alvo] A plataforma bloqueou esta chamada. Motivo: %s. Esta operação é proibida."
+ ],
+ "审查上下文不完整，需要人工确认：%s": [
+  "The review context is incomplete; a person must confirm: %s",
+  "O contexto da revisão está incompleto; uma pessoa precisa confirmar: %s"
+ ],
+ "模型审批失败,按失败策略处理: %s": [
+  "The model review failed; the failure policy was applied: %s",
+  "A revisão pelo modelo falhou; a política de falha foi aplicada: %s"
+ ],
+ "拦截规则 [%s] 禁止执行此工具": [
+  "The rule [%s] forbids this tool",
+  "A regra [%s] proíbe esta tool"
+ ],
+ "拦截规则 [%s] 要求用户审批，请等待": [
+  "The rule [%s] requires approval; please wait",
+  "A regra [%s] exige aprovação; aguarde"
+ ],
+ "实际操作：%s；成功后的后果：%s；命中规则：%s": [
+  "Action: %s; result if it works: %s; rule: %s",
+  "Ação: %s; resultado se funcionar: %s; regra: %s"
+ ],
+ "目标地址（%s）已变更，请同时重新填写凭据字段（%s）：填入新值，或显式留空表示不再需要凭据。原凭据只对旧地址有效，继续沿用等于把它交给新地址。": [
+  "The destination (%s) changed. Fill in the credential fields again (%s): enter a new value, or leave them empty if no credential is needed. The old credential belongs to the old address; keeping it would hand it to the new one.",
+  "O destino (%s) mudou. Preencha de novo os campos de credencial (%s): informe um valor novo, ou deixe vazio se não precisar de credencial. A credencial antiga pertence ao endereço antigo; mantê-la seria entregá-la ao novo."
+ ],
+ "（显示前 %d 条，其余 %d 条下一条继续）": [
+  " (first %d shown; the other %d continue in the next message)",
+  " (os primeiros %d; os outros %d continuam na próxima mensagem)"
+ ],
+ "近 %d 分钟 · %s": [
+  "Last %d minutes · %s",
+  "Últimos %d minutos · %s"
+ ],
+ "<p style=\"margin:16px 0 0;\"><a href=\"%s\" style=\"color:#1677ff;\">在平台中查看全部</a></p>": [
+  "<p style=\"margin:16px 0 0;\"><a href=\"%s\" style=\"color:#1677ff;\">View all in the platform</a></p>",
+  "<p style=\"margin:16px 0 0;\"><a href=\"%s\" style=\"color:#1677ff;\">Ver tudo na plataforma</a></p>"
+ ],
+ "<h2 style=\"font-size:16px;margin:0 0 4px;\">近 %d 分钟新增 %d 个漏洞</h2>": [
+  "<h2 style=\"font-size:16px;margin:0 0 4px;\">%[2]d new findings in the last %[1]d minutes</h2>",
+  "<h2 style=\"font-size:16px;margin:0 0 4px;\">%[2]d findings novos nos últimos %[1]d minutos</h2>"
+ ],
+ "<h2 style=\"font-size:16px;margin:0 0 4px;\">新增 %d 个漏洞</h2>": [
+  "<h2 style=\"font-size:16px;margin:0 0 4px;\">%d new findings</h2>",
+  "<h2 style=\"font-size:16px;margin:0 0 4px;\">%d findings novos</h2>"
+ ],
+ "<div><b>状态变更</b>：%s → %s</div>": [
+  "<div><b>Status change</b>: %s → %s</div>",
+  "<div><b>Mudança de status</b>: %s → %s</div>"
+ ],
+ "<div><b>类型</b>：%s</div>": [
+  "<div><b>Type</b>: %s</div>",
+  "<div><b>Tipo</b>: %s</div>"
+ ],
+ "<div><b>资产</b>：%s</div>": [
+  "<div><b>Assets</b>: %s</div>",
+  "<div><b>Ativos</b>: %s</div>"
+ ],
+ "<div><b>摘要</b>：%s</div>": [
+  "<div><b>Summary</b>: %s</div>",
+  "<div><b>Resumo</b>: %s</div>"
+ ],
+ "<div style=\"margin-top:6px;\"><a href=\"%s\" style=\"color:#1677ff;\">查看详情</a></div>": [
+  "<div style=\"margin-top:6px;\"><a href=\"%s\" style=\"color:#1677ff;\">View details</a></div>",
+  "<div style=\"margin-top:6px;\"><a href=\"%s\" style=\"color:#1677ff;\">Ver detalhes</a></div>"
+ ],
+ "\n\n<a href=\"%s\">在平台中查看全部</a>": [
+  "\n\n<a href=\"%s\">View all in the platform</a>",
+  "\n\n<a href=\"%s\">Ver tudo na plataforma</a>"
+ ],
+ "\n<b>状态变更</b>：%s → %s": [
+  "\n<b>Status change</b>: %s → %s",
+  "\n<b>Mudança de status</b>: %s → %s"
+ ],
+ "\n<b>类型</b>：": [
+  "\n<b>Type</b>: ",
+  "\n<b>Tipo</b>: "
+ ],
+ "\n<b>资产</b>：": [
+  "\n<b>Assets</b>: ",
+  "\n<b>Ativos</b>: "
+ ],
+ "\n<b>摘要</b>：": [
+  "\n<b>Summary</b>: ",
+  "\n<b>Resumo</b>: "
+ ],
+ "\n\n<a href=\"%s\">查看详情</a>": [
+  "\n\n<a href=\"%s\">View details</a>",
+  "\n\n<a href=\"%s\">Ver detalhes</a>"
+ ],
+ "**证据：**\n\n```\n%s\n```\n\n": [
+  "**Evidence:**\n\n```\n%s\n```\n\n",
+  "**Evidência:**\n\n```\n%s\n```\n\n"
+ ],
+ "- **发现时间**：%s\n": [
+  "- **Found at**: %s\n",
+  "- **Encontrado em**: %s\n"
+ ],
+ "- **生成时间**：%s\n\n": [
+  "- **Generated at**: %s\n\n",
+  "- **Gerado em**: %s\n\n"
+ ],
+ "## 概述\n\n%s\n\n": [
+  "## Summary\n\n%s\n\n",
+  "## Resumo\n\n%s\n\n"
+ ],
+ "## 证据\n\n```\n%s\n```\n\n": [
+  "## Evidence\n\n```\n%s\n```\n\n",
+  "## Evidência\n\n```\n%s\n```\n\n"
+ ],
+ "- 资产：": [
+  "- Assets: ",
+  "- Ativos: "
+ ],
+ "**PoC / 证据：**\n\n```\n%s\n```\n\n": [
+  "**PoC / evidence:**\n\n```\n%s\n```\n\n",
+  "**PoC / evidência:**\n\n```\n%s\n```\n\n"
+ ],
+ "（出错：%s）": [
+  "(Error: %s)",
+  "(Erro: %s)"
+ ],
+ "（主 Agent 出错：%s）": [
+  "(Main Agent error: %s)",
+  "(Erro no Main Agent: %s)"
+ ],
+ "（规则模式，未配置 LLM）当前态势：资产 %d，待领意图 %d，确认发现 %d。\n可用指令：以\"意图 ...\"注入意图，\"提示 ...\"给规划者提示。": [
+  "(Rule mode, no LLM set up) Current state: %d assets, %d waiting intents, %d confirmed findings.\nCommands: start with \"意图 ...\" to add an intent or \"提示 ...\" to send the Planner a hint.",
+  "(Modo de regras, sem LLM configurado) Situação: %d ativos, %d intents aguardando, %d findings confirmados.\nComandos: comece com \"意图 ...\" para criar um intent ou \"提示 ...\" para enviar um hint ao Planner."
+ ],
+ "skill 名称无效（取自 SKILL.md 的 name 字段）：%s（≤64 字符，字母开头，只能用小写字母/数字/连字符或中文等非 ASCII 字母，不能有空格、点、路径分隔符）": [
+  "Invalid skill name (from the name field of SKILL.md): %s (up to 64 characters, starting with a letter; only lowercase letters, digits, hyphens or non-ASCII letters; no spaces, dots or path separators)",
+  "Nome de skill inválido (vem do campo name do SKILL.md): %s (até 64 caracteres, começando com letra; só letras minúsculas, números, hífens ou letras não ASCII; sem espaços, pontos ou separadores de caminho)"
+ ],
+ "skill 已存在：%s（如需覆盖请确认后重试）": [
+  "The skill already exists: %s (to replace it, confirm and try again)",
+  "A skill já existe: %s (para substituir, confirme e tente de novo)"
+ ],
+ "变量 {{.%s}} 不在该 agent 允许列表": [
+  "The variable {{.%s}} is not allowed for this agent",
+  "A variável {{.%s}} não é permitida para este agent"
+ ],
+ "压缩包使用了不支持的压缩方式 %s(method %d)：%s。请改用「存储」或「Deflate」重新打包(7-Zip/WinRAR 的压缩方式选 Deflate，或直接用系统自带的“压缩/发送到压缩文件夹”、命令行 zip -r)": [
+  "The archive uses an unsupported compression method %s (method %d): %s. Pack it again with Store or Deflate (choose Deflate in 7-Zip/WinRAR, or use the compressor of your system or zip -r)",
+  "O arquivo usa um método de compressão não aceito %s (método %d): %s. Compacte de novo com Store ou Deflate (escolha Deflate no 7-Zip/WinRAR, ou use o compactador do sistema ou zip -r)"
+ ],
+ "前端未内嵌到此二进制（开发用 next dev；发布用 -tags embedui 构建）": [
+  "The web interface is not included in this binary (use next dev for development, or build with -tags embedui)",
+  "A interface web não está incluída neste binário (use next dev em desenvolvimento, ou compile com -tags embedui)"
+ ],
+ "意图": [
+  "Intent",
+  "Intent"
+ ],
+ "提示": [
+  "Hint",
+  "Hint"
+ ],
+ "非法的 blob hash": [
+  "Invalid blob hash",
+  "Hash de blob inválido"
+ ],
+ "blob %s 不存在": [
+  "blob %s does not exist",
+  "o blob %s não existe"
+ ],
+ "exchange %s 无正文记录": [
+  "exchange %s has no saved body",
+  "o exchange %s não tem conteúdo salvo"
+ ],
+ "提交流量索引删除: %w": [
+  "Could not commit the removal from the traffic index: %w",
+  "Não foi possível confirmar a remoção no índice de tráfego: %w"
+ ],
+ "合并全文索引: %w": [
+  "Could not merge the full-text index: %w",
+  "Não foi possível unir o índice full-text: %w"
+ ],
+ "压实索引: %w": [
+  "Could not compact the index: %w",
+  "Não foi possível compactar o índice: %w"
+ ],
+ "截断 WAL: %w": [
+  "Could not truncate the WAL: %w",
+  "Não foi possível truncar o WAL: %w"
+ ],
+ "删除全文索引: %w": [
+  "Could not delete the full-text index: %w",
+  "Não foi possível excluir o índice full-text: %w"
+ ],
+ "删除正文: %w": [
+  "Could not delete the bodies: %w",
+  "Não foi possível excluir os conteúdos: %w"
+ ],
+ "删除 blob 引用: %w": [
+  "Could not delete the blob references: %w",
+  "Não foi possível excluir as referências de blob: %w"
+ ],
+ "删除索引行: %w": [
+  "Could not delete the index rows: %w",
+  "Não foi possível excluir as linhas do índice: %w"
+ ],
+ "检查历史流量目录 %s: %w": [
+  "Could not check the old traffic folder %s: %w",
+  "Não foi possível verificar a pasta de tráfego antigo %s: %w"
+ ],
+ "创建流量暂存目录: %w": [
+  "Could not create the temporary traffic folder: %w",
+  "Não foi possível criar a pasta temporária de tráfego: %w"
+ ],
+ "移出历史流量目录 %s: %w": [
+  "Could not move the old traffic folder %s: %w",
+  "Não foi possível mover a pasta de tráfego antigo %s: %w"
+ ],
+ "回滚流量删除: %w": [
+  "Could not undo the traffic deletion: %w",
+  "Não foi possível desfazer a exclusão do tráfego: %w"
+ ],
+ "读取流量暂存日志 %s: %w": [
+  "Could not read the temporary traffic log %s: %w",
+  "Não foi possível ler o registro temporário de tráfego %s: %w"
+ ],
+ "流量暂存日志 %s 的版本 %d 不受支持": [
+  "The temporary traffic log %s has an unsupported version %d",
+  "O registro temporário de tráfego %s tem uma versão %d não aceita"
+ ],
+ "流量暂存日志包含越界路径: %s": [
+  "The temporary traffic log contains a path outside its folder: %s",
+  "O registro temporário de tráfego contém um caminho fora da pasta: %s"
+ ],
+ "流量归档 %d 无状态解析器": [
+  "Traffic archive %d has no state resolver",
+  "O arquivo de tráfego %d não tem como resolver o estado"
+ ],
+ "回滚流量索引: %w": [
+  "Could not roll back the traffic index: %w",
+  "Não foi possível reverter o índice de tráfego: %w"
+ ],
+ "回收流量 blob: %w": [
+  "Could not reclaim traffic blobs: %w",
+  "Não foi possível liberar blobs de tráfego: %w"
+ ],
+ "回收索引空闲页: %w": [
+  "Could not reclaim free index pages: %w",
+  "Não foi possível liberar páginas livres do índice: %w"
+ ],
+ "偏移 %d 已超出内容长度（总长 %d 字节）。": [
+  "Offset %d is past the end of the content (%d bytes in total).",
+  "A posição %d passa do fim do conteúdo (%d bytes no total)."
+ ],
+ "\n... [截断，共 %d 字节；完整在流量文件树] ...": [
+  "\n... [cut, %d bytes in total; the full content is in the traffic files] ...",
+  "\n... [cortado, %d bytes no total; o conteúdo completo está nos arquivos de tráfego] ..."
+ ],
+ "\n... [超时终止] ...": [
+  "\n... [stopped on timeout] ...",
+  "\n... [parado por timeout] ..."
+ ],
+ "未分类": [
+  "Uncategorized",
+  "Sem categoria"
+ ],
+ "任务创建时关联企业：": [
+  "Company linked when the task was created: ",
+  "Empresa associada na criação da tarefa: "
+ ],
+ "服务重启，复测已中断，请重新发起": [
+  "The server restarted and the retest was interrupted; start it again",
+  "O servidor reiniciou e o retest foi interrompido; inicie de novo"
+ ],
+ "Agent 未保存复测结论，请查看会话后重新复测": [
+  "The Agent did not save a retest conclusion; check the conversation and retest again",
+  "O Agent não salvou a conclusão do retest; veja a conversa e refaça o retest"
+ ],
+ "上次归档进程异常退出，请手动重试": [
+  "The last archiving process ended unexpectedly; try again",
+  "O último arquivamento terminou de forma inesperada; tente de novo"
+ ],
+ "意图在黑板中锚定该资产": [
+  "An intent anchored this asset on the blackboard",
+  "Um intent ancorou este ativo no quadro"
+ ],
+ "漏洞复测": [
+  "Retester",
+  "Retester"
+ ],
+ "从漏洞详情手动启动，读取原证据并保存独立复测结论。": [
+  "Started by hand from the finding details; reads the original evidence and saves an independent retest conclusion.",
+  "Iniciado manualmente nos detalhes do finding; lê a evidência original e salva uma conclusão de retest independente."
+ ],
+ "服务重启，回答已中断": [
+  "The server restarted and the answer was interrupted",
+  "O servidor reiniciou e a resposta foi interrompida"
+ ],
+ "复测会话已删除": [
+  "The retest conversation was deleted",
+  "A conversa do retest foi excluída"
+ ],
+ "任务执行期间自动关联": [
+  "Linked automatically while the task was running",
+  "Associado automaticamente durante a execução da tarefa"
+ ],
+ "由历史任务资产关联迁移": [
+  "Moved from the older task asset links",
+  "Migrado das associações antigas de ativos da tarefa"
+ ],
+ "报告撰写": [
+  "Reporter",
+  "Reporter"
+ ],
+ "漏洞详细报告撰写：发现漏洞时自动触发，查取证据与执行过程后写 Markdown 报告并回写。": [
+  "Writes the detailed finding report: starts when a finding appears, reads the evidence and the run, then writes and saves a Markdown report.",
+  "Escreve o relatório detalhado do finding: inicia quando surge um finding, lê a evidência e a execução, depois escreve e salva um relatório em Markdown."
+ ],
+ "（未指定）": [
+  "(not specified)",
+  "(não informado)"
+ ],
+ "%d 轮 / %s": [
+  "%d turns / %s",
+  "%d turnos / %s"
+ ],
+ "、": [
+  ", ",
+  ", "
+ ],
+ " 等 ": [
+  " (",
+  " ("
+ ],
+ " 个": [
+  " in total)",
+  " no total)"
+ ],
+ "[llm-test] %s / %s @ %s — 未发出任何 HTTP 请求(配置解析或建连即失败)": [
+  "[llm-test] %s / %s @ %s — no HTTP request was sent (failed while reading the configuration or connecting)",
+  "[llm-test] %s / %s @ %s — nenhum request HTTP foi enviado (falhou ao ler a configuração ou ao conectar)"
+ ],
+ "[llm-test] %s / %s @ %s — 尝试 %d/%d HTTP %d\n响应体: %s": [
+  "[llm-test] %s / %s @ %s — attempt %d/%d HTTP %d\nResponse body: %s",
+  "[llm-test] %s / %s @ %s — tentativa %d/%d HTTP %d\nResponse body: %s"
+ ],
+ "[config] 配置文件: %s": [
+  "[config] Configuration file: %s",
+  "[config] Arquivo de configuração: %s"
+ ],
+ "[config] 配置文件: %s (不存在 — 将仅尝试环境变量 ARTEX_PG_DSN)": [
+  "[config] Configuration file: %s (not found; only the ARTEX_PG_DSN environment variable will be used)",
+  "[config] Arquivo de configuração: %s (não existe; só a variável de ambiente ARTEX_PG_DSN será usada)"
+ ],
+ "[config] skill 目录: %s": [
+  "[config] Skill folder: %s",
+  "[config] Pasta de skills: %s"
+ ],
+ "[notify] 序列化推送事件失败 finding=%d: %v": [
+  "[notify] could not encode the event finding=%d: %v",
+  "[notify] não foi possível codificar o evento finding=%d: %v"
+ ],
+ "[notify] 建立保存点失败 finding=%d: %v": [
+  "[notify] could not create the savepoint finding=%d: %v",
+  "[notify] não foi possível criar o savepoint finding=%d: %v"
+ ],
+ "[notify] 写入推送事件失败 finding=%d（漏洞记录不受影响）: %v": [
+  "[notify] could not save the event finding=%d (the finding itself is not affected): %v",
+  "[notify] não foi possível salvar o evento finding=%d (o finding não foi afetado): %v"
+ ],
+ "[notify] 回滚到保存点失败 finding=%d: %v": [
+  "[notify] could not roll back to the savepoint finding=%d: %v",
+  "[notify] falha no rollback para o savepoint finding=%d: %v"
+ ],
+ "[enrich] dnsx 初始化失败，DNS 解析停用：%v": [
+  "[enrich] dnsx did not start, DNS resolution is off: %v",
+  "[enrich] o dnsx não iniciou, a resolução DNS está desativada: %v"
+ ],
+ "[enrich] 队列已满，丢弃任务 kind=%d id=%d": [
+  "[enrich] queue full, job dropped kind=%d id=%d",
+  "[enrich] fila cheia, job descartado kind=%d id=%d"
+ ],
+ "[llmpool] 配置 %q(%s) 已熔断：%s": [
+  "[llmpool] profile %q(%s) was suspended: %s",
+  "[llmpool] o perfil %q(%s) foi suspenso: %s"
+ ],
+ "[llmpool] LLM 故障转移：%q(%s) → %q(%s)，原因：%s": [
+  "[llmpool] LLM failover: %q(%s) → %q(%s), reason: %s",
+  "[llmpool] Failover de LLM: %q(%s) → %q(%s), motivo: %s"
+ ],
+ "[llmpool] 轮询链已耗尽(%d 个配置全部失败)，最后错误：%s": [
+  "[llmpool] the rotation chain ended (all %d profiles failed), last error: %s",
+  "[llmpool] a cadeia de rodízio acabou (todos os %d perfis falharam), último erro: %s"
+ ],
+ "[update] 跳过自举：%v": [
+  "[update] bootstrap skipped: %v",
+  "[update] bootstrap ignorado: %v"
+ ],
+ "[update] 暂存的新版本未通过校验，已丢弃，继续运行当前版本：%v": [
+  "[update] the downloaded version failed the check and was discarded; keeping the current one: %v",
+  "[update] a versão baixada não passou na verificação e foi descartada; a atual continua: %v"
+ ],
+ "[update] 换装失败，继续运行当前版本：%v": [
+  "[update] could not switch versions; keeping the current one: %v",
+  "[update] não foi possível trocar de versão; a atual continua: %v"
+ ],
+ "[update] 写升级标记失败（失去自动回滚能力）：%v": [
+  "[update] could not write the update marker (no automatic rollback): %v",
+  "[update] não foi possível gravar a marca da atualização (sem rollback automático): %v"
+ ],
+ "[update] 已换装到 %s，退出以重启（exit %d）": [
+  "[update] switched to %s, exiting to restart (exit %d)",
+  "[update] trocado para %s, saindo para reiniciar (exit %d)"
+ ],
+ "[update] 新版本连续 %d 次启动失败，且回滚失败：%v": [
+  "[update] the new version failed to start %d times in a row and the rollback failed: %v",
+  "[update] a nova versão falhou ao iniciar %d vezes seguidas e o rollback falhou: %v"
+ ],
+ "[update] 新版本连续 %d 次启动失败，已回滚到 %s，退出以重启（exit %d）": [
+  "[update] the new version failed to start %d times in a row; went back to %s, exiting to restart (exit %d)",
+  "[update] a nova versão falhou ao iniciar %d vezes seguidas; voltou para %s, saindo para reiniciar (exit %d)"
+ ],
+ "[update] 更新升级标记失败：%v": [
+  "[update] could not update the update marker: %v",
+  "[update] não foi possível alterar a marca da atualização: %v"
+ ],
+ "[update] 新版本启动中（第 %d/%d 次尝试），稳定运行后将确认升级": [
+  "[update] starting the new version (attempt %d/%d); the update is confirmed once it runs stably",
+  "[update] iniciando a nova versão (tentativa %d/%d); a atualização é confirmada quando ela rodar de forma estável"
+ ],
+ "[update] 清除升级标记失败：%v": [
+  "[update] could not remove the update marker: %v",
+  "[update] não foi possível remover a marca da atualização: %v"
+ ],
+ "[update] 新版本运行稳定，升级完成（上一版本保留为 %s）": [
+  "[update] the new version is stable, update finished (previous version kept as %s)",
+  "[update] a nova versão está estável, atualização concluída (versão anterior guardada como %s)"
+ ],
+ "[update] 回滚后整理备份失败（不影响运行）：%v": [
+  "[update] could not tidy the backup after the rollback (does not affect the server): %v",
+  "[update] não foi possível organizar o backup depois do rollback (não afeta o servidor): %v"
+ ],
+ "[mcp] %s 连接失败: %v": [
+  "[mcp] %s could not connect: %v",
+  "[mcp] %s não conseguiu conectar: %v"
+ ],
+ "[mcp] %s tools/list 失败: %v": [
+  "[mcp] %s tools/list failed: %v",
+  "[mcp] %s tools/list falhou: %v"
+ ],
+ "[prompts] seed %s 跳过: agent 不存在 (%v)": [
+  "[prompts] seed %s skipped: the agent does not exist (%v)",
+  "[prompts] seed %s ignorado: o agent não existe (%v)"
+ ],
+ "[prompts] seed %s 失败: %v": [
+  "[prompts] seed %s failed: %v",
+  "[prompts] seed %s falhou: %v"
+ ],
+ "[tools] seed %s 失败: %v": [
+  "[tools] seed %s failed: %v",
+  "[tools] seed %s falhou: %v"
+ ],
+ "[tools] 读取工具表失败，按代码默认放行: %v": [
+  "[tools] could not read the tools table; using the code defaults: %v",
+  "[tools] não foi possível ler a tabela de tools; usando o padrão do código: %v"
+ ],
+ "[auth] JWT key 已从 %s 迁移到 %s（移出可浏览工作区）": [
+  "[auth] JWT key moved from %s to %s (out of the browsable workspace)",
+  "[auth] JWT key movida de %s para %s (fora do workspace navegável)"
+ ],
+ "[auth] 新 JWT key 已写入 %s": [
+  "[auth] new JWT key saved in %s",
+  "[auth] nova JWT key salva em %s"
+ ],
+ "[custom-tool] 自动检测到 python 解释器: %s": [
+  "[custom-tool] Python interpreter found: %s",
+  "[custom-tool] interpretador Python encontrado: %s"
+ ],
+ "[work %s] 空转回合(仅思考、无正文无工具)已达续跑上限 %d，放行收场": [
+  "[work %s] empty turns (thinking only) reached the limit of %d; letting the run end",
+  "[work %s] turnos vazios (só raciocínio) atingiram o limite de %d; a execução vai encerrar"
+ ],
+ "[work %s] 空转回合(仅思考、无正文无工具)，注入续跑指令 (%d/%d)": [
+  "[work %s] empty turn (thinking only); asked it to continue (%d/%d)",
+  "[work %s] turno vazio (só raciocínio); pedido para continuar (%d/%d)"
+ ],
+ "[activity] task %s 丢弃活动记录(该任务累计第 %d 条) worker=%s kind=%s tool=%s tuid=%s reason=%s summary=%q: %v%s": [
+  "[activity] task %s activity record dropped (number %d of this task) worker=%s kind=%s tool=%s tuid=%s reason=%s summary=%q: %v%s",
+  "[activity] task %s registro de atividade descartado (número %d desta tarefa) worker=%s kind=%s tool=%s tuid=%s reason=%s summary=%q: %v%s"
+ ],
+ "[activity] task %s 写入第 %d 次重试成功 (worker=%s kind=%s tool=%s)": [
+  "[activity] task %s saved on retry %d (worker=%s kind=%s tool=%s)",
+  "[activity] task %s salvo na tentativa %d (worker=%s kind=%s tool=%s)"
+ ],
+ "[activity] task %s 写入失败 (第 %d/3 次, worker=%s kind=%s tool=%s expID=%d): %v": [
+  "[activity] task %s could not be saved (attempt %d/3, worker=%s kind=%s tool=%s expID=%d): %v",
+  "[activity] task %s não pôde ser salvo (tentativa %d/3, worker=%s kind=%s tool=%s expID=%d): %v"
+ ],
+ "[goalless] task %s 收尾落 done 失败: %v": [
+  "[goalless] task %s could not be marked as done: %v",
+  "[goalless] task %s não pôde ser marcada como done: %v"
+ ],
+ "[planner] task %s 规划中…(%s 触发)": [
+  "[planner] task %s planning… (started by %s)",
+  "[planner] task %s planejando… (iniciado por %s)"
+ ],
+ "[planner] task %s 规划出错: %v": [
+  "[planner] task %s planning error: %v",
+  "[planner] task %s erro no planejamento: %v"
+ ],
+ "[planner] task %s 判定目标达成: %s": [
+  "[planner] task %s goal reached: %s",
+  "[planner] task %s objetivo alcançado: %s"
+ ],
+ "[planner] task %s 标记完成落库失败: %v": [
+  "[planner] task %s could not be saved as done: %v",
+  "[planner] task %s não pôde ser salva como done: %v"
+ ],
+ "[planner] task %s 规划完成": [
+  "[planner] task %s planning finished",
+  "[planner] task %s planejamento concluído"
+ ],
+ "[worker %s] task %s 领取意图 #%d": [
+  "[worker %s] task %s took intent #%d",
+  "[worker %s] task %s pegou o intent #%d"
+ ],
+ "[worker %s] task %s 意图 #%d 领取后回退失败: %v": [
+  "[worker %s] task %s intent #%d could not go back to the queue: %v",
+  "[worker %s] task %s intent #%d não pôde voltar para a fila: %v"
+ ],
+ "[worker %s] task %s 意图 #%d model_error 收场，%v 后重试 (%d/%d)": [
+  "[worker %s] task %s intent #%d ended with model_error, retrying in %v (%d/%d)",
+  "[worker %s] task %s intent #%d terminou com model_error, nova tentativa em %v (%d/%d)"
+ ],
+ "[worker %s] task %s 意图 #%d 暂停状态落库失败: %v": [
+  "[worker %s] task %s intent #%d paused state could not be saved: %v",
+  "[worker %s] task %s intent #%d estado pausado não pôde ser salvo: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 已暂停": [
+  "[worker %s] task %s intent #%d paused",
+  "[worker %s] task %s intent #%d pausado"
+ ],
+ "[worker %s] task %s 意图 #%d 取消栅栏落库失败: %v": [
+  "[worker %s] task %s intent #%d cancellation could not be saved: %v",
+  "[worker %s] task %s intent #%d cancelamento não pôde ser salvo: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 已停止，等待取消清理": [
+  "[worker %s] task %s intent #%d stopped, waiting for cleanup",
+  "[worker %s] task %s intent #%d parado, aguardando limpeza"
+ ],
+ "[worker %s] task %s 意图 #%d 任务暂停回退失败: %v": [
+  "[worker %s] task %s intent #%d could not be returned after the task pause: %v",
+  "[worker %s] task %s intent #%d não pôde ser devolvido após a pausa da tarefa: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 超时收尾状态落库失败: %v": [
+  "[worker %s] task %s intent #%d timeout state could not be saved: %v",
+  "[worker %s] task %s intent #%d estado de timeout não pôde ser salvo: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 因任务超时收尾结束(exhausted)，写回 %s": [
+  "[worker %s] task %s intent #%d ended by the task timeout (exhausted), saved %s",
+  "[worker %s] task %s intent #%d encerrado pelo timeout da tarefa (exhausted), salvou %s"
+ ],
+ "[worker %s] task %s 意图 #%d 终态停止落库失败: %v": [
+  "[worker %s] task %s intent #%d stopped state could not be saved: %v",
+  "[worker %s] task %s intent #%d estado stopped não pôde ser salvo: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 因任务已完成而取消(stopped)": [
+  "[worker %s] task %s intent #%d cancelled because the task is done (stopped)",
+  "[worker %s] task %s intent #%d cancelado porque a tarefa terminou (stopped)"
+ ],
+ "[worker %s] task %s 意图 #%d planner 停止落库失败: %v": [
+  "[worker %s] task %s intent #%d planner stop could not be saved: %v",
+  "[worker %s] task %s intent #%d parada pelo planner não pôde ser salva: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 被终止(stopped)": [
+  "[worker %s] task %s intent #%d was ended (stopped)",
+  "[worker %s] task %s intent #%d foi encerrado (stopped)"
+ ],
+ "[worker %s] intent %d 撞步数上限(exhausted)，本次写回 %s": [
+  "[worker %s] intent %d reached the step limit (exhausted), saved %s",
+  "[worker %s] intent %d atingiu o limite de passos (exhausted), salvou %s"
+ ],
+ "[worker %s] intent %d 运行超时(exhausted)，收尾后写回 %s": [
+  "[worker %s] intent %d timed out (exhausted), saved %s when wrapping up",
+  "[worker %s] intent %d teve timeout (exhausted), salvou %s ao encerrar"
+ ],
+ "[worker %s] task %s 意图 #%d 终态 %s 落库失败: %v": [
+  "[worker %s] task %s intent #%d final state %s could not be saved: %v",
+  "[worker %s] task %s intent #%d estado final %s não pôde ser salvo: %v"
+ ],
+ "[worker %s] task %s 意图 #%d 结束: %s (写回 %s)": [
+  "[worker %s] task %s intent #%d finished: %s (saved %s)",
+  "[worker %s] task %s intent #%d concluído: %s (salvou %s)"
+ ],
+ "[deadline] task %s 盖章 first_run 失败: %v": [
+  "[deadline] task %s first_run could not be set: %v",
+  "[deadline] task %s first_run não pôde ser definido: %v"
+ ],
+ "[deadline] task %s 首次运行,截止于 %s": [
+  "[deadline] task %s first run, ends at %s",
+  "[deadline] task %s primeira execução, termina em %s"
+ ],
+ "[deadline] task %s 到达超时上限,进入收尾时序": [
+  "[deadline] task %s reached its time limit, wrapping up",
+  "[deadline] task %s atingiu o limite de tempo, encerrando"
+ ],
+ "[deadline] task %s drain 超时(%s),硬取消在跑 run": [
+  "[deadline] task %s drain timed out (%s), cancelling the running work",
+  "[deadline] task %s timeout do drain (%s), cancelando as execuções em andamento"
+ ],
+ "[deadline] task %s 落终态失败: %v": [
+  "[deadline] task %s final state could not be saved: %v",
+  "[deadline] task %s estado final não pôde ser salvo: %v"
+ ],
+ "[deadline] task %s 收尾完成,终态=%s": [
+  "[deadline] task %s wrap-up finished, final state=%s",
+  "[deadline] task %s encerramento concluído, estado final=%s"
+ ],
+ "[deadline] task %s 收尾时已是终态,保留原状态": [
+  "[deadline] task %s already had a final state, kept as is",
+  "[deadline] task %s já tinha um estado final, mantido"
+ ],
+ "[deadline] task %s 终局规划出错: %v": [
+  "[deadline] task %s final planning error: %v",
+  "[deadline] task %s erro no planejamento final: %v"
+ ],
+ "[deadline] task %s 终局判定目标达成: %s": [
+  "[deadline] task %s final decision, goal reached: %s",
+  "[deadline] task %s decisão final, objetivo alcançado: %s"
+ ],
+ "[concurrency] task %s 启动失败: %v": [
+  "[concurrency] task %s could not start: %v",
+  "[concurrency] task %s não pôde iniciar: %v"
+ ],
+ "[concurrency] task %s 因 LLM 不可用入队失败: %v": [
+  "[concurrency] task %s has no LLM available and could not be queued: %v",
+  "[concurrency] task %s está sem LLM disponível e não pôde entrar na fila: %v"
+ ],
+ "[revive] task %s 恢复失败: %v": [
+  "[revive] task %s could not be restored: %v",
+  "[revive] task %s não pôde ser restaurada: %v"
+ ],
+ "[goals] task %s: LLM 目标拆解无产出，回退为「原始目标作为单目标」": [
+  "[goals] task %s: the LLM returned no goals; using the original goal as the only one",
+  "[goals] task %s: o LLM não retornou objetivos; usando o objetivo original como único"
+ ],
+ "[llmpool] 熔断状态落库失败: %v": [
+  "[llmpool] the suspended state could not be saved: %v",
+  "[llmpool] o estado de suspensão não pôde ser salvo: %v"
+ ],
+ "[llmpool] 恢复熔断状态: 配置 #%d 冷却至 %s": [
+  "[llmpool] suspension restored: profile #%d waits until %s",
+  "[llmpool] suspensão restaurada: perfil #%d aguarda até %s"
+ ],
+ "[llmpool] 读取轮询链失败: %v": [
+  "[llmpool] could not read the rotation chain: %v",
+  "[llmpool] não foi possível ler a cadeia de rodízio: %v"
+ ],
+ "[llmpool] LLM 轮询已启用，链路(%d): %v": [
+  "[llmpool] LLM rotation is on, chain (%d): %v",
+  "[llmpool] rodízio de LLM ativo, cadeia (%d): %v"
+ ],
+ "[pg] 数据库配置来源: %s": [
+  "[pg] Database configuration from: %s",
+  "[pg] Configuração do banco vinda de: %s"
+ ],
+ "[proxy] 全局代理 %q 无效，已忽略: %v": [
+  "[proxy] invalid global proxy %q, ignored: %v",
+  "[proxy] proxy global %q inválido, ignorado: %v"
+ ],
+ "[mcp] browser 代理同步: 读取 MCP 列表失败: %v": [
+  "[mcp] browser proxy sync: could not read the MCP list: %v",
+  "[mcp] sincronização do proxy do browser: não foi possível ler a lista de MCPs: %v"
+ ],
+ "[mcp] browser 代理同步失败: %v": [
+  "[mcp] browser proxy sync failed: %v",
+  "[mcp] a sincronização do proxy do browser falhou: %v"
+ ],
+ "[mcp] browser MCP 已挂捕获代理 %s (CA %s)": [
+  "[mcp] browser MCP now uses the capture proxy %s (CA %s)",
+  "[mcp] o MCP browser agora usa o proxy de captura %s (CA %s)"
+ ],
+ "[mcp] browser MCP 已移除捕获代理配置": [
+  "[mcp] capture proxy removed from the browser MCP",
+  "[mcp] proxy de captura removido do MCP browser"
+ ],
+ "[mcp] %s 发现 %d 个工具并已缓存": [
+  "[mcp] %s: %d tools found and cached",
+  "[mcp] %s: %d tools encontradas e guardadas em cache"
+ ],
+ "[mcp] 启动自动发现: 读取列表失败: %v": [
+  "[mcp] startup discovery: could not read the list: %v",
+  "[mcp] descoberta ao iniciar: não foi possível ler a lista: %v"
+ ],
+ "[mcp] 启动自动发现 %s 失败: %v": [
+  "[mcp] startup discovery of %s failed: %v",
+  "[mcp] a descoberta de %s ao iniciar falhou: %v"
+ ],
+ "[notify] 分派事件失败: %v": [
+  "[notify] could not dispatch the events: %v",
+  "[notify] não foi possível distribuir os eventos: %v"
+ ],
+ "[notify] 读取渠道失败: %v": [
+  "[notify] could not read the channels: %v",
+  "[notify] não foi possível ler os canais: %v"
+ ],
+ "[notify] 领取实时投递失败 channel=%d: %v": [
+  "[notify] could not take realtime deliveries channel=%d: %v",
+  "[notify] não foi possível pegar as entregas em tempo real channel=%d: %v"
+ ],
+ "[notify] 判断汇总批次失败 channel=%d: %v": [
+  "[notify] could not check the digest batch channel=%d: %v",
+  "[notify] não foi possível verificar o lote do resumo channel=%d: %v"
+ ],
+ "[notify] 领取汇总批次失败 channel=%d: %v": [
+  "[notify] could not take the digest batch channel=%d: %v",
+  "[notify] não foi possível pegar o lote do resumo channel=%d: %v"
+ ],
+ "[notify] 标记坏快照投递失败 channel=%s ids=%v: %v": [
+  "[notify] could not mark unreadable deliveries channel=%s ids=%v: %v",
+  "[notify] não foi possível marcar entregas ilegíveis channel=%s ids=%v: %v"
+ ],
+ "[notify] 跳过 %d 条快照无法解析的投递 channel=%d": [
+  "[notify] skipped %d unreadable deliveries channel=%d",
+  "[notify] %d entregas ilegíveis ignoradas channel=%d"
+ ],
+ "[notify] 渠道回报送达条数 %d 超过投递数 %d channel=%s，按全部送达处理": [
+  "[notify] the channel reported %d delivered, more than the %d sent channel=%s; treating all as delivered",
+  "[notify] o canal informou %d entregues, mais que os %d enviados channel=%s; tratando todos como entregues"
+ ],
+ "[notify] 标记已送达失败 channel=%s ids=%v: %v": [
+  "[notify] could not mark as delivered channel=%s ids=%v: %v",
+  "[notify] não foi possível marcar como entregue channel=%s ids=%v: %v"
+ ],
+ "[notify] 分段续发排队失败 channel=%s ids=%v: %v": [
+  "[notify] could not queue the next part channel=%s ids=%v: %v",
+  "[notify] não foi possível colocar a próxima parte na fila channel=%s ids=%v: %v"
+ ],
+ "[notify] 标记失败状态出错 channel=%s ids=%v: %v": [
+  "[notify] could not mark as failed channel=%s ids=%v: %v",
+  "[notify] não foi possível marcar como falha channel=%s ids=%v: %v"
+ ],
+ "[notify] 重排投递失败 channel=%s ids=%v: %v": [
+  "[notify] could not schedule the delivery again channel=%s ids=%v: %v",
+  "[notify] não foi possível reagendar a entrega channel=%s ids=%v: %v"
+ ],
+ "[notify] 投递失败 channel=%d kind=%s 永久失败=%d 重试耗尽=%d 待重试=%d: %s": [
+  "[notify] delivery failed channel=%d kind=%s permanent=%d out of retries=%d to retry=%d: %s",
+  "[notify] a entrega falhou channel=%d kind=%s definitivas=%d sem tentativas=%d a repetir=%d: %s"
+ ],
+ "[notify] 汇总批次中跳过无法解析的快照 delivery=%d: %v": [
+  "[notify] unreadable item skipped in the digest delivery=%d: %v",
+  "[notify] item ilegível ignorado no resumo delivery=%d: %v"
+ ],
+ "[notify] 解析资产名失败 finding=%d: %v": [
+  "[notify] could not read the asset names finding=%d: %v",
+  "[notify] não foi possível ler os nomes dos ativos finding=%d: %v"
+ ],
+ "[custom-tool] 加载失败: %v": [
+  "[custom-tool] could not load: %v",
+  "[custom-tool] não foi possível carregar: %v"
+ ],
+ "[tools] 已刷新 orchestration/platform 工具 schema 到代码默认(一次性)": [
+  "[tools] orchestration/platform tool schemas reset to the code defaults (once)",
+  "[tools] schemas das tools orchestration/platform voltaram ao padrão do código (uma vez)"
+ ],
+ "[tools] goal_met 解绑 planner 失败: %v": [
+  "[tools] could not unbind goal_met from planner: %v",
+  "[tools] não foi possível desvincular goal_met do planner: %v"
+ ],
+ "[prompts] goals 提示词重刷为新默认失败: %v": [
+  "[prompts] could not refresh the goals prompt: %v",
+  "[prompts] não foi possível renovar o prompt de goals: %v"
+ ],
+ "[prompts] goals 提示词已追加新默认版本(加入抽操作约束步,一次性)": [
+  "[prompts] new default version of the goals prompt added (once)",
+  "[prompts] nova versão padrão do prompt de goals adicionada (uma vez)"
+ ],
+ "[prompts] mainagent 提示词重刷为新默认失败: %v": [
+  "[prompts] could not refresh the mainagent prompt: %v",
+  "[prompts] não foi possível renovar o prompt de mainagent: %v"
+ ],
+ "[prompts] mainagent 提示词已追加新默认版本(加入目标达成后反问建目标,一次性)": [
+  "[prompts] new default version of the mainagent prompt added (once)",
+  "[prompts] nova versão padrão do prompt de mainagent adicionada (uma vez)"
+ ],
+ "[prompts] planner 提示词重刷为新默认失败: %v": [
+  "[prompts] could not refresh the planner prompt: %v",
+  "[prompts] não foi possível renovar o prompt de planner: %v"
+ ],
+ "[prompts] planner 提示词已追加新默认版本(精简重构+克制降级去重+深度优先+否定复核上界,一次性)": [
+  "[prompts] new default version of the planner prompt added (once)",
+  "[prompts] nova versão padrão do prompt de planner adicionada (uma vez)"
+ ],
+ "[prompts] worker 提示词重刷为新默认失败: %v": [
+  "[prompts] could not refresh the worker prompt: %v",
+  "[prompts] não foi possível renovar o prompt de worker: %v"
+ ],
+ "[prompts] worker 提示词已追加新默认版本(查上下文段收敛为 list_assets/list_findings,去掉 list_facts/node_detail/asset_neighbors,一次性)": [
+  "[prompts] new default version of the worker prompt added (once)",
+  "[prompts] nova versão padrão do prompt de worker adicionada (uma vez)"
+ ],
+ "[reporter] 读取触发器失败: %v": [
+  "[reporter] could not read the triggers: %v",
+  "[reporter] não foi possível ler os triggers: %v"
+ ],
+ "[reporter] 升级触发消息失败: %v": [
+  "[reporter] could not update the trigger message: %v",
+  "[reporter] não foi possível atualizar a mensagem do trigger: %v"
+ ],
+ "[reporter] 触发消息已升级为读取并回传 evidence_version": [
+  "[reporter] trigger message updated to read and send back evidence_version",
+  "[reporter] mensagem do trigger atualizada para ler e devolver evidence_version"
+ ],
+ "[reporter] 创建 agent 失败: %v": [
+  "[reporter] could not create the agent: %v",
+  "[reporter] não foi possível criar o agent: %v"
+ ],
+ "[reporter] seed prompt 失败: %v": [
+  "[reporter] seed prompt failed: %v",
+  "[reporter] seed prompt falhou: %v"
+ ],
+ "[reporter] 设置触发运行策略失败: %v": [
+  "[reporter] could not set the trigger run policy: %v",
+  "[reporter] não foi possível definir a política de execução do trigger: %v"
+ ],
+ "[reporter] 绑定工具失败: %v": [
+  "[reporter] could not bind the tools: %v",
+  "[reporter] não foi possível vincular as tools: %v"
+ ],
+ "[reporter] 创建触发器失败: %v": [
+  "[reporter] could not create the trigger: %v",
+  "[reporter] não foi possível criar o trigger: %v"
+ ],
+ "[reporter] 已预置「报告撰写」agent + finding 触发器": [
+  "[reporter] Reporter agent and finding trigger created",
+  "[reporter] agent Reporter e trigger de finding criados"
+ ],
+ "[auto] report_finding 默认绑定失败: %v": [
+  "[auto] default binding of report_finding failed: %v",
+  "[auto] o vínculo padrão de report_finding falhou: %v"
+ ],
+ "[planner] report_finding 默认绑定失败: %v": [
+  "[planner] default binding of report_finding failed: %v",
+  "[planner] o vínculo padrão de report_finding falhou: %v"
+ ],
+ "[planner] list_assets 默认绑定失败: %v": [
+  "[planner] default binding of list_assets failed: %v",
+  "[planner] o vínculo padrão de list_assets falhou: %v"
+ ],
+ "[planner] add_company_scope 默认绑定失败: %v": [
+  "[planner] default binding of add_company_scope failed: %v",
+  "[planner] o vínculo padrão de add_company_scope falhou: %v"
+ ],
+ "[worker] add_company_scope 解绑失败: %v": [
+  "[worker] could not unbind add_company_scope: %v",
+  "[worker] não foi possível desvincular add_company_scope: %v"
+ ],
+ "[worker] %s 从 worker 解绑失败: %v": [
+  "[worker] could not unbind %s from worker: %v",
+  "[worker] não foi possível desvincular %s do worker: %v"
+ ],
+ "[worker] 回看/详情工具补绑失败: %v": [
+  "[worker] could not bind the trace/detail tools: %v",
+  "[worker] não foi possível vincular as tools de trace/detalhe: %v"
+ ],
+ "[auto] 默认绑定失败: %v": [
+  "[auto] default binding failed: %v",
+  "[auto] o vínculo padrão falhou: %v"
+ ],
+ "[engine] task %s 重置 %d 个残留 running 意图为 open": [
+  "[engine] task %s: %d leftover running intents set to open",
+  "[engine] task %s: %d intents que ficaram em running voltaram para open"
+ ],
+ "[task] #%s 意图 #%d 已重开(重跑)": [
+  "[task] #%s intent #%d reopened (will run again)",
+  "[task] #%s intent #%d reaberto (vai rodar de novo)"
+ ],
+ "[task] #%s 批量重开 %d 条 blocked 意图": [
+  "[task] #%s %d blocked intents reopened",
+  "[task] #%s %d intents blocked reabertos"
+ ],
+ "[task] 新建任务 #%s «%s» 目标: %s": [
+  "[task] new task #%s «%s» goal: %s",
+  "[task] nova tarefa #%s «%s» objetivo: %s"
+ ],
+ "[seed] task %s: 未能从 %q 解析出目标 host/IP，不创建站点（请手动配置 scope）": [
+  "[seed] task %s: no target host/IP found in %q; no site created (set the scope by hand)",
+  "[seed] task %s: nenhum host/IP de alvo encontrado em %q; nenhum site criado (defina o scope manualmente)"
+ ],
+ "[seed] task %s: 目标 %q 是 LLM 网关，拒绝作为渗透目标": [
+  "[seed] task %s: %q is the LLM gateway and cannot be a pentest target",
+  "[seed] task %s: %q é o gateway do LLM e não pode ser alvo de pentest"
+ ],
+ "[seed] task %s: 目标站点 %s": [
+  "[seed] task %s: target site %s",
+  "[seed] task %s: site alvo %s"
+ ],
+ "[seed] task %s: 下发种子意图失败: %v": [
+  "[seed] task %s: could not create the first intent: %v",
+  "[seed] task %s: não foi possível criar o primeiro intent: %v"
+ ],
+ "[seed] task %s: 已下发种子意图 #%d": [
+  "[seed] task %s: first intent #%d created",
+  "[seed] task %s: primeiro intent #%d criado"
+ ],
+ "[notify] 状态变更事件未登记 finding=%d %s→%s（状态已更新）": [
+  "[notify] status change event not saved finding=%d %s→%s (the status was updated)",
+  "[notify] evento de mudança de status não salvo finding=%d %s→%s (o status foi atualizado)"
+ ],
+ "[traffic] 下载 blob %s 中断：%v": [
+  "[traffic] download of blob %s was interrupted: %v",
+  "[traffic] o download do blob %s foi interrompido: %v"
+ ],
+ "[task-delete] task %s 读取持久状态失败，使用内存状态恢复屏障: %v": [
+  "[task-delete] task %s saved state could not be read, using the state in memory: %v",
+  "[task-delete] task %s estado salvo não pôde ser lido, usando o estado em memória: %v"
+ ],
+ "[agents] seed starter prompt for %s 失败: %v": [
+  "[agents] seed starter prompt for %s failed: %v",
+  "[agents] seed starter prompt de %s falhou: %v"
+ ],
+ "[agents] 清理 %s 工具绑定失败: %v": [
+  "[agents] could not clear the tool bindings of %s: %v",
+  "[agents] não foi possível limpar os vínculos de tools de %s: %v"
+ ],
+ "[agents] 清理 %s 触发器失败: %v": [
+  "[agents] could not clear the triggers of %s: %v",
+  "[agents] não foi possível limpar os triggers de %s: %v"
+ ],
+ "[tools] 读取调用统计失败: %v": [
+  "[tools] could not read the call counts: %v",
+  "[tools] não foi possível ler a contagem de chamadas: %v"
+ ],
+ "[mcp] %s 添加后工具发现失败: %v": [
+  "[mcp] %s was added but its tools could not be listed: %v",
+  "[mcp] %s foi adicionado, mas não foi possível listar as tools: %v"
+ ],
+ "[skills] 读取调用统计失败: %v": [
+  "[skills] could not read the call counts: %v",
+  "[skills] não foi possível ler a contagem de chamadas: %v"
+ ],
+ "[task-archive] 跳过符号链接（归档不支持，不影响其它文件）：%s": [
+  "[task-archive] symbolic link skipped (not supported in archives; other files are not affected): %s",
+  "[task-archive] link simbólico ignorado (não aceito no arquivo; os outros não são afetados): %s"
+ ],
+ "已暂停": [
+  "Paused",
+  "Pausado"
+ ],
+ "已继续": [
+  "Resumed",
+  "Retomado"
+ ],
+ "[task-llm] task %s 非流式调用失败,%v 后同 provider 重试 (%d/%d): %v": [
+  "[task-llm] task %s non-streaming call failed, same provider again in %v (%d/%d): %v",
+  "[task-llm] task %s chamada sem streaming falhou, mesmo provider de novo em %v (%d/%d): %v"
+ ],
+ "[task-llm] task %s 提交前流失败,%v 后同 provider 重试 (%d/%d): %v": [
+  "[task-llm] task %s stream failed before output, same provider again in %v (%d/%d): %v",
+  "[task-llm] task %s stream falhou antes da saída, mesmo provider de novo em %v (%d/%d): %v"
+ ],
+ "[update] 更新失败：%v": [
+  "[update] the update failed: %v",
+  "[update] a atualização falhou: %v"
+ ],
+ "[update] %s → %s 已暂存，即将退出以完成换装": [
+  "[update] %s → %s downloaded, exiting to finish the switch",
+  "[update] %s → %s baixada, saindo para concluir a troca"
+ ],
+ "[update] 已手动回滚到上一版本，即将退出以完成切换": [
+  "[update] went back to the previous version by request, exiting to finish the switch",
+  "[update] voltou à versão anterior a pedido, saindo para concluir a troca"
+ ],
+ "[traffic] 索引库未启用增量回收（auto_vacuum=%d）：删除流量不会缩小 index.sqlite，需要执行一次存储压缩来转换": [
+  "[traffic] incremental vacuum is off (auto_vacuum=%d): deleting traffic does not shrink index.sqlite until the storage is compacted once",
+  "[traffic] o vacuum incremental está desligado (auto_vacuum=%d): excluir tráfego não reduz o index.sqlite até o armazenamento ser compactado uma vez"
+ ],
+ "[traffic] 全文索引不可用，正文搜索将被禁用（元数据搜索不受影响）：%v": [
+  "[traffic] full-text index not available, body search is off (metadata search still works): %v",
+  "[traffic] índice full-text indisponível, busca no body desativada (a busca por metadados funciona): %v"
+ ],
+ "[traffic] 与 %s 的 MITM 出错，改为透传（该 host 后续直连目标、不再记录，但请求照常）：%v": [
+  "[traffic] MITM with %s failed; this host now goes straight to the target and is not recorded: %v",
+  "[traffic] o MITM com %s falhou; este host agora vai direto ao alvo e não é gravado: %v"
+ ],
+ "[traffic] 记录 %s 失败（开启事务）：%v": [
+  "[traffic] could not record %s (begin transaction): %v",
+  "[traffic] não foi possível gravar %s (início da transação): %v"
+ ],
+ "[traffic] 记录 %s 失败（写索引）：%v": [
+  "[traffic] could not record %s (index): %v",
+  "[traffic] não foi possível gravar %s (índice): %v"
+ ],
+ "[traffic] 记录 %s 失败（取 rowid）：%v": [
+  "[traffic] could not record %s (rowid): %v",
+  "[traffic] não foi possível gravar %s (rowid): %v"
+ ],
+ "[traffic] 记录 %s 失败（写正文）：%v": [
+  "[traffic] could not record %s (body): %v",
+  "[traffic] não foi possível gravar %s (body): %v"
+ ],
+ "[traffic] 记录 %s 失败（登记 blob 引用）：%v": [
+  "[traffic] could not record %s (blob reference): %v",
+  "[traffic] não foi possível gravar %s (referência de blob): %v"
+ ],
+ "[traffic] 记录 %s 失败（写全文索引）：%v": [
+  "[traffic] could not record %s (full-text index): %v",
+  "[traffic] não foi possível gravar %s (índice full-text): %v"
+ ],
+ "[traffic] 记录 %s 失败（提交）：%v": [
+  "[traffic] could not record %s (commit): %v",
+  "[traffic] não foi possível gravar %s (commit): %v"
+ ],
+ "[traffic] 创建 blob 目录失败：%v": [
+  "[traffic] could not create the blob folder: %v",
+  "[traffic] não foi possível criar a pasta de blobs: %v"
+ ],
+ "[traffic] 写 blob %s 失败：%v": [
+  "[traffic] could not write blob %s: %v",
+  "[traffic] não foi possível gravar o blob %s: %v"
+ ],
+ "[traffic] 压实索引失败：%v": [
+  "[traffic] could not compact the index: %v",
+  "[traffic] não foi possível compactar o índice: %v"
+ ],
+ "[traffic] 清理历史流量目录 %s 失败：%v": [
+  "[traffic] could not clean the old traffic folder %s: %v",
+  "[traffic] não foi possível limpar a pasta de tráfego antigo %s: %v"
+ ],
+ "[traffic] 回收索引空间失败（获取连接）：%v": [
+  "[traffic] could not reclaim index space (connection): %v",
+  "[traffic] não foi possível liberar espaço do índice (conexão): %v"
+ ],
+ "[traffic] 回收索引空间失败：%v": [
+  "[traffic] could not reclaim index space: %v",
+  "[traffic] não foi possível liberar espaço do índice: %v"
+ ],
+ "[traffic] 索引空间回收未做完（已用满 %d 步上限），下次删除时继续": [
+  "[traffic] index space only partly reclaimed (limit of %d steps); continues on the next deletion",
+  "[traffic] espaço do índice liberado só em parte (limite de %d passos); continua na próxima exclusão"
+ ],
+ "[traffic] 索引空间回收未做完（已用满 %s 预算），下次删除时继续": [
+  "[traffic] index space only partly reclaimed (limit of %s); continues on the next deletion",
+  "[traffic] espaço do índice liberado só em parte (limite de %s); continua na próxima exclusão"
+ ],
+ "[traffic] 截断 WAL 失败：%v": [
+  "[traffic] could not truncate the WAL: %v",
+  "[traffic] não foi possível truncar o WAL: %v"
+ ],
+ "| 严重等级 | 数量 |\n| --- | --- |\n": [
+  "| Severity | Count |\n| --- | --- |\n",
+  "| Severidade | Quantidade |\n| --- | --- |\n"
+ ]
+}

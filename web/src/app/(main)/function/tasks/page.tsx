@@ -119,7 +119,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
 import { type SortDirection, useStoredSortPreference } from "@/lib/sort-preference";
 import type {
@@ -1681,7 +1681,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
         let restored = false;
         states.forEach((state, index) => {
           if (state.status !== "rejected" || !(state.reason instanceof Error)) return;
-          if (!state.reason.message.includes("归档不存在")) return;
+          if (!(state.reason instanceof ApiError) || state.reason.status !== 404) return;
           pendingRestoreIDs.current.delete(pending[index]);
           restored = true;
         });
@@ -3368,7 +3368,7 @@ function CreateTaskSheet({
                     onChange={(e) => setHeartbeatMin(e.target.value)}
                   />
                   <p className="text-muted-foreground text-xs">
-                    {t("If this long passes since the last planning round or task start with no trigger, a planning round runs automatically (to unblock stalls and check on running workers). Minimum 10 minutes.", "Se passar esse tempo desde o último planejamento ou o início sem gatilho, roda um planejamento automático (destrava e supervisiona os workers). Mínimo de 10 minutos.")}
+                    {t("If this long passes since the last planning round or task start with no trigger, a planning round runs automatically (to unblock stalls and check on running workers). Minimum 10 minutes.", "Se passar esse tempo desde o último planejamento ou o início sem trigger, roda um planejamento automático (destrava e supervisiona os workers). Mínimo de 10 minutos.")}
                   </p>
                 </div>
                 <div className="grid gap-2">

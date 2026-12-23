@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/Autumn-27/artex/locale"
 )
 
 // dingTalkChannel 实现钉钉自定义机器人。
@@ -69,7 +71,7 @@ func (c dingTalkChannel) Send(ctx context.Context, cfg map[string]any, m Message
 				"title":          title,
 				"text":           text,
 				"btnOrientation": "0",
-				"singleTitle":    "查看详情",
+				"singleTitle":    locale.T("查看详情"),
 				"singleURL":      m.Items[0].DetailURL,
 			},
 		}

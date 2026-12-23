@@ -111,6 +111,16 @@ function getToken(): string | null {
   return localStorage.getItem("artex_token");
 }
 
+// ApiError keeps the HTTP status. Messages come translated from the server, so
+// the pages tell errors apart by the status and not by the text.
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   if (MOCK) return mockHandle<T>(init?.method ?? "GET", path, init?.body ?? null);
   const token = getToken();
@@ -141,7 +151,7 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Keep the status-based fallback for empty or non-JSON error responses.
     }
-    throw new Error(message);
+    throw new ApiError(message, r.status);
   }
   if (r.status === 204) return undefined as T;
   return r.json();
@@ -157,25 +167,46 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 // browser does not send cookies cross-port.
 // mockReport returns a canned Markdown report for the demo.
 function mockReport(_task?: string): string {
-  return `# ARTEX 渗透测试报告 — Acme Corp
+  return t(
+    `# Echis pentest report — Acme Corp
 
-## 概览
-- 范围：acme.com（含 www / admin / api / shop / vpn 子域）
-- 已确认发现：6 项（高危 3 · 中危 3 · 低危 2）
-- 引擎模式：exploring
+## Overview
+- Scope: acme.com (www / admin / api / shop / vpn)
+- Confirmed findings: 6
+- Engine mode: exploring
 
-## 关键发现
-1. **[高] 后台默认口令** admin.acme.com admin/admin123 → 可完全接管后台。
-2. **[高] SQL 注入** www.acme.com/search?q= → 可读取 acme_prod 库。
-3. **[高] IDOR** api.acme.com/v1/orders?id= → 可越权读取他人订单（含手机号/地址）。
-4. **[中] 反射型 XSS**、**暴露 .git 源码**、**登录无速率限制**。
+## Key findings
+1. **[High] Default password on the admin panel** admin.acme.com admin/admin123 → full control of the panel.
+2. **[High] SQL injection** www.acme.com/search?q= → the acme_prod database can be read.
+3. **[High] IDOR** api.acme.com/v1/orders?id= → orders of other people can be read.
+4. **[Medium] Reflected XSS**, **exposed .git source**, **login without rate limit**.
 
-## 建议
-- 后台强制改密 + 启用 MFA、封禁默认口令。
-- search 接口参数化查询、输出编码。
-- API 增加对象级授权校验（IDOR）、更换强 JWT 密钥。
+## Recommendations
+- Force a password change on the panel and turn on MFA.
+- Use parameterized queries and output encoding in search.
+- Check object-level authorization in the API and replace the JWT key.
 
-> （demo）本报告由 mock 数据生成，仅用于界面演示。`;
+> (demo) This report uses sample data and only shows the interface.`,
+    `# Relatório de pentest do Echis — Acme Corp
+
+## Visão geral
+- Escopo: acme.com (www / admin / api / shop / vpn)
+- Findings confirmados: 6
+- Modo do engine: exploring
+
+## Principais findings
+1. **[Alta] Senha padrão no painel admin** admin.acme.com admin/admin123 → controle total do painel.
+2. **[Alta] SQL injection** www.acme.com/search?q= → é possível ler o banco acme_prod.
+3. **[Alta] IDOR** api.acme.com/v1/orders?id= → é possível ler pedidos de outras pessoas.
+4. **[Média] XSS refletido**, **código .git exposto**, **login sem rate limit**.
+
+## Recomendações
+- Forçar a troca de senha do painel e ativar MFA.
+- Usar queries parametrizadas e codificar a saída em search.
+- Validar a autorização por objeto na API e trocar a JWT key.
+
+> (demo) Este relatório usa dados de exemplo e só demonstra a interface.`,
+  );
 }
 
 export function sseUrl(path: string): string {
@@ -444,7 +475,7 @@ export const api = {
   workspaceDownload: async (path: string) => {
     let blob: Blob;
     if (MOCK) {
-      blob = new Blob([`（demo）${path} 的下载内容示例。`], { type: "text/plain" });
+      blob = new Blob([t(`(demo) Sample content of ${path}.`, `(demo) Conteúdo de exemplo de ${path}.`)], { type: "text/plain" });
     } else {
       const token = getToken();
       const r = await fetch(`/api/workspace/download?path=${encodeURIComponent(path)}`, {
@@ -1150,7 +1181,7 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body?.error || `${t("Upload failed", "Falha no envio")} (${r.status})`);
+    if (!r.ok) throw new ApiError(body?.error || `${t("Upload failed", "Falha no envio")} (${r.status})`, r.status);
     return body;
   },
   deleteSkill: (name: string) => del<{ deleted: string }>(`/skills/${name}`),

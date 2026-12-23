@@ -9,14 +9,18 @@ test("mention trigger supports Chinese and cursor placement without hijacking em
   assert.equal(activeMention("@漏洞\n下一行", 8), null);
 });
 
-test("categories, Chinese aliases, IP and keyword search", () => {
+test("categories, names, IP and keyword search", () => {
   assert.equal(mentionSearch("").categories.length, 9);
-  assert.equal(mentionSearch("漏").categories[0].kind, "finding");
-  assert.equal(mentionSearch("漏洞").kind, "finding");
-  assert.equal(mentionSearch("漏洞SQL注入").query, "SQL注入");
+  assert.equal(mentionSearch("find").categories[0].kind, "finding");
+  assert.equal(mentionSearch("finding").kind, "finding");
+  assert.equal(mentionSearch("finding SQL injection").query, "SQL injection");
   assert.equal(mentionSearch("ip 192.0.2.1").kind, "ip");
-  assert.equal(mentionSearch("接口 GET /api").query, "GET /api");
+  assert.equal(mentionSearch("endpoint GET /api").query, "GET /api");
   assert.equal(mentionSearch("acme.com").kind, "");
+});
+
+test("tokens of older messages and of both languages are recognized", () => {
+  assert.equal(selectedMentions("@[漏洞#1 a] @[Finding#2 b] @[Ativo#3 c] @[Domínio#4 d]").length, 4);
 });
 
 test("tokens roundtrip labels and removing one reference preserves its neighbors", () => {
@@ -25,7 +29,7 @@ test("tokens roundtrip labels and removing one reference preserves its neighbors
   const value = `分析 ${first} 和 ${second}`;
   const selected = selectedMentions(value);
   assert.equal(selected.length, 2);
-  assert.equal(selected[0].label, "漏洞 #12 · 标题（1） 描述");
+  assert.equal(selected[0].label, "Finding #12 · 标题(1) 描述");
   const next = value.slice(0, selected[0].start) + value.slice(selected[0].start + selected[0].token.length);
   assert.equal(selectedMentions(next)[0].token, second);
 });

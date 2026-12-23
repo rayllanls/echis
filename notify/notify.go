@@ -10,6 +10,8 @@
 // 不允许把 webhook URL 之类的东西缓存进实现自身的字段。
 package notify
 
+import "github.com/Autumn-27/artex/locale"
+
 // 渠道类型标识。取值同时是 notification_channels.kind 的合法集合，由 server 侧
 // 白名单校验（与 findings.status 同理，不用 DB CHECK，方便后续加渠道）。
 const (
@@ -47,13 +49,13 @@ func SeverityRank(severity string) int { return severityRank[severity] }
 func SeverityLabel(severity string) string {
 	switch severity {
 	case "critical":
-		return "🔴 严重"
+		return locale.T("🔴 严重")
 	case "high":
-		return "🟠 高危"
+		return locale.T("🟠 高危")
 	case "medium":
-		return "🟡 中危"
+		return locale.T("🟡 中危")
 	case "low":
-		return "🔵 低危"
+		return locale.T("🔵 低危")
 	default:
 		return severity
 	}
@@ -63,23 +65,23 @@ func SeverityLabel(severity string) string {
 func StatusLabel(status string) string {
 	switch status {
 	case "pending":
-		return "待处理"
+		return locale.T("待处理")
 	case "in_progress":
-		return "处理中"
+		return locale.T("处理中")
 	case "confirmed":
-		return "已确认"
+		return locale.T("已确认")
 	case "resolved":
-		return "已处理"
+		return locale.T("已处理")
 	case "fixed":
-		return "已修复"
+		return locale.T("已修复")
 	case "false_positive":
-		return "误报"
+		return locale.T("误报")
 	case "ignored":
-		return "忽略"
+		return locale.T("忽略")
 	case "duplicate":
-		return "重复"
+		return locale.T("重复")
 	case "risk_accepted":
-		return "风险接受"
+		return locale.T("风险接受")
 	default:
 		return status
 	}

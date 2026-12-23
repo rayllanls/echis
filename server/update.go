@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Autumn-27/artex/locale"
 	"github.com/Autumn-27/artex/selfupdate"
 )
 
@@ -359,6 +360,7 @@ func (s *Server) updateStream(w http.ResponseWriter, r *http.Request) {
 
 	send := func(p updateProgress) {
 		b, _ := json.Marshal(p)
+		b = locale.JSON(locale.Current(), b)
 		fmt.Fprintf(w, "data: %s\n\n", b)
 		flusher.Flush()
 	}

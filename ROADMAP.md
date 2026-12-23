@@ -12,8 +12,8 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [x] Servidor MCP do Echis para consulta de tarefas e achados (`adapters/mcp`), testado só com servidor simulado
 
 ## 1. Base
-- [ ] **BASE-01 · Compilar e testar o servidor em Go.** Ainda não foi compilado, inclusive a mudança que desativa a atualização. Conferir também as telas com o servidor rodando.
-- [ ] **BASE-02 · Traduzir o que vem do servidor:** nomes e descrições de agentes e ferramentas, prompts e mensagens de erro.
+- [ ] **BASE-01 · Compilar e testar o servidor em Go.** Compila e roda (Kali no WSL2, PostgreSQL 18). Falta corrigir um teste que já falhava no código original (`TestGraphOverviewExpandsAssociatedCompanyScope`: o resumo do grafo não informa o escopo da empresa) e conferir as telas com uma tarefa real.
+- [ ] **BASE-02 · Traduzir o que vem do servidor.** Pronto em inglês e português: mensagens, erros, logs, relatórios, notificações e agentes (`locale/`); os agentes recebem a ordem de escrever no idioma escolhido. Falta traduzir os prompts e as descrições enviadas ao modelo e os dados de exemplo do modo demonstração.
 - [ ] **BASE-03 · Publicar imagem própria.** O `docker-compose.yml` e os scripts ainda apontam para a imagem e as versões do ARTEX.
 - [ ] **BASE-04 · Versões próprias do Echis.** Depois disso, apontar a atualização para o repositório do Echis e reativá-la (`selfupdate/github.go` e `web/src/lib/updates.ts`).
 - [ ] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebra porque faltam os dados de exemplo dela.

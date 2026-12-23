@@ -14,6 +14,7 @@ import (
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/guard"
 	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/artex/locale"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -41,7 +42,7 @@ func (s *Server) wireInterceptReviewer() {
 		if !ok {
 			return intercept.Decision{ProfileID: profileID}, fmt.Errorf("裁判模型 profile %d 不可用", profileID)
 		}
-		text, err := reviewCompletion(ctx, prov, prompt, input)
+		text, err := reviewCompletion(ctx, prov, prompt+locale.JudgeDirective(), input)
 		if err != nil {
 			return intercept.Decision{ProfileID: profileID}, err
 		}
@@ -113,6 +114,7 @@ func (s *Server) interceptCreateRule(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
+	req.Name, req.Message = locale.Original(req.Name), locale.Original(req.Message)
 	if err := validateInterceptRuleReq(req); err != nil {
 		writeErr(w, 400, err.Error())
 		return
@@ -141,6 +143,7 @@ func (s *Server) interceptUpdateRule(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
+	req.Name, req.Message = locale.Original(req.Name), locale.Original(req.Message)
 	if err := validateInterceptRuleReq(req); err != nil {
 		writeErr(w, 400, err.Error())
 		return
