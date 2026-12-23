@@ -4,9 +4,9 @@ import { activeMention, mentionSearch, mentionToken, selectedMentions } from "./
 
 test("mention trigger supports Chinese and cursor placement without hijacking email", () => {
   assert.equal(activeMention("user@example.com", 16), null);
-  assert.equal(activeMention("已选 @[漏洞#1 X]", 12), null);
-  assert.deepEqual(activeMention("查看@漏洞 后面的文字", 5), { start: 2, end: 5, query: "漏洞" });
-  assert.equal(activeMention("@漏洞\n下一行", 8), null);
+  assert.equal(activeMention("ok @[Finding#1 X]", 12), null);
+  assert.deepEqual(activeMention("ok @find text after", 8), { start: 3, end: 8, query: "find" });
+  assert.equal(activeMention("@find\nnext", 8), null);
 });
 
 test("categories, names, IP and keyword search", () => {
@@ -20,16 +20,16 @@ test("categories, names, IP and keyword search", () => {
 });
 
 test("tokens of older messages and of both languages are recognized", () => {
-  assert.equal(selectedMentions("@[漏洞#1 a] @[Finding#2 b] @[Ativo#3 c] @[Domínio#4 d]").length, 4);
+  assert.equal(selectedMentions("@[Finding#1 a] @[Finding#2 b] @[Ativo#3 c] @[Domínio#4 d]").length, 4);
 });
 
 test("tokens roundtrip labels and removing one reference preserves its neighbors", () => {
-  const first = mentionToken({ kind: "finding", id: 12, label: "标题[1]\n描述" });
+  const first = mentionToken({ kind: "finding", id: 12, label: "Title[1]\ndetail" });
   const second = mentionToken({ kind: "ip", id: 13, label: "192.0.2.1" });
-  const value = `分析 ${first} 和 ${second}`;
+  const value = `check ${first} and ${second}`;
   const selected = selectedMentions(value);
   assert.equal(selected.length, 2);
-  assert.equal(selected[0].label, "Finding #12 · 标题(1) 描述");
+  assert.equal(selected[0].label, "Finding #12 · Title(1) detail");
   const next = value.slice(0, selected[0].start) + value.slice(selected[0].start + selected[0].token.length);
   assert.equal(selectedMentions(next)[0].token, second);
 });

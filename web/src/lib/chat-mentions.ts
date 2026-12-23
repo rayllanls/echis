@@ -56,7 +56,7 @@ export function mentionToken(item: ChatMention) {
 }
 
 export function selectedMentions(value: string) {
-  return [...value.matchAll(/@\[(漏洞|资产|企业|接口|IP|应用|域名|子域名|服务|Finding|Asset|Ativo|Company|Empresa|Endpoint|App|Domain|Domínio|Subdomain|Subdomínio|Service|Serviço)#([0-9]+)(?: ([^\]\r\n]*))?\]/g)].map(
+  return [...value.matchAll(/@\[(Finding|Asset|Ativo|Company|Empresa|Endpoint|IP|App|Domain|Domínio|Subdomain|Subdomínio|Service|Serviço)#([0-9]+)(?: ([^\]\r\n]*))?\]/g)].map(
     (match) => ({
       token: match[0],
       label: `${match[1]} #${match[2]}${match[3] ? ` · ${match[3]}` : ""}`,

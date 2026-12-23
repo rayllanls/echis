@@ -53,7 +53,7 @@ func (i Item) Title() string {
 	if i.VulnClass != "" {
 		return i.VulnClass
 	}
-	return locale.T("(未命名漏洞)")
+	return locale.T("(unnamed finding)")
 }
 
 // Message 是一次渠道发送的完整内容。

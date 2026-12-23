@@ -199,7 +199,7 @@ function InterceptCard({
   }, [step.summary]);
 
   const toolName = React.useMemo(() => {
-    const m = /(?:工具|Tool|tool)\s+(\S+)\s+(?:请求|is asking|pede)/.exec(step.summary);
+    const m = /(?:Tool|tool)\s+(\S+)\s+(?:is asking|pede)/.exec(step.summary);
     return m ? m[1] : step.summary;
   }, [step.summary]);
 

@@ -1,9 +1,9 @@
 // Package locale puts the texts of the server in the language chosen in the web
-// interface. The source strings stay in Chinese, as in ARTEX, which keeps
-// upstream merges simple; catalog.json maps each one to English and Portuguese.
+// interface. The texts in the code are in English, which is the default;
+// catalog.json maps each one to Portuguese.
 //
 // Two ways to use it:
-//   - T wraps a source string (or format) where a document is built: reports and
+//   - T wraps a string (or format) where a document is built: reports and
 //     notifications, whose bodies mix fixed labels with user data.
 //   - Translate and JSON work on finished text at the API output. A text that is
 //     not in the catalog is returned unchanged, so evidence and user content
@@ -19,16 +19,14 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"unicode"
 )
 
-// Lang is a supported output language. The zero value keeps the source text.
+// Lang is a supported output language.
 type Lang string
 
 const (
-	Source Lang = ""
-	En     Lang = "en"
-	Pt     Lang = "pt"
+	En Lang = "en" // the language of the source strings
+	Pt Lang = "pt"
 )
 
 // Parse accepts only the supported languages.
@@ -37,7 +35,7 @@ func Parse(s string) (Lang, bool) {
 	case En, Pt:
 		return Lang(s), true
 	}
-	return Source, false
+	return En, false
 }
 
 var current atomic.Value
@@ -45,8 +43,10 @@ var current atomic.Value
 // Current is the language of the installation. There is a single admin, so one
 // value serves the API, the agents, the reports and the notifications.
 func Current() Lang {
-	l, _ := current.Load().(Lang)
-	return l
+	if l, ok := current.Load().(Lang); ok {
+		return l
+	}
+	return En
 }
 
 // Set changes the current language.
@@ -55,29 +55,21 @@ func Set(l Lang) { current.Store(l) }
 //go:embed catalog.json
 var catalogJSON []byte
 
-type entry [2]string // en, pt
-
-func (e entry) in(l Lang) string {
-	if l == Pt {
-		return e[1]
-	}
-	return e[0]
-}
-
 type template struct {
 	re      *regexp.Regexp
-	literal string // longest fixed part, checked before the regexp
-	weight  int    // how distinctive the fixed parts are
-	out     entry
+	head    string // fixed part before the first verb
+	literal string // longest fixed part; both are checked before the regexp
+	letters int    // letters in the fixed parts
+	whole   bool   // distinctive enough to be recognized as a whole text
+	out     string
 }
 
 type prefix struct {
-	text string
-	out  entry
+	text, out string
 }
 
 var (
-	catalog   map[string]entry
+	catalog   map[string]string // English to Portuguese
 	originals = map[string]string{}
 	templates []template
 	prefixes  []prefix
@@ -85,9 +77,11 @@ var (
 
 var verbRe = regexp.MustCompile(`%(?:\[(\d+)\])?[-+# 0]*\d*(?:\.\d+)?([a-zA-Z%])`)
 
-// A template with less fixed text than this is too generic to be
-// recognized in a whole text; it is only used for parts of another template.
-const minWeight = 4
+// markup starts the pieces of a report or notification. They are translated by T
+// when the document is built; a finished document may hold a person's own text.
+const markup = "\n#*-<|"
+
+func inDocument(s string) bool { return s != "" && strings.IndexByte(markup, s[0]) >= 0 }
 
 func init() {
 	if err := json.Unmarshal(catalogJSON, &catalog); err != nil {
@@ -99,46 +93,38 @@ func init() {
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		e := catalog[k]
+		out := catalog[k]
 		if verbRe.MatchString(k) {
-			templates = append(templates, compile(k, e))
+			templates = append(templates, compile(k, out))
 			continue
 		}
-		if s := strings.TrimSpace(k); strings.HasSuffix(s, ":") || strings.HasSuffix(s, "：") {
-			prefixes = append(prefixes, prefix{k, e})
+		if s := strings.TrimSpace(k); strings.HasSuffix(s, ":") {
+			prefixes = append(prefixes, prefix{k, out})
 		}
-		for _, v := range e {
-			if _, dup := originals[v]; !dup {
-				originals[v] = k
-			}
+		if _, dup := originals[out]; !dup {
+			originals[out] = k
 		}
 	}
-	sort.SliceStable(templates, func(i, j int) bool { return templates[i].weight > templates[j].weight })
+	sort.SliceStable(templates, func(i, j int) bool { return templates[i].letters > templates[j].letters })
 	sort.SliceStable(prefixes, func(i, j int) bool { return len(prefixes[i].text) > len(prefixes[j].text) })
 }
 
-func compile(format string, out entry) template {
+func compile(format, out string) template {
 	var re strings.Builder
 	re.WriteString(`(?s)\A`)
-	t := template{out: out}
+	t := template{out: out, head: format[:verbRe.FindStringIndex(format)[0]]}
 	fixed := func(s string) {
 		re.WriteString(regexp.QuoteMeta(s))
 		if len(s) > len(t.literal) {
 			t.literal = s
 		}
 		for _, r := range s {
-			if unicode.Is(unicode.Han, r) {
-				t.weight++
+			if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' {
+				t.letters++
 			}
 		}
 	}
-	letters, last := 0, 0
-	for _, r := range verbRe.ReplaceAllString(format, "") {
-		if r < unicode.MaxASCII && unicode.IsLetter(r) {
-			letters++
-		}
-	}
-	t.weight = letters / 3 // a Chinese character says about as much as three letters
+	last := 0
 	for _, m := range verbRe.FindAllStringSubmatchIndex(format, -1) {
 		fixed(format[last:m[0]])
 		last = m[1]
@@ -158,18 +144,18 @@ func compile(format string, out entry) template {
 	fixed(format[last:])
 	re.WriteString(`\z`)
 	t.re = regexp.MustCompile(re.String())
+	// Without a fixed start, more text is needed to tell it from user content.
+	t.whole = !inDocument(format) && (t.letters >= 16 || len(t.head) > 1 && t.letters >= 5)
 	return t
 }
 
 // T returns the translation of a catalog string in the current language. With a
 // format, the result is the format to use, with the same arguments.
 func T(source string) string {
-	l := Current()
-	if l == Source {
-		return source
-	}
-	if e, ok := catalog[source]; ok {
-		return e.in(l)
+	if Current() == Pt {
+		if out, ok := catalog[source]; ok {
+			return out
+		}
 	}
 	return source
 }
@@ -183,14 +169,9 @@ func Original(s string) string {
 	return s
 }
 
-func hasSource(s string) bool {
-	for _, r := range s {
-		if unicode.Is(unicode.Han, r) || r == '、' {
-			return true
-		}
-	}
-	return false
-}
+// A single word may be a status, a type or a name that programs compare, so only
+// texts with a space are looked up at the API output.
+func isText(s string) bool { return strings.Contains(s, " ") }
 
 const (
 	maxText  = 64 << 10
@@ -199,17 +180,12 @@ const (
 	maxKey   = 2 << 10
 	// ModelMark starts the messages written by the review model. The database
 	// queries and the web interface look for it, so it is never translated.
-	ModelMark = "[模型] "
+	ModelMark = "[model] "
 )
-
-type cacheKey struct {
-	lang Lang
-	text string
-}
 
 var (
 	cacheMu sync.Mutex
-	cache   = map[cacheKey]string{}
+	cache   = map[string]string{}
 )
 
 // Translate puts a finished text in the current language.
@@ -217,62 +193,61 @@ func Translate(s string) string { return To(Current(), s) }
 
 // To puts a finished text in l. Unknown text is returned unchanged.
 func To(l Lang, s string) string {
-	if l == Source || len(s) > maxText || !hasSource(s) {
+	if l != Pt || len(s) > maxText || !isText(s) {
 		return s
 	}
 	if len(s) > maxKey {
-		return translate(l, s, 0)
+		return translate(s, 0)
 	}
-	k := cacheKey{l, s}
 	cacheMu.Lock()
-	v, ok := cache[k]
+	v, ok := cache[s]
 	cacheMu.Unlock()
 	if ok {
 		return v
 	}
-	v = translate(l, s, 0)
+	v = translate(s, 0)
 	cacheMu.Lock()
 	if len(cache) >= maxCache {
-		cache = map[cacheKey]string{}
+		cache = map[string]string{}
 	}
-	cache[k] = v
+	cache[s] = v
 	cacheMu.Unlock()
 	return v
 }
 
-func translate(l Lang, s string, depth int) string {
-	if depth > maxDepth || !hasSource(s) {
+func translate(s string, depth int) string {
+	if depth > maxDepth {
 		return s
 	}
-	if e, ok := catalog[s]; ok {
-		return e.in(l)
+	if out, ok := catalog[s]; ok {
+		return out
 	}
 	if rest, ok := strings.CutPrefix(s, ModelMark); ok {
-		return ModelMark + translate(l, rest, depth+1)
+		return ModelMark + translate(rest, depth+1)
 	}
 	if strings.Contains(s, runSummaryMark) {
-		return runSummary(l, s, depth)
+		return runSummary(s, depth)
 	}
 	for i := range templates {
 		t := &templates[i]
-		if (depth == 0 && t.weight < minWeight) || !strings.Contains(s, t.literal) {
+		if (depth == 0 && !t.whole) || !strings.HasPrefix(s, t.head) || !strings.Contains(s, t.literal) {
 			continue
 		}
 		if m := t.re.FindStringSubmatch(s); m != nil {
 			args := m[1:]
 			for j, a := range args {
-				args[j] = translate(l, a, depth+1)
+				args[j] = translate(a, depth+1)
 			}
-			return fill(t.out.in(l), args)
+			return fill(t.out, args)
 		}
 	}
 	for _, p := range prefixes {
-		if rest, ok := strings.CutPrefix(s, p.text); ok {
-			return p.out.in(l) + translate(l, rest, depth+1)
+		if depth == 0 && inDocument(p.text) {
+			continue
 		}
-	}
-	if depth > 0 && !strings.ContainsFunc(s, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
-		return strings.ReplaceAll(s, "、", ", ") // a list of names inside a message
+		if rest, ok := strings.CutPrefix(s, p.text); ok {
+			return p.out + translate(rest, depth+1)
+		}
 	}
 	return s
 }
@@ -304,17 +279,17 @@ func fill(format string, args []string) string {
 
 // runSummaryMark is in the summary that an agent run leaves when it ends without
 // a text of its own (agent/terminalreason.go): several lines, one per item.
-const runSummaryMark = "- **终态**: `"
+const runSummaryMark = "- **Final state**: `"
 
-func runSummary(l Lang, s string, depth int) string {
+func runSummary(s string, depth int) string {
 	lines := strings.SplitAfter(s, "\n")
 	for i, line := range lines {
-		if out := translate(l, line, depth+1); out != line {
+		if out := translate(line, depth+1); out != line {
 			lines[i] = out
 			continue
 		}
 		text := strings.TrimSuffix(line, "\n")
-		lines[i] = translate(l, text, depth+1) + line[len(text):]
+		lines[i] = translate(text, depth+1) + line[len(text):]
 	}
 	return strings.Join(lines, "")
 }
@@ -322,7 +297,7 @@ func runSummary(l Lang, s string, depth int) string {
 // Error translates an error message. Errors gain context as they go up
 // ("open store: ..."), so its parts are also tried one by one.
 func Error(l Lang, s string) string {
-	if out := To(l, s); out != s || l == Source || !hasSource(s) {
+	if out := To(l, s); out != s || l != Pt {
 		return out
 	}
 	parts := strings.Split(s, ": ")
@@ -335,7 +310,7 @@ func Error(l Lang, s string) string {
 // JSON translates the string values of an encoded JSON document. Object keys
 // and everything else keep their exact bytes.
 func JSON(l Lang, doc []byte) []byte {
-	if l == Source || !hasSource(string(doc)) {
+	if l != Pt {
 		return doc
 	}
 	var out []byte // stays nil until something changes
@@ -344,20 +319,19 @@ func JSON(l Lang, doc []byte) []byte {
 		if doc[i] != '"' {
 			continue
 		}
-		start := i
-		plain := true
+		start, spaced := i, false
 		for i++; i < len(doc) && doc[i] != '"'; i++ {
 			if doc[i] == '\\' {
 				i++
-			} else if doc[i] >= 0x80 {
-				plain = false
+			} else if doc[i] == ' ' {
+				spaced = true
 			}
 		}
 		if i >= len(doc) {
 			break
 		}
 		end := i + 1
-		if plain {
+		if !spaced || end-start > 2*maxText {
 			continue
 		}
 		next := end

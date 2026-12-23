@@ -167,7 +167,7 @@ export function parseKV(text: string): Record<string, string> {
 // parseIDs 解析逗号/空白分隔的 id 列表。
 export function parseIDs(text: string): number[] {
   return text
-    .split(/[\s,，]+/)
+    .split(/[\s,\uff0c]+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => Number(s))
@@ -176,7 +176,7 @@ export function parseIDs(text: string): number[] {
 // parseKeywords 解析行/逗号分隔的关键词列表（漏洞类型名可能含空格，所以按行或逗号切）。
 export function parseKeywords(text: string): string[] {
   return text
-    .split(/[\n,，]+/)
+    .split(/[\n,\uff0c]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

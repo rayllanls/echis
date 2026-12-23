@@ -14,8 +14,7 @@ const (
 )
 
 // LoadLanguage restores the language chosen in the web interface; English is
-// the default. The program calls it at startup, and tests that do not call it
-// keep the source texts.
+// the default. The program calls it at startup.
 func (s *Server) LoadLanguage() {
 	lang := locale.En
 	if s.m != nil && s.m.pg != nil {
@@ -31,7 +30,7 @@ func (s *Server) LoadLanguage() {
 func requestLanguage(r *http.Request) (locale.Lang, bool) {
 	c, err := r.Cookie(languageCookie)
 	if err != nil {
-		return locale.Source, false
+		return locale.En, false
 	}
 	return locale.Parse(c.Value)
 }

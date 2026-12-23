@@ -13,7 +13,7 @@ func TestResponseLanguage(t *testing.T) {
 	old := locale.Current()
 	t.Cleanup(func() { locale.Set(old) })
 	s := &Server{jwtKey: []byte("test")}
-	fail := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { writeErr(w, 404, "漏洞不存在") })
+	fail := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { writeErr(w, 404, "Finding not found") })
 	h := s.withLanguage(s.requireAuth(fail))
 	call := func(path, lang string, signedIn bool) string {
 		r := httptest.NewRequest("GET", path, nil)
@@ -46,8 +46,8 @@ func TestResponseLanguage(t *testing.T) {
 	}
 }
 
-func TestMentionNamesInAllLanguages(t *testing.T) {
-	refs, err := parseChatMentions("@[漏洞#1 a] @[Finding#2 b] @[Ativo#3 c] @[Domínio#4 d] @[Subdomain#5 e]")
+func TestMentionNamesInBothLanguages(t *testing.T) {
+	refs, err := parseChatMentions("@[Finding#1 a] @[Finding#2 b] @[Ativo#3 c] @[Domínio#4 d] @[Subdomain#5 e]")
 	if err != nil || len(refs) != 5 {
 		t.Fatalf("refs = %v, err = %v", refs, err)
 	}

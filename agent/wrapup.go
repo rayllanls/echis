@@ -41,11 +41,11 @@ var wrapupTurnDefaults = map[string]int{
 
 const genericWrapupTurns = 10
 
-const plannerWrapUpDefault = "你本轮规划的步数即将用尽——注意只是【这一轮】结束,系统之后仍会随态势变化再次唤醒你继续规划,并非任务终止,你无需在此收束整个规划。请把本轮已经想清楚的结论落地、别让这一轮白跑,但也【不要为了收尾硬凑意图】(本轮 0 个意图仍是完全正常的结果)：(1) 若已判断出【当前就该派发】的探索方向,用一次 add_intent 批量提交(想好的别憋着不发);(2) 对已被某发现/事实证明达成的目标,调 prove_goal 标记 met(别漏判);(3) 若识别出需要分步的串行利用链,用 TodoWrite 记下,便于下次唤醒接着派。做完直接结束本轮,无需输出总结文本。"
+const plannerWrapUpDefault = "The steps for this planning round are almost used up. Only [this round] is ending: the system will wake you again as the state changes, the task is not over, and you do not need to close the whole plan. Put the conclusions you already reached to use so the round is not wasted, but [do not force intents just to wrap up] (0 intents this round is still completely normal): (1) if you already identified directions that [should be sent now], submit them in one add_intent call (do not hold back what is ready); (2) for goals already proven by a finding/fact, call prove_goal to mark them met (do not miss any); (3) if you identified a serial exploitation chain that needs several steps, record it with TodoWrite so the next wake-up can continue. Then end the round; no summary text is needed."
 
-const mainAgentWrapUpDefault = "你的步数即将用尽,本次交互就要结束。不要再发起新的探索/操作。请**单独用一句话纯文本**向用户总结当前进展、关键结论,以及建议的下一步。"
+const mainAgentWrapUpDefault = "Your steps are almost used up and this interaction is about to end. Do not start new exploration/operations. **In one separate plain-text sentence**, tell the user the current progress, the key conclusions and the suggested next step."
 
-const genericWrapUpDefault = "你即将因预算耗尽被终止。请先把已完成但未落库的结果写回,再**单独用一句话纯文本**总结你做了什么、得到哪些关键结论(这句会作为本次运行的结果展示)。"
+const genericWrapUpDefault = "You are about to be stopped because the budget ran out. First write back finished results that were not saved yet, then **in one separate plain-text sentence** sum up what you did and the key conclusions (this sentence is shown as the result of this run)."
 
 // WrapupDefault returns the built-in default wrap-up prompt for an agent key —
 // used by the admin UI as the "restore default" value and empty-field placeholder.
@@ -117,9 +117,9 @@ var taskTimeoutWrapupDefaults = map[string]string{
 	"planner": plannerTaskTimeoutDefault,
 }
 
-const workerTaskTimeoutDefault = "**整个任务已到达超时上限，即将结束**（不是你这次 run 的预算，是整场探索到点了）。这是最后机会：(1) 把你已识别但还没写回的内容【全部】落库——新资产 insert_assets、探索结论/事实 record_fact、确认漏洞 report_finding；(2) 不要再启动任何新命令/探测；(3) **最后单独用一句话纯文本**总结你在本意图上的关键结论。"
+const workerTaskTimeoutDefault = "**The whole task reached its time limit and is about to end** (not the budget of this run; the whole exploration is out of time). This is the last chance: (1) save [everything] you identified but have not written back: new assets with insert_assets, conclusions/facts with record_fact, confirmed findings with report_finding; (2) do not start any new command/probe; (3) **finally, in one separate plain-text sentence**, sum up your key conclusions on this intent."
 
-const plannerTaskTimeoutDefault = "**整个任务已到达超时上限，即将结束**（不是本轮，是整个任务终止）。请基于当前【全部】事实与发现，做最后一次目标判定：对已被证据证明达成的目标调 prove_goal 标记 met（别漏判）。**不要再生成任何新意图**（此时派意图也不会再被执行）。判定完即收束，无需输出总结文本。"
+const plannerTaskTimeoutDefault = "**The whole task reached its time limit and is about to end** (not this round; the whole task ends). Based on [all] current facts and findings, judge the goals one last time: for goals proven by evidence call prove_goal to mark them met (do not miss any). **Do not create any new intents** (they would not run anymore). Finish after that; no summary text is needed."
 
 // TaskTimeoutWrapupDefault 返回某 agent 的任务超时内置默认收尾词（供后台占位/恢复默认）。
 func TaskTimeoutWrapupDefault(agentKey string) string {
