@@ -30,3 +30,4 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [ ] **PROD-01 · LLM local com Ollama.**
 - [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.**
 - [ ] **PROD-23 · Estabilidade, instalador para Windows e testes automáticos.**
+- [ ] **PROD-24 · Demo em `demo.echis.app`.** Página estática na Cloudflare, como o site, que reproduz passo a passo uma execução gravada contra o OWASP Juice Shop em laboratório. Sem Agent real, sem backend e sem LLM; revisar a gravação para não conter chaves, tokens nem endereços internos, e avisar na tela que é uma demonstração. Depende do servidor compilado, para gravar a execução. Pronto quando: a página abrir em `demo.echis.app` e percorrer a execução inteira.
