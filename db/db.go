@@ -315,6 +315,7 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // that MCP is enabled/configured.
 var builtinSkillVisibility = map[string][]string{
 	"api-recon":      {"auto", "pentest", "worker"},
+	"web-fuzzing":    {"worker"},
 	"wstg-checklist": {"auto", "pentest", "planner", "mainagent", "worker"},
 }
 

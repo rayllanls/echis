@@ -20,7 +20,8 @@ func TestAgentToolsAreIsolated(t *testing.T) {
 	}
 	if os.Getenv("ECHIS_TEST_ISOLATED") == "" {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestAgentToolsAreIsolated$")
-		cmd.Env = append(os.Environ(), "ECHIS_TEST_ISOLATED=1")
+		// Without the database, whose lock (see TestMain) this process holds.
+		cmd.Env = append(os.Environ(), "ECHIS_TEST_ISOLATED=1", "ARTEX_PG_DSN=")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v\n%s", err, out)
 		}

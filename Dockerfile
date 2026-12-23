@@ -54,6 +54,25 @@ RUN python -m venv /opt/semgrep \
     && tar -xzf /tmp/trufflehog.tgz -C /usr/local/bin trufflehog \
     && rm /tmp/gitleaks.tgz /tmp/trivy.tgz /tmp/trufflehog.tgz \
     && semgrep --version && gitleaks version && trivy --version && trufflehog --version
+# Target scanners, pinned: Nuclei with its templates, and ffuf. The tools nuclei_scan and ffuf_fuzz use them.
+RUN case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+         amd64) a=amd64; \
+           ns=ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6; \
+           fs=b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb ;; \
+         arm64) a=arm64; \
+           ns=8044e3d9768ba0a744b2872c1a87e813006f013da97ca9f50f7661a4203bec07; \
+           fs=e2d712615d53da797ee929006e41f2df5a7960a5353133db9c150ddaa22ae4e8 ;; \
+         *) echo "unsupported architecture" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL -o /tmp/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_${a}.zip" \
+    && curl -fsSL -o /tmp/ffuf.tgz "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_${a}.tar.gz" \
+    && printf '%s  /tmp/nuclei.zip\n%s  /tmp/ffuf.tgz\n' "$ns" "$fs" | sha256sum -c - \
+    && unzip -q /tmp/nuclei.zip nuclei -d /usr/local/bin \
+    && tar -xzf /tmp/ffuf.tgz -C /usr/local/bin ffuf \
+    && git clone -q --depth 1 --branch v10.5.4 https://github.com/projectdiscovery/nuclei-templates.git /opt/nuclei-templates \
+    && test "$(git -C /opt/nuclei-templates rev-parse HEAD)" = e7a2f7f0267cc447568b0463bf398a85685e6793 \
+    && rm -rf /opt/nuclei-templates/.git /tmp/nuclei.zip /tmp/ffuf.tgz \
+    && nuclei -version && ffuf -V
 WORKDIR /app
 # Prebuilt binary of this architecture (dist/amd64/artex or dist/arm64/artex)
 COPY dist/${TARGETARCH}/artex /app/artex

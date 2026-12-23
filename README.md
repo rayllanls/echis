@@ -68,6 +68,10 @@ If the area cannot be made, commands are refused and the server log says why. Tw
 | `ECHIS_SANDBOX_READ` | More folders the commands may read, separated by `:`, such as tools installed in your home |
 | `ECHIS_SANDBOX=off` | Turns the isolation off. Use it only on a disposable machine with no sensitive data |
 
+## Scanners
+
+The agents use Nuclei and ffuf when they are installed (`nuclei` and `ffuf` in the PATH, and the [templates](https://github.com/projectdiscovery/nuclei-templates) in `/opt/nuclei-templates` or in the folder given by `ECHIS_NUCLEI_TEMPLATES`). The versions tested are in the [Dockerfile](Dockerfile). These two tools refuse a target that is not in the scope of the task; a command typed by the agent in the terminal is only checked against the blocking rules.
+
 ## Choose the model
 
 The agents only work once an LLM is configured, in the **LLM** page or with `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. With a hosted provider, task data is sent to that provider.

@@ -68,6 +68,10 @@ Se a área não puder ser criada, os comandos são recusados e o log do servidor
 | `ECHIS_SANDBOX_READ` | Mais pastas que os comandos podem ler, separadas por `:`, como ferramentas instaladas na sua pasta pessoal |
 | `ECHIS_SANDBOX=off` | Desliga o isolamento. Use só em máquina descartável, sem dados sensíveis |
 
+## Scanners
+
+Os agentes usam o Nuclei e o ffuf quando estão instalados (`nuclei` e `ffuf` no PATH, e os [templates](https://github.com/projectdiscovery/nuclei-templates) em `/opt/nuclei-templates` ou na pasta indicada por `ECHIS_NUCLEI_TEMPLATES`). As versões testadas estão no [Dockerfile](Dockerfile). Essas duas ferramentas recusam alvo fora do escopo da tarefa; um comando que o agente digita no terminal só passa pelas regras de bloqueio.
+
 ## Escolher o modelo
 
 Os agentes só trabalham depois que um LLM é configurado, na página **LLM** ou com `ANTHROPIC_API_KEY` ou `OPENAI_API_KEY`. Com um provedor externo, os dados da tarefa são enviados a ele.
