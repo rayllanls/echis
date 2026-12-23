@@ -58,6 +58,10 @@ func run() int {
 	)
 	flag.Parse()
 
+	// From here on, the commands of the agents cannot find the credentials in the environment. It
+	// comes first because it may start the process again, and Bootstrap counts every start.
+	hideErr := config.HideSecrets()
+
 	// hand the build version to the server package so GET /api/health can report it
 	// to the frontend top bar.
 	server.BuildVersion = version
@@ -67,6 +71,9 @@ func run() int {
 	// capture backend logs into the in-memory sink (still to stderr) so the /logs
 	// page can show a live log stream. Do this first, to catch startup logs too.
 	server.StartLogCapture()
+	if hideErr != nil {
+		log.Printf("[config] The credentials could not be fully hidden from the commands of the agents: %v", hideErr)
+	}
 
 	// Self-update bootstrap: swap in a staged binary, or count a post-swap boot
 	// attempt and roll back if the new build keeps dying. Must run before we open

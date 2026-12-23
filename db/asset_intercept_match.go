@@ -173,6 +173,31 @@ func hasEnabledRule(rules []AssetInterceptRule) bool {
 	return false
 }
 
+// brokenAssetRule returns why an enabled block rule cannot be evaluated, or "" when all of them can.
+func brokenAssetRule(rules []AssetInterceptRule) string {
+	for _, r := range rules {
+		if !r.Enabled {
+			continue
+		}
+		p := strings.TrimSpace(r.Pattern)
+		valid := p != ""
+		switch r.Kind {
+		case "exact_domain", "exact_url", "fuzzy_domain", "fuzzy_ip", "fuzzy_url":
+		case "exact_ip":
+			valid = net.ParseIP(p) != nil
+		case "cidr":
+			_, _, err := net.ParseCIDR(p)
+			valid = err == nil
+		default:
+			valid = false
+		}
+		if !valid {
+			return fmt.Sprintf("The asset blocking rule [%s: %s] is broken and blocks everything until it is fixed or turned off", AssetInterceptKindLabel(r.Kind), r.Pattern)
+		}
+	}
+	return ""
+}
+
 // AssetGateDecision is the verdict of the "block first, then allow" gate on a set of candidates.
 type AssetGateDecision struct {
 	Allowed bool
@@ -186,7 +211,12 @@ type AssetGateDecision struct {
 //
 // With allowRules empty or all disabled, the allow gate is off (no allowlist, everything passes), so
 // that "no allow rule configured" does not shut every asset out.
+//
+// A block rule that cannot be evaluated refuses everything until it is fixed.
 func EvaluateAssetGate(blockRules, allowRules []AssetInterceptRule, domains, ips, urls []string) AssetGateDecision {
+	if reason := brokenAssetRule(blockRules); reason != "" {
+		return AssetGateDecision{Allowed: false, Reason: reason}
+	}
 	if rule, _, ok := MatchAssetInterceptRules(blockRules, domains, ips, urls); ok {
 		return AssetGateDecision{Allowed: false, Reason: rule.Reason()}
 	}

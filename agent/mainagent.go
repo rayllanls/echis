@@ -3,8 +3,10 @@ package agent
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/guard"
 	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/llm"
@@ -18,6 +20,7 @@ import (
 // (→planner) or direct high-priority intents (→frontier). It does NOT run the
 // autonomous intent-generation loop (that is the planner's job).
 type MainAgent struct {
+	guard           *guard.Guard // applies the blocking rules to the tool calls (nil = off)
 	findingRecorder FindingRecorder
 	prov            llm.Provider
 	model           string
@@ -34,6 +37,9 @@ type MainAgent struct {
 	noaEnabledFn    func() bool                            // resolver: use experimental noa compaction? (nil = off)
 	maxTokensFn     func() int                             // resolver: per-reply output cap (nil/0 = send no cap)
 }
+
+// SetGuard applies the blocking rules to every tool call of this agent.
+func (m *MainAgent) SetGuard(g *guard.Guard) { m.guard = g }
 
 // SetNoaEnabled wires a resolver deciding whether runs use the experimental noa
 // context-compression mechanism. nil/unset = off (built-in compaction). Read per
@@ -127,6 +133,12 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 	// prompt).
 	base := append(tsx.DropCoverageTools(tsx.MainAgentTools()), actool.DefaultTools()...)
 	ctx = WithRunInfo(ctx, RunInfo{TaskID: taskID, ExplorationID: explorationID(ts)})
+	ctx = intercept.WithTaskContext(ctx, strconv.FormatInt(taskID, 10), "mainagent", func(a db.Activity) {
+		if emit != nil {
+			a.Worker = "mainagent"
+			emit(a)
+		}
+	})
 	tools, def, cleanup := AugmentTools(ctx, "mainagent", base)
 	defer cleanup()
 	// Working directory of this task, <workDir>/tasks/<taskID>, created first.
@@ -166,6 +178,9 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 		Settlement:   wrapupSettlement("mainagent", nil),
 		NonStreaming: m.nonStreaming(), // uses Provider.Complete when the profile is non-streaming
 		MaxTokens:    m.maxTokens(),    // 0 = no limit sent, the server default applies
+	}
+	if m.guard != nil {
+		opts.Hooks = m.guard.Hooks()
 	}
 	if m.tx != nil { // persist raw human↔AI conversation; one accumulating file per segment
 		opts.Transcript = m.tx

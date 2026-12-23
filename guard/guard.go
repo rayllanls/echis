@@ -84,10 +84,15 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 	if g.interceptor == nil {
 		return hook.Result{}
 	}
+	ctx = intercept.WithCall(ctx, ev.ToolName, ev.Input)
+	// The asset rules come first and do not depend on the list of checked tools.
+	if dec, blocked := g.interceptor.MatchTargets(ctx, ev.ToolName, ev.Input); blocked {
+		g.interceptor.Log(ctx, intercept.ConvIDFromContext(ctx), dec, ev.ToolName, ev.Input, "denied")
+		return g.block(ev.ToolName, systemBlockMessage(dec.Message), "")
+	}
 	if !g.interceptor.IsToolEnabled(ev.ToolName) {
 		return hook.Result{}
 	}
-	ctx = intercept.WithCall(ctx, ev.ToolName, ev.Input)
 	dec, matched := g.interceptor.Match(ev.ToolName, ev.Input)
 	if !matched {
 		// No rule matched. Ask the LLM fallback judge (if enabled); when it is off
@@ -121,7 +126,7 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 		}
 		return hook.Result{}
 	}
-	return hook.Result{}
+	return g.block(ev.ToolName, systemBlockMessage("Unknown rule action: "+dec.Action), "")
 }
 
 // systemBlockMessage frames an intercept block as an ARTEX platform-governance

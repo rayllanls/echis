@@ -17,6 +17,13 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Echis name and visual identity; the login user is now `ECHIS`.
 - English is the source language of the code, prompts, tool descriptions, skills, scripts and documentation.
 
+### Security
+
+- The database password and the LLM keys given as environment variables are no longer visible to the commands of the agents.
+- The blocking rules now apply to the planner and the main agent too, not only to workers and chat.
+- Asset blocking rules are also checked against the targets written in commands.
+- A blocking rule that is broken or cannot be read now blocks the call instead of letting it through.
+
 ### Removed
 
 - The Chinese language.

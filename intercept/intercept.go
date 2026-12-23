@@ -79,7 +79,8 @@ func taskEmitFromCtx(ctx context.Context) func(db.Activity) {
 // compiledRule is an InterceptRule with the regex pre-compiled (nil for string rules).
 type compiledRule struct {
 	db.InterceptRule
-	re *regexp.Regexp
+	re     *regexp.Regexp
+	broken bool // a blocking rule that cannot be evaluated: it blocks everything until it is fixed
 }
 
 // pendingManager tracks in-flight "ask" requests via per-request channels.
@@ -176,34 +177,25 @@ func (i *Interceptor) loadLocked() error {
 		if r.MatchType == "regex" {
 			re, err := regexp.Compile(r.Pattern)
 			if err != nil {
-				continue // skip rules with bad regex rather than crashing
+				if r.Action == "allow" {
+					continue // a broken permission permits nothing
+				}
+				cr.broken = true
 			}
 			cr.re = re
 		}
 		out = append(out, cr)
 	}
-	i.cached = out
 
-	// Load enabled-tools set from settings, falling back to hard-coded defaults.
-	val, ok, _ := i.db.GetSetting("intercept_enabled_tools")
-	if !ok {
-		m := make(map[string]bool, len(defaultEnabledTools))
-		for _, n := range defaultEnabledTools {
-			m[n] = true
-		}
-		i.enabledTools = m
-	} else {
-		var names []string
-		if json.Unmarshal([]byte(val), &names) != nil {
-			i.enabledTools = map[string]bool{}
-		} else {
-			m := make(map[string]bool, len(names))
-			for _, n := range names {
-				m[n] = true
-			}
-			i.enabledTools = m
-		}
+	names, err := i.GetEnabledTools()
+	if err != nil {
+		return err
 	}
+	m := make(map[string]bool, len(names))
+	for _, n := range names {
+		m[n] = true
+	}
+	i.cached, i.enabledTools = out, m
 	return nil
 }
 
@@ -242,7 +234,9 @@ func (i *Interceptor) IsToolEnabled(name string) bool {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	if i.enabledTools == nil {
-		_ = i.loadLocked()
+		if err := i.loadLocked(); err != nil {
+			return true // the settings cannot be read: go on to Match, which blocks
+		}
 	}
 	return i.enabledTools[name]
 }
@@ -255,14 +249,10 @@ func (i *Interceptor) GetEnabledTools() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !ok {
-		out := make([]string, len(defaultEnabledTools))
-		copy(out, defaultEnabledTools)
-		return out, nil
-	}
 	var names []string
-	if err := json.Unmarshal([]byte(val), &names); err != nil {
-		return []string{}, nil
+	if !ok || json.Unmarshal([]byte(val), &names) != nil {
+		// Never saved, or unreadable: an empty list would turn the rules off.
+		return append([]string(nil), defaultEnabledTools...), nil
 	}
 	return names, nil
 }
@@ -504,13 +494,18 @@ func judgeActionLabel(action string) string {
 
 // Match evaluates the rule list (priority DESC) against a tool call.
 // Returns (Decision, true) for the first matching enabled rule, or
-// (Decision{}, false) if no rule matches.
+// (Decision{}, false) if no rule matches. When the rules cannot be read or a blocking
+// rule is broken, the call is denied.
 func (i *Interceptor) Match(toolName string, input []byte) (Decision, bool) {
 	rules, err := i.rules()
-	if err != nil || len(rules) == 0 {
-		return Decision{}, false
+	if err != nil {
+		return Decision{Action: "deny", Message: "The blocking rules could not be read, so the call was not allowed: " + err.Error()}, true
 	}
 	for _, r := range rules {
+		if r.broken {
+			return Decision{RuleName: r.Name, RuleID: r.ID, Action: "deny",
+				Message: "The rule [" + r.Name + "] is broken and blocks every call until it is fixed or turned off"}, true
+		}
 		if ruleMatches(r, toolName, input) {
 			msg := r.Message
 			if msg == "" {
