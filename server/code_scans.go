@@ -356,33 +356,38 @@ func (s *Server) codeAlertSource(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "alert not found")
 		return
 	}
-	empty := map[string]any{"lines": []sast.Line{}}
-	if alert.Line <= 0 || alert.Category == sast.CategorySecret {
-		writeJSON(w, 200, empty)
-		return
-	}
-	scan, err := pg.GetCodeScan(r.Context(), alert.ScanID)
-	if err != nil || scan == nil {
-		writeErr(w, 404, "scan not found")
-		return
-	}
-	tree, err := s.codeTree(scan)
-	if err != nil {
-		writeJSON(w, 200, empty)
-		return
-	}
-	lines, err := sast.ReadLines(tree, alert.File, max(alert.Line-6, 1), min(alert.EndLine, alert.Line+40)+6)
-	if err != nil {
-		writeJSON(w, 200, empty)
-		return
-	}
-	all, _, err := pg.ListCodeAlerts(r.Context(), scan.ID, db.CodeAlertFilter{Limit: maxCodeAlerts})
+	lines, err := s.codeAlertLines(r.Context(), pg, alert)
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	maskSecrets(all)(alert.File, lines)
 	writeJSON(w, 200, map[string]any{"lines": lines})
+}
+
+// codeAlertLines is empty when the code is not available any more, or when the alert is a secret.
+func (s *Server) codeAlertLines(ctx context.Context, pg *db.DB, alert *db.CodeAlert) ([]sast.Line, error) {
+	empty := []sast.Line{}
+	if alert.Line <= 0 || alert.Category == sast.CategorySecret {
+		return empty, nil
+	}
+	scan, err := pg.GetCodeScan(ctx, alert.ScanID)
+	if err != nil || scan == nil {
+		return empty, err
+	}
+	tree, err := s.codeTree(scan)
+	if err != nil {
+		return empty, nil
+	}
+	lines, err := sast.ReadLines(tree, alert.File, max(alert.Line-6, 1), min(alert.EndLine, alert.Line+40)+6)
+	if err != nil {
+		return empty, nil
+	}
+	all, _, err := pg.ListCodeAlerts(ctx, scan.ID, db.CodeAlertFilter{Limit: maxCodeAlerts})
+	if err != nil {
+		return nil, err
+	}
+	maskSecrets(all)(alert.File, lines)
+	return lines, nil
 }
 
 const maxCodeAlerts = 1_000_000 // no limit in practice

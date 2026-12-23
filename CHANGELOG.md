@@ -10,6 +10,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 - Interface in English (default) and Portuguese, with a language selector. Messages from the server, reports and notifications follow it too.
 - Code analysis (SAST): Semgrep, Gitleaks, TruffleHog and Trivy on a Git repository or a folder, with triage of the alerts and reports in PDF, CSV and SARIF. Checking whether a secret still works is optional and off by default.
+- Agents can read the code analysis alerts and tie each one to the finding that proves it.
 - `wstg-checklist` skill: tracks which tests of the OWASP Web Security Testing Guide were done, were not done or do not apply.
 - MCP server to look up tasks and findings (`adapters/mcp`).
 

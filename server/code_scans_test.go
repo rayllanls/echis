@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/sast"
 )
@@ -123,6 +124,62 @@ func TestCodeScanAPI(t *testing.T) {
 	if updated.Triage != "likely" || updated.Note != "x" {
 		t.Fatalf("triage = %+v", updated)
 	}
+
+	// The same data through the tools of the agents.
+	var other, own, findingID int64
+	for _, id := range []*int64{&own, &other} {
+		exp, err := pg.CreateExploration("code tools", "x")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer pg.Exec(`DELETE FROM explorations WHERE id=$1`, exp)
+		if err := pg.QueryRow(`INSERT INTO tasks(description, goal, exploration_id) VALUES ('code tools', 'x', $1) RETURNING id`, exp).Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer pg.Exec(`DELETE FROM tasks WHERE id IN ($1,$2)`, own, other)
+	if err := pg.QueryRow(`INSERT INTO findings(task_id, vulnclass, severity, summary) VALUES ($1,'XSS','high','x') RETURNING id`, own).Scan(&findingID); err != nil {
+		t.Fatal(err)
+	}
+	defer pg.Exec(`DELETE FROM findings WHERE id=$1`, findingID)
+	use := func(task int64, name, input string) string {
+		t.Helper()
+		for _, tool := range s.codeTools() {
+			if tool.Name() == name {
+				res, err := tool.Call(agent.WithRunInfo(ctx, agent.RunInfo{TaskID: task}), []byte(input), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				raw, _ := json.Marshal(res)
+				return strings.ReplaceAll(string(raw), `\"`, `"`)
+			}
+		}
+		t.Fatalf("no tool %s", name)
+		return ""
+	}
+	want := func(out string, parts ...string) {
+		t.Helper()
+		for _, p := range parts {
+			if !strings.Contains(out, p) {
+				t.Fatalf("%q is missing in %s", p, out)
+			}
+		}
+	}
+	want(use(own, "list_code_scans", `{}`), "partial", "Not completed")
+	want(use(own, "list_code_alerts", `{"scan_id":`+jsonNumber(scan.ID)+`,"category":"code"}`), "Eval", "likely", `"total":1`)
+	want(use(own, "list_code_alerts", `{"scan_id":0}`), "There is no code analysis")
+	got := use(own, "get_code_alert", `{"alert_id":`+jsonNumber(eval.ID)+`}`)
+	want(got, "eval(x)", "••••••")
+	if strings.Contains(got, `"text":"key"`) {
+		t.Fatalf("the agent received a secret: %s", got)
+	}
+	link := `{"alert_id":` + jsonNumber(eval.ID) + `,"finding_id":` + jsonNumber(findingID) + `}`
+	want(use(other, "link_code_alert", link), "does not exist in this task")
+	want(use(own, "link_code_alert", link), "linked")
+	if a, _ := pg.GetCodeAlert(ctx, eval.ID); a.FindingID == nil || *a.FindingID != findingID || a.Triage != "likely" {
+		t.Fatalf("after linking: %+v", a)
+	}
+
 	call("GET", base+"/report?format=exe", "", 400, nil)
 	var sarif struct {
 		Runs []struct {

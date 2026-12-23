@@ -30,7 +30,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [ ] **PROD-19 · Teste de senhas (opcional, desligado por padrão).** Hydra para SSH, FTP, RDP e bancos de dados; John the Ripper para hashes. Só com escopo definido e limite de tentativas para não travar contas.
 - [ ] **PROD-20 · Wordlists sob demanda pela interface web.** A imagem leva só três listas pequenas (diretórios e arquivos comuns, nomes de parâmetros e mil senhas mais usadas). SecLists e rockyou são baixados por um botão, já prontos para uso, com tamanho visível, opção de remover, fonte e versão fixas, conferência de integridade e gravação no volume de dados. Quando faltar uma lista, a skill avisa a IA e o usuário.
 - [ ] **PROD-21 · sqlmap (opcional, desligado por padrão).** Só com escopo definido, `level` e `risk` moderados e limite de requisições; extração de dados e execução de comandos no alvo bloqueadas por padrão.
-- [ ] **PROD-11 · Ligar o SAST aos Agents.** A análise já funciona na interface. Falta os Agents lerem os alertas, confirmarem no alvo e registrarem como finding só o que for provado.
+- [ ] **PROD-11 · Ligar o SAST aos Agents.** Os Agents já leem as análises e os alertas, com o trecho do código e sem o valor dos segredos, e ligam o alerta ao finding que o comprova. Falta conferir com uma tarefa real.
 - [ ] **PROD-01 · LLM local com Ollama.**
 - [ ] **PROD-22 · Configurar e conferir o MCP com Claude Code, Codex, Antigravity e OpenCode.**
 - [ ] **PROD-23 · Estabilidade, instalador para Windows e testes automáticos.**

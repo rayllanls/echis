@@ -43,6 +43,7 @@ func jsonResult(v any) (actool.Result, error) {
 func (s *Server) hostTools() ([]actool.CoreTool, map[string][]string) {
 	tools := append(s.m.HostTools(), s.orchestrationTools()...)
 	tools = append(tools, s.findingRetestTools()...)
+	tools = append(tools, s.codeTools()...)
 	tools = append(tools, s.platformTools()...) // platform tools (create/change skills/tools/MCP, for Auto)
 	custom, err := s.customTools()
 	if err != nil {
@@ -489,6 +490,10 @@ func (s *Server) seedOrchestrationTools() {
 			bindings = json.RawMessage(`["reporter"]`)
 		}
 		_ = s.m.PG().SeedTool(t.Name(), t.Description(), schema, bindings)
+	}
+	for _, t := range s.codeTools() {
+		schema, _ := json.Marshal(t.InputSchema())
+		_ = s.m.PG().SeedTool(t.Name(), t.Description(), schema, codeToolAgents)
 	}
 	for _, t := range s.platformTools() {
 		schema, _ := json.Marshal(t.InputSchema())

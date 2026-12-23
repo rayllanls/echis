@@ -8,10 +8,11 @@ import (
 )
 
 // commandTools run whatever text they receive; every argument is searched for targets. For the other
-// tools only the arguments that name a target count, so that a report may mention a blocked host.
+// tools only the arguments that name a target count: a report may mention a blocked host, and removing
+// one from the asset store (delete_assets_by_host) must work.
 var commandTools = map[string]bool{"Bash": true, "shell_open": true, "shell_send": true, "WebFetch": true}
 
-var targetArguments = []string{"url", "target", "host"}
+var targetArguments = []string{"url", "target"}
 
 // MatchTargets applies the asset blocking rules (global and of the task in ctx) to the targets written
 // in a tool call. A failure to read the rules blocks the call.

@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import Link from "next/link";
+
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -717,6 +719,11 @@ function AlertDetail({ alert, onSaved }: { alert: CodeAlert; onSaved: () => void
           <Badge variant="outline">{LABEL[alert.category]}</Badge>
           {alert.cwe && <Badge variant="outline">{alert.cwe}</Badge>}
         </div>
+        {alert.finding_id && (
+          <Link className="text-primary underline" href={`/function/findings/detail?id=${alert.finding_id}`}>
+            {t(`Confirmed by finding #${alert.finding_id}`, `Confirmado pelo finding #${alert.finding_id}`)}
+          </Link>
+        )}
         <p className="whitespace-pre-wrap break-words leading-relaxed">{alert.message}</p>
         {alert.category === "secret" && (
           <p className="text-muted-foreground">

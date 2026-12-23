@@ -188,3 +188,9 @@ func (d *DB) GetCodeAlert(ctx context.Context, id int64) (*CodeAlert, error) {
 func (d *DB) TriageCodeAlert(ctx context.Context, id int64, triage, note string) (*CodeAlert, error) {
 	return scanCodeAlert(d.QueryRowContext(ctx, `UPDATE code_alerts SET triage=$2, note=$3 WHERE id=$1 RETURNING `+codeAlertCols, id, triage, note))
 }
+
+// LinkCodeAlertFinding ties an alert to the finding that proves it. An alert already tied to another
+// finding is not changed; nil means that, or that the alert does not exist.
+func (d *DB) LinkCodeAlertFinding(ctx context.Context, id, findingID int64) (*CodeAlert, error) {
+	return scanCodeAlert(d.QueryRowContext(ctx, `UPDATE code_alerts SET finding_id=$2 WHERE id=$1 AND COALESCE(finding_id, $2)=$2 RETURNING `+codeAlertCols, id, findingID))
+}
