@@ -25,7 +25,7 @@ func callReadJSON(t *testing.T, tool actool.CoreTool, input string) any {
 	return out
 }
 
-func TestGraphOverviewExpandsAssociatedCompanyScope(t *testing.T) {
+func TestPlannerSeesAssociatedCompanyScope(t *testing.T) {
 	d := testDB(t)
 	defer d.Close()
 
@@ -82,26 +82,33 @@ func TestGraphOverviewExpandsAssociatedCompanyScope(t *testing.T) {
 	if !ok {
 		t.Fatalf("coverage missing: %#v", overview["coverage"])
 	}
-	scopeRows, ok := coverage["scope"].([]map[string]any)
-	if !ok || len(scopeRows) != 1 {
-		t.Fatalf("task scope missing: %#v", coverage["scope"])
+	// The overview is sent every round, so it leaves out the scope rules on purpose; the planner
+	// reads them with list_companies.
+	if _, exists := coverage["scope"]; exists {
+		t.Fatalf("overview unexpectedly carries the scope rules: %#v", coverage["scope"])
 	}
-	companyScope, ok := scopeRows[0]["company_scope"].([]map[string]any)
-	if !ok || len(companyScope) != len(inputs) {
-		t.Fatalf("company scope not expanded: %#v", scopeRows[0])
+	search, _ := json.Marshal(map[string]string{"search": companiesName(t, companies, companyID)})
+	listed, _ := callReadJSON(t, tools.listCompanies(), string(search)).(map[string]any)
+	rows, _ := listed["companies"].([]any)
+	if len(rows) != 1 {
+		t.Fatalf("associated company not listed: %#v", listed)
 	}
-	kinds := make(map[string]string, len(companyScope))
-	for _, rule := range companyScope {
-		kinds[fmt.Sprint(rule["kind"])] = fmt.Sprint(rule["value"])
+	company, _ := rows[0].(map[string]any)
+	if id, _ := company["id"].(float64); int64(id) != companyID {
+		t.Fatalf("listed company id=%v want %d", company["id"], companyID)
+	}
+	rules, _ := company["scope"].([]any)
+	got := make(map[string]bool, len(rules))
+	for _, rule := range rules {
+		got[fmt.Sprint(rule)] = true
 	}
 	for _, input := range inputs {
-		if kinds[input.Kind] != input.Value {
-			t.Errorf("scope %s=%q want %q", input.Kind, kinds[input.Kind], input.Value)
+		if !got[input.Value] {
+			t.Errorf("scope %s %q missing from list_companies: %v", input.Kind, input.Value, rules)
 		}
 	}
-	keywords, ok := scopeRows[0]["company_keywords"].([]string)
-	if !ok || len(keywords) != 1 || keywords[0] != keyword {
-		t.Fatalf("company keywords missing: %#v", scopeRows[0]["company_keywords"])
+	if len(rules) != len(inputs) {
+		t.Errorf("list_companies returned %d scope rules, want %d: %v", len(rules), len(inputs), rules)
 	}
 	if hc, _ := coverage["host_count"].(int); hc < 1 {
 		t.Fatalf("company asset host not counted in agent context: %#v", coverage["host_count"])
