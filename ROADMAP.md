@@ -17,7 +17,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 - [x] **BASE-02 · Inglês como padrão, português como opção.** Código, comentários, scripts, documentos, mensagens, prompts, skills e dados da demonstração estão em inglês, e `locale/catalog.json` traz o português. O chinês saiu do projeto.
 - [ ] **BASE-03 · Publicar imagem própria.** O `docker-compose.yml` e os scripts ainda apontam para a imagem e as versões do ARTEX.
 - [ ] **BASE-04 · Versões próprias do Echis.** Depois disso, apontar a atualização para o repositório do Echis e reativá-la (`selfupdate/github.go` e `web/src/lib/updates.ts`).
-- [ ] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebra porque faltam os dados de exemplo dela.
+- [x] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebrava porque faltavam os dados de exemplo dela.
 
 ## 2. Segurança
 - [ ] **SEG-10 · Isolar a execução de comandos dos Agents (risco de RCE pelo alvo).** Há relatos públicos, de pesquisadores (NebuSec e Baldur Security), de que um alvo consegue levar o ARTEX a executar código dele dentro do contêiner da ferramenta. A revisão de código em 23/12/2026 mostrou que esta base tem as mesmas condições; não foi feito teste de exploração. Usar só em laboratório isolado até resolver.

@@ -35,6 +35,7 @@ import type {
 } from "../types";
 import { mockCode } from "./code";
 import * as D from "./data";
+import { mockNotify, saveMockNotifySettings } from "./notify";
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
@@ -1024,6 +1025,7 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   const task = q.get("task") ?? undefined;
 
   if (seg[0] === "code") return mockCode(m, seg, q, b);
+  if (seg[0] === "notify") return mockNotify(m, seg, q, b);
 
   if (path === "/chat/mentions" && m === "GET") {
     const kind = q.get("kind") ?? "";
@@ -2239,7 +2241,10 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   if (path === "/traffic") return D.traffic;
   if (path === "/traffic/exchange") return D.trafficDetail;
   if (path === "/settings" && m === "GET") return D.settings;
-  if (path === "/settings" && m === "PUT") return { ...D.settings, ...b };
+  if (path === "/settings" && m === "PUT") {
+    saveMockNotifySettings(b);
+    return { ...D.settings, ...b };
+  }
   if (path === "/settings/web-search/test") return { ok: true, count: 5, backend: D.settings.web_search_backend };
   if (path === "/settings/python/detect") return { python_interpreter: "/usr/bin/python3" };
   if (path === "/chat")

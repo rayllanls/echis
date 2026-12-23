@@ -303,7 +303,7 @@ export default function SystemSettingsPage() {
               {t("Automatic traffic linking by Agents", "Vínculo automático de tráfego pelos Agents")}
             </CardTitle>
             <CardDescription id="agent-traffic-binding-description">
-              {t("Off by default. When on, the report Agent triggered by a new finding checks existing HTTP requests/responses and links the matching traffic before writing the report. ", "Desligado por padrão. Ligado, o Agent de relatório acionado por um achado novo confere requests/responses HTTP e vincula o tráfego antes de escrever. ")}
+              {t("Off by default. When on, the report Agent triggered by a new finding checks existing HTTP requests/responses and links the matching traffic before writing the report. ", "Desligado por padrão. Ligado, o Agent de relatório acionado por um finding novo confere requests/responses HTTP e vincula o tráfego antes de escrever. ")}
               <b>{t("Reading packets and the extra tool calls use more tokens.", "Ler pacotes e as chamadas extras consomem mais tokens.")}</b>
               <br />
               {t("Reporting still works for TCP, uncaptured or unmatched traffic. This switch does not affect capture, manual linking or saved evidence. Applies from the next Agent round; turning it off rejects new automatic links at once.", "Com TCP, sem captura ou sem tráfego correspondente, o relatório continua normal. Não afeta a captura, o vínculo manual nem evidências salvas. Vale a partir da próxima rodada; desligar recusa novos vínculos na hora.")}

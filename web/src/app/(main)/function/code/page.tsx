@@ -66,6 +66,7 @@ const STATUS_CLASS: Record<CodeScan["status"], string> = {
   failed: "bg-red-500/15 text-red-700 dark:text-red-400",
   stopped: "bg-muted text-muted-foreground",
 };
+const SCANNER_NAME = { semgrep: "Semgrep", gitleaks: "Gitleaks", trufflehog: "TruffleHog", trivy: "Trivy" };
 const SCANNER_LABEL = {
   semgrep: t("Vulnerable code", "Código vulnerável"),
   gitleaks: t("Secrets", "Segredos"),
@@ -473,7 +474,7 @@ function ScannerCard({ result }: { result: CodeScannerResult }) {
   return (
     <div className={cn("min-w-0 rounded-md border p-3 text-sm", !ok && "border-destructive/50")}>
       <p className="font-medium">{SCANNER_LABEL[result.scanner]}</p>
-      <p className="text-muted-foreground text-xs capitalize">{result.scanner}</p>
+      <p className="text-muted-foreground text-xs">{SCANNER_NAME[result.scanner]}</p>
       <p className={cn("mt-2 break-words text-xs", !ok && "text-destructive")}>
         {ok
           ? t(

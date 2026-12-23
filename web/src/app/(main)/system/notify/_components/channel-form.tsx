@@ -123,7 +123,7 @@ export function ConfigField({
   const hint = masked ? (
     <p className="text-muted-foreground flex items-center gap-1 text-xs">
       <CheckIcon className="size-3" />
-      {t("Saved", "Salvo")}{maskedTail ? t(`(ending ${maskedTail})`, `(final ${maskedTail})`) : ""}{t(" · type a new value to replace, or clear to remove", " · digite um novo valor para substituir, ou apague para remover")}
+      {t("Saved", "Salvo")}{maskedTail ? t(` (ending ${maskedTail})`, ` (final ${maskedTail})`) : ""}{t(" · type a new value to replace, or clear to remove", " · digite um novo valor para substituir, ou apague para remover")}
     </p>
   ) : (
     def.help && <p className="text-muted-foreground text-xs">{def.help}</p>

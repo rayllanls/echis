@@ -273,7 +273,7 @@ export default function NotifyPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{t("Notifications", "Notificações")}</h1>
           <p className="text-muted-foreground text-sm">
-            {t("Push findings to DingTalk / Feishu / WeCom and other channels · each channel has its own timing and filters", "Envia achados para DingTalk / Feishu / WeCom e outros canais · cada um com momento e filtros próprios")}
+            {t("Push findings to DingTalk / Feishu / WeCom and other channels · each channel has its own timing and filters", "Envia findings para DingTalk / Feishu / WeCom e outros canais · cada um com momento e filtros próprios")}
           </p>
         </div>
         {meta && (
@@ -491,7 +491,7 @@ export default function NotifyPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="realtime">{t("Real time · one message per finding", "Tempo real · uma mensagem por achado")}</SelectItem>
+                    <SelectItem value="realtime">{t("Real time · one message per finding", "Tempo real · uma mensagem por finding")}</SelectItem>
                     <SelectItem value="digest">{t("Digest · merged per period", "Resumo · agrupado por período")}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -575,7 +575,7 @@ export default function NotifyPage() {
                       value={form.assetIDsText}
                       onChange={(e) => setF({ assetIDsText: e.target.value })}
                     />
-                    <p className="text-muted-foreground text-xs">{t("Empty = no limit; otherwise the finding must intersect.", "Vazio = sem limite; preenchido, o achado precisa coincidir.")}</p>
+                    <p className="text-muted-foreground text-xs">{t("Empty = no limit; otherwise the finding must intersect.", "Vazio = sem limite; preenchido, o finding precisa coincidir.")}</p>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <Switch
@@ -583,7 +583,7 @@ export default function NotifyPage() {
                       onCheckedChange={(v) => setF({ onStatusChange: v })}
                       aria-label={t("Receive status changes", "Receber mudanças de status")}
                     />
-                    {t("Also send when a finding's handling status changes (real-time only)", "Envia também quando muda o status do achado (só tempo real)")}
+                    {t("Also send when a finding's handling status changes (real-time only)", "Envia também quando muda o status do finding (só tempo real)")}
                   </div>
                 </div>
               </div>
