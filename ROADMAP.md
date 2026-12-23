@@ -26,7 +26,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 ## 3. Ferramentas e recursos
 - [ ] **PROD-16 · Nuclei na imagem, com os templates.** Versões fixas e alvo limitado ao escopo da tarefa.
 - [ ] **PROD-17 · Fuzzing com ffuf.** Versão fixa, limite de requisições e alvo restrito ao escopo.
-- [ ] **PROD-18 · Checklist de testes.** Skill própria baseada no OWASP WSTG, marcando testado, não testado ou não se aplica.
+- [x] **PROD-18 · Checklist de testes.** Skill própria baseada no OWASP WSTG, marcando testado, não testado ou não se aplica. Uma checklist por tarefa, com os 97 testes da versão 4.2, dividida entre todos os Agents. Falta ver um Agent real usando.
 - [ ] **PROD-19 · Teste de senhas (opcional, desligado por padrão).** Hydra para SSH, FTP, RDP e bancos de dados; John the Ripper para hashes. Só com escopo definido e limite de tentativas para não travar contas.
 - [ ] **PROD-20 · Wordlists sob demanda pela interface web.** A imagem leva só três listas pequenas (diretórios e arquivos comuns, nomes de parâmetros e mil senhas mais usadas). SecLists e rockyou são baixados por um botão, já prontos para uso, com tamanho visível, opção de remover, fonte e versão fixas, conferência de integridade e gravação no volume de dados. Quando faltar uma lista, a skill avisa a IA e o usuário.
 - [ ] **PROD-21 · sqlmap (opcional, desligado por padrão).** Só com escopo definido, `level` e `risk` moderados e limite de requisições; extração de dados e execução de comandos no alvo bloqueadas por padrão.
