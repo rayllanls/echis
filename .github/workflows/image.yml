@@ -8,6 +8,7 @@ on:
       - docker-compose.yml
       - .dockerignore
       - .env.example
+      - echis.apparmor
       - start.sh
       - sandbox/**
       - .github/workflows/image.yml
@@ -17,6 +18,7 @@ on:
       - docker-compose.yml
       - .dockerignore
       - .env.example
+      - echis.apparmor
       - start.sh
       - sandbox/**
       - .github/workflows/image.yml
@@ -47,6 +49,11 @@ jobs:
           cp .env.example .env
           docker compose build
       # The same steps as in the README. The runner keeps Ubuntu's default restrictions on purpose.
+      - name: AppArmor profile
+        run: |
+          sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+          sudo apparmor_parser -r /etc/apparmor.d/echis
+          sed -i 's/^ECHIS_APPARMOR=.*/ECHIS_APPARMOR=echis/' .env
       - name: Start
         run: |
           docker compose up -d
@@ -56,7 +63,12 @@ jobs:
         run: |
           CGO_ENABLED=0 go test -c -o sandbox.test ./sandbox
           docker compose cp sandbox.test echis:/tmp/sandbox.test
-          docker compose exec -T echis bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc true
-          docker compose exec -T -w /tmp echis /tmp/sandbox.test -test.v > out.txt 2>&1 || { cat out.txt; exit 1; }
+          docker compose exec -T echis bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc true 2> out.txt || { echo "::error::$(tail -1 out.txt)"; exit 1; }
+          docker compose exec -T -w /tmp echis /tmp/sandbox.test -test.v > out.txt 2>&1 || {
+            cat out.txt
+            # Shown on the page of the run, which needs no login.
+            grep -E '^ +[a-z_0-9]+_test.go:|^panic|^--- FAIL' out.txt | head -8 | cut -c1-400 | sed 's/^ */::error::/'
+            exit 1
+          }
           grep -E '^--- ' out.txt
           if grep -q '^--- SKIP' out.txt; then echo "No test may be skipped here"; exit 1; fi

@@ -34,15 +34,17 @@ jobs:
         with:
           go-version-file: go.mod
       # The isolation tests need them, and hydra, john and sqlmap are the optional tools. Ubuntu forbids
-      # ordinary programs from creating the isolated area unless this setting is changed.
+      # ordinary programs from creating the isolated area, except with a profile such as this one.
       - name: Install the programs used by the tests
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends bubblewrap passt iproute2 hydra john sqlmap ripgrep
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+          sudo apparmor_parser -r /etc/apparmor.d/echis
       - run: go vet ./...
       # Each package gets its own database: the tasks left by one would be resumed by the next.
       - name: Tests
+        shell: aa-exec -p echis -- bash -eo pipefail {0}
         run: |
           failed=0
           for package in $(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...); do

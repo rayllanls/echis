@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { auth } from "@/lib/auth";
 
 export function ChangePasswordDialog({
   open,
@@ -52,7 +53,8 @@ export function ChangePasswordDialog({
     setSaving(true);
     api
       .changePassword(oldPassword, newPassword)
-      .then(() => {
+      .then(({ token }) => {
+        auth.setToken(token);
         toast.success(t("Password changed", "Senha alterada"));
         onOpenChange(false);
       })
@@ -67,7 +69,7 @@ export function ChangePasswordDialog({
           <DialogHeader>
             <DialogTitle>{t("Change password", "Alterar senha")}</DialogTitle>
             <DialogDescription>
-              {t("The username is always ", "O usuário é sempre ")}<b>ECHIS</b>{t(". Confirm your current password. Open sessions stay valid until they expire.", ". Confirme a senha atual. Sessões já abertas continuam válidas até expirar.")}
+              {t("The username is always ", "O usuário é sempre ")}<b>ECHIS</b>{t(". Confirm your current password. The sessions open on other browsers end.", ". Confirme a senha atual. As sessões abertas em outros navegadores são encerradas.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 py-4">

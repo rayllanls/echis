@@ -1072,7 +1072,7 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   // ── auth: the demo goes straight to the main screen ──
   if (path === "/auth/status") return { initialized: true };
   if (path === "/auth/login" || path === "/auth/init") return { token: "mock-demo" };
-  if (path === "/auth/change-password") return { ok: true };
+  if (path === "/auth/change-password") return { ok: true, token: "mock-demo" };
 
   // ── task cold archives ──
   if (path === "/task-archives" && m === "GET") {

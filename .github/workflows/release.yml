@@ -26,7 +26,8 @@ jobs:
           name: web-dist
           path: web/out
 
-  # 2) Cross-compile for five platforms (frontend embedded) + zip
+  # 2) Compile for Linux (frontend embedded) + zip. On other systems the commands of the agents are refused,
+  # so there is no package for them: they use Docker or WSL2.
   binaries:
     needs: frontend
     runs-on: ubuntu-latest
@@ -35,9 +36,6 @@ jobs:
         include:
           - { goos: linux, goarch: amd64 }
           - { goos: linux, goarch: arm64 }
-          - { goos: darwin, goarch: amd64 }
-          - { goos: darwin, goarch: arm64 }
-          - { goos: windows, goarch: amd64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

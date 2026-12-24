@@ -22,6 +22,33 @@ ARG TARGETOS TARGETARCH VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -tags embedui -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /artex ./cmd/artex
 
+# The scanners written in Go, from the source of their latest releases: the ready-made files were built with
+# older versions of Go and of these libraries, which have known flaws. Go checks every module it downloads.
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS scanners
+ARG TARGETOS TARGETARCH
+RUN cat > /usr/local/bin/build-tool <<'SH'
+#!/bin/sh
+# build-tool <repository> <tag> <commit> <package> <linker flags> <module@version>...
+set -eu
+repo=$1 tag=$2 commit=$3 package=$4 flags=$5; shift 5
+git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" /src
+cd /src && test "$(git rev-parse HEAD)" = "$commit"
+go get "$@" && go mod tidy
+CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w $flags" -o "/out/${repo#*/}" "$package"
+rm -rf /src
+SH
+RUN chmod +x /usr/local/bin/build-tool && mkdir /out
+RUN build-tool ffuf/ffuf v2.3.0 256c1b02499f5f8672af965d4ad7a321d606bc65 . \
+      "-X github.com/ffuf/ffuf/v2/pkg/ffuf.VERSION_APPENDIX=" \
+      golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 golang.org/x/text@v0.45.0
+RUN build-tool gitleaks/gitleaks v8.30.1 83d9cd684c87d95d656c1458ef04895a7f1cbd8e . \
+      "-X github.com/zricethezav/gitleaks/v8/version.Version=8.30.1" \
+      golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 golang.org/x/text@v0.45.0 github.com/klauspost/compress@v1.21.0
+RUN build-tool projectdiscovery/nuclei v3.11.1 a8c88feb4a1c8e961b7902534ce3af97e9d524a4 ./cmd/nuclei "" \
+      golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 golang.org/x/text@v0.45.0 golang.org/x/mod@v0.44.0 \
+      github.com/klauspost/compress@v1.21.0 github.com/go-git/go-git/v5@v5.19.5 google.golang.org/grpc@v1.86.0 \
+      github.com/go-jose/go-jose/v4@v4.1.9
+
 # John the Ripper "jumbo", which john_crack needs: Debian only has the basic version. On amd64 it uses AVX2
 # and changes to a second program on older processors.
 FROM debian:trixie-slim AS john
@@ -62,44 +89,27 @@ RUN python -m venv /opt/semgrep \
     && /opt/semgrep/bin/pip install --no-cache-dir semgrep==1.190.0 \
     && ln -s /opt/semgrep/bin/semgrep /opt/semgrep/bin/pysemgrep /usr/local/bin/ \
     && case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
-         amd64) g=x64; t=64bit; \
-           gs=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb; \
+         amd64) t=64bit; \
            ts=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6; \
            hs=6e23e5a51c4be627243c31300c3b00f0aa8582d8de691c6be1d0a0b4e4108b67 ;; \
-         arm64) g=arm64; t=ARM64; \
-           gs=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080; \
+         arm64) t=ARM64; \
            ts=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595; \
            hs=24238c8ce1fd697755db00a229378c629e1f99bef43649e26632e845c3dcf0ea ;; \
          *) echo "unsupported architecture" >&2; exit 1 ;; \
        esac \
-    && curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_${g}.tar.gz" \
     && curl -fsSL -o /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-${t}.tar.gz" \
     && curl -fsSL -o /tmp/trufflehog.tgz "https://github.com/trufflesecurity/trufflehog/releases/download/v3.101.0/trufflehog_3.101.0_linux_${TARGETARCH:-$(dpkg --print-architecture)}.tar.gz" \
-    && printf '%s  /tmp/gitleaks.tgz\n%s  /tmp/trivy.tgz\n%s  /tmp/trufflehog.tgz\n' "$gs" "$ts" "$hs" | sha256sum -c - \
-    && tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks \
+    && printf '%s  /tmp/trivy.tgz\n%s  /tmp/trufflehog.tgz\n' "$ts" "$hs" | sha256sum -c - \
     && tar -xzf /tmp/trivy.tgz -C /usr/local/bin trivy \
     && tar -xzf /tmp/trufflehog.tgz -C /usr/local/bin trufflehog \
-    && rm /tmp/gitleaks.tgz /tmp/trivy.tgz /tmp/trufflehog.tgz \
-    && semgrep --version && gitleaks version && trivy --version && trufflehog --version
-# Target scanners, pinned: Nuclei with its templates, and ffuf. The tools nuclei_scan and ffuf_fuzz use them.
-RUN case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
-         amd64) a=amd64; \
-           ns=ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6; \
-           fs=b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb ;; \
-         arm64) a=arm64; \
-           ns=8044e3d9768ba0a744b2872c1a87e813006f013da97ca9f50f7661a4203bec07; \
-           fs=e2d712615d53da797ee929006e41f2df5a7960a5353133db9c150ddaa22ae4e8 ;; \
-         *) echo "unsupported architecture" >&2; exit 1 ;; \
-       esac \
-    && curl -fsSL -o /tmp/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_${a}.zip" \
-    && curl -fsSL -o /tmp/ffuf.tgz "https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_${a}.tar.gz" \
-    && printf '%s  /tmp/nuclei.zip\n%s  /tmp/ffuf.tgz\n' "$ns" "$fs" | sha256sum -c - \
-    && unzip -q /tmp/nuclei.zip nuclei -d /usr/local/bin \
-    && tar -xzf /tmp/ffuf.tgz -C /usr/local/bin ffuf \
-    && git clone -q --depth 1 --branch v10.5.4 https://github.com/projectdiscovery/nuclei-templates.git /opt/nuclei-templates \
+    && rm /tmp/trivy.tgz /tmp/trufflehog.tgz \
+    && semgrep --version && trivy --version && trufflehog --version
+# Gitleaks, Nuclei and ffuf, from the stage above, and the templates of Nuclei, pinned.
+COPY --from=scanners /out/ /usr/local/bin/
+RUN git clone -q --depth 1 --branch v10.5.4 https://github.com/projectdiscovery/nuclei-templates.git /opt/nuclei-templates \
     && test "$(git -C /opt/nuclei-templates rev-parse HEAD)" = e7a2f7f0267cc447568b0463bf398a85685e6793 \
-    && rm -rf /opt/nuclei-templates/.git /tmp/nuclei.zip /tmp/ffuf.tgz \
-    && nuclei -version && ffuf -V
+    && rm -rf /opt/nuclei-templates/.git \
+    && gitleaks version && nuclei -version && ffuf -V
 COPY --from=john /opt/john/run /opt/john/run
 # Not a link: john looks for its files next to the path it was called by.
 RUN printf '#!/bin/sh\nexec /opt/john/run/john "$@"\n' > /usr/local/bin/john && chmod +x /usr/local/bin/john \
@@ -112,6 +122,8 @@ COPY --from=server /artex /app/artex
 COPY start.sh /app/start.sh
 RUN chmod +x /app/artex /app/start.sh
 COPY skills/ /app/skills/
+COPY LICENSE /app/LICENSE
+COPY web/LICENSE /app/LICENSE-interface
 # data/ has the files of the tasks. The login key stays out of it, because the panel lists that folder.
 ENV ECHIS_KEY_DIR=/app/keys
 RUN mkdir -m 700 /app/keys

@@ -30,6 +30,17 @@ ensure_docker(){
   esac
 }
 
+# Ubuntu 24.04 and later forbid ordinary programs from making the isolated area of the commands: this
+# profile allows it for Echis only.
+RESTRICTED=0
+[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ] && RESTRICTED=1
+apparmor_profile(){
+  [ "$RESTRICTED" = 1 ] || return 0
+  info "This system needs an AppArmor profile for the isolation of the commands (asks for sudo)"
+  sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+  sudo apparmor_parser -r /etc/apparmor.d/echis
+}
+
 # ── 1) Everything in Docker ─────────────────────
 install_docker(){
   ensure_docker
@@ -44,6 +55,11 @@ install_docker(){
     ok ".env created (POSTGRES_PASSWORD is set)"
   else
     info "Using the existing .env"
+  fi
+  apparmor_profile
+  if [ "$RESTRICTED" = 1 ]; then
+    sed -i.bak '/^ECHIS_APPARMOR=/d' .env && rm -f .env.bak
+    printf '\nECHIS_APPARMOR=echis\n' >> .env
   fi
   info "Starting (the first time downloads or builds the image, which takes a few minutes)…"
   docker compose up -d
@@ -60,7 +76,7 @@ install_local(){
     2)
       ensure_docker
       local pw; pw="$(ask 'Postgres password (Enter for a random one)' "$(rand)")"
-      docker run -d --name artex-pg -p 5432:5432 \
+      docker run -d --name artex-pg -p 127.0.0.1:5432:5432 \
         -e POSTGRES_USER=artex -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=artex \
         -v artex-pg:/var/lib/postgresql/data postgres:16-alpine
       DB_HOST=127.0.0.1 DB_PORT=5432 DB_USER=artex DB_PASS="$pw" DB_NAME=artex DB_SSL=disable ;;
@@ -105,8 +121,14 @@ JSON
   fi
   ok "Build finished → ./artex"
 
-  info "Starting… (Ctrl-C to stop)"
-  ./artex
+  for p in bwrap:bubblewrap pasta:passt; do
+    command -v "${p%%:*}" >/dev/null 2>&1 || warn "${p#*:} not found: without it, commands of the agents are refused (see the README)"
+  done
+  apparmor_profile
+  local start=(./start.sh)
+  [ "$RESTRICTED" = 0 ] || start=(aa-exec -p echis -- ./start.sh)
+  info "Starting… (Ctrl-C to stop; next time run: ${start[*]})"
+  "${start[@]}"
 }
 
 echo "=============================="

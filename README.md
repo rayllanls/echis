@@ -79,11 +79,39 @@ docker compose up -d
 
 If there is no published image, Compose builds it from this folder, which takes a few minutes. Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`.
 
-- The page only answers on this machine. To open it to the network, set `ECHIS_BIND=0.0.0.0` in `.env`, after choosing the password, and use a firewall.
+- On Ubuntu 24.04 or later, do [this step](#ubuntu) before starting it.
+- The page only answers on this machine. To use it from others, see [Open it to the network](#open-it-to-the-network).
 - Inside the container, `localhost` is the container itself. To test something that runs on the host, use `host.docker.internal`, and the service must listen beyond localhost.
 - The files of the tasks are in `data/`; the database and the login key are in Docker volumes. `docker compose down -v` deletes the volumes.
 - To isolate the commands of the agents, Echis needs permissions that Docker removes by default, so `docker-compose.yml` turns off three protections of the container (seccomp, AppArmor and the hidden system paths). Do not run it next to sensitive services.
 - To update: `git pull` and `docker compose up -d --build`.
+
+### Ubuntu
+
+Ubuntu 24.04 and later forbid ordinary programs from making the isolated area of the commands, so Echis refuses them. Before starting it, install the profile that allows this for Echis only:
+
+```bash
+sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+sudo apparmor_parser -r /etc/apparmor.d/echis
+```
+
+Then set `ECHIS_APPARMOR=echis` in `.env` and run `docker compose up -d`. Without Docker, start Echis with `aa-exec -p echis -- ./start.sh`. `./install.sh` does all of this for you.
+
+### Open it to the network
+
+By default, only this machine opens the page. To use Echis from other computers:
+
+1. Open <http://localhost:8787> and set the password first: whoever opens the page first chooses it.
+2. In `.env`, set `ECHIS_BIND` to the address of this machine on your network, such as `ECHIS_BIND=192.168.0.10`, or to `0.0.0.0` for all of its networks.
+3. Run `docker compose up -d` again.
+4. On the other computer, open `http://192.168.0.10:8787`, with the address of your machine.
+
+To close it again, go back to `ECHIS_BIND=127.0.0.1` and repeat step 3.
+
+- Do this only on a network you trust, never on the internet: the page uses HTTP, so the password travels without encryption.
+- Ports opened by Docker are not blocked by `ufw`. Prefer the address of one network to `0.0.0.0`.
+- With Docker inside WSL2, Windows also has to forward the port to WSL2.
+- Safer, if you have SSH access: leave `.env` as it is, run `ssh -L 8787:localhost:8787 user@192.168.0.10` on the other computer and open <http://localhost:8787> there.
 
 ## Build from source
 
@@ -99,7 +127,7 @@ cp config.example.json config.json   # set the database connection
 ./start.sh
 ```
 
-Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`. Restrict access to port 8787 with a firewall.
+Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`. Here the page is open to your network by default; to keep it on this machine, start with `./start.sh -addr 127.0.0.1:8787`.
 
 ## Command isolation
 
@@ -184,4 +212,4 @@ Internal names such as the `artex` binary and the `ARTEX_*` variables are kept f
 
 ## Credits
 
-Echis is derived from [ARTEX](https://github.com/Autumn-27/ARTEX), by Autumn-27 and contributors, with modifications from December 2026. It uses the [Norma](https://github.com/Autumn-27/norma) SDK, and its approval detail view follows the structure of [AegisHook](https://github.com/RuoJi6/AegisHook).
+Echis is derived from ARTEX, by [Autumn-27](https://github.com/Autumn-27) and contributors, with modifications from December 2026. It uses the [Norma](https://github.com/Autumn-27/norma) SDK, and its approval detail view follows the structure of [AegisHook](https://github.com/RuoJi6/AegisHook).

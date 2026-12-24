@@ -183,7 +183,8 @@ package_binary() {
   fi
   cp -R skills "$package_root/"
   cp config.example.json "$package_root/"
-  if [ -f README.md ]; then cp README.md "$package_root/"; fi
+  cp README.md LICENSE "$package_root/"
+  cp web/LICENSE "$package_root/LICENSE-interface"   # the template the interface started from
   (cd "$ARTEX_PACKAGE_DIR" && zip -q -r -9 "$(basename "$archive")" "$(basename "$package_root")")
   rm -rf "$package_root"
   ok "Release archive: $archive"

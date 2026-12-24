@@ -130,7 +130,7 @@ if [[ -z "$NEWPASS" ]]; then
   read -r -s -p "Type it again to confirm: " NEWPASS2; echo >&2
   [[ "$NEWPASS" == "$NEWPASS2" ]] || die "the passwords do not match"
 fi
-[[ -n "$NEWPASS" ]] || die "the password cannot be empty"
+[[ ${#NEWPASS} -ge 8 ]] || die "use a password with at least 8 characters"
 
 # Hand the password to psql through the environment (read with \getenv, never in argv/ps)
 export ARTEX_RESET_NEWPASS="$NEWPASS"

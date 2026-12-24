@@ -54,7 +54,3 @@ Thumbs.db
 # event logs of scheduler runs/simulations (test output, do not commit)
 *-events.csv
 
-# benchmark files (local output, do not commit)
-/bench/
-/Dockerfile.bench
-/Dockerfile.bench.v2

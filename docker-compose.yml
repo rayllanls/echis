@@ -46,7 +46,7 @@ services:
     # profile forbids creating it. Without these lines the commands are refused.
     security_opt:
       - seccomp=unconfined
-      - apparmor=unconfined
+      - apparmor=${ECHIS_APPARMOR:-unconfined} # "echis" on Ubuntu: see the README
       - systempaths=unconfined
     # The network of a task with an allowlist (see "Network blocking" in the README).
     devices:

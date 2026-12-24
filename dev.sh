@@ -11,7 +11,7 @@ cleanup() { kill 0 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 
 # Backend (plain go run, frontend not embedded); the number of worker agents is in the system settings.
-go run ./cmd/artex -addr :8787 -proxy 127.0.0.1:8788 &
+ECHIS_DEV_ORIGIN=http://localhost:5173 go run ./cmd/artex -addr :8787 -proxy 127.0.0.1:8788 &
 
 # Frontend with hot reload (Next dev server, /api proxied to :8787).
 ( cd web && npm run dev ) &

@@ -1,0 +1,9 @@
+# Lets Echis make the isolated area of the agents' commands on systems that forbid it to ordinary programs,
+# such as Ubuntu 24.04 and later. It gives this permission to Echis only and changes nothing else.
+# How to install it: "Ubuntu" in the README.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile echis flags=(unconfined) {
+  userns,
+}

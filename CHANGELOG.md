@@ -44,7 +44,14 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Asset blocking rules are also checked against the targets written in commands.
 - When a task has an allowlist, the URLs, addresses and ranges written in commands must be in it.
 - A blocking rule that is broken or cannot be read now blocks the call instead of letting it through.
-- Fixed versions of the Go libraries for HTTP and compression, in which 8 known vulnerabilities affected the server.
+- Other sites open in the browser of a signed-in user, including a target on the same machine, can no longer read data from Echis, act through the session or choose the first password. Before, any page could.
+- Signing in and changing the password accept 10 attempts per minute from each address. New passwords need at least 8 characters.
+- Changing the password ends the other sessions. Before, they went on for up to 7 days.
+- The first password can only be set once even when two people try at the same moment, and only from a page opened by IP address or local name.
+- The page cannot be shown inside another site.
+- The Docker image has Gitleaks, Nuclei and ffuf built from the source of their latest releases with current libraries, because the ready-made files carry known flaws.
+- `echis.apparmor`: lets Ubuntu 24.04 and later make the isolated area for Echis only, without turning off the protection of the whole system.
+- Fixed versions of the Go libraries for HTTP and compression, in which known vulnerabilities affected the server.
 
 ### Fixed
 
@@ -66,4 +73,5 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 ### Removed
 
 - The Chinese language.
+- Packages for macOS and Windows: the commands of the agents need Linux. Use Docker or WSL2.
 - Automatic update, turned off because it still pointed at ARTEX's releases.

@@ -79,11 +79,39 @@ docker compose up -d
 
 Se não houver imagem publicada, o Compose gera uma a partir desta pasta, o que leva alguns minutos. Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`.
 
-- A página só responde nesta máquina. Para abrir à rede, coloque `ECHIS_BIND=0.0.0.0` no `.env`, depois de escolher a senha, e use um firewall.
+- No Ubuntu 24.04 ou posterior, faça [este passo](#ubuntu) antes de iniciar.
+- A página só responde nesta máquina. Para usar de outras, veja [Abrir para a rede](#abrir-para-a-rede).
 - Dentro do container, `localhost` é o próprio container. Para testar algo que roda no host, use `host.docker.internal`; o serviço precisa escutar além do localhost.
 - Os arquivos das tarefas ficam em `data/`; o banco e a chave dos logins ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
 - Para isolar os comandos dos agentes, o Echis precisa de permissões que o Docker retira por padrão, então o `docker-compose.yml` desliga três proteções do container (seccomp, AppArmor e os caminhos ocultos do sistema). Não o rode ao lado de serviços sensíveis.
 - Para atualizar: `git pull` e `docker compose up -d --build`.
+
+### Ubuntu
+
+O Ubuntu 24.04 e os posteriores proíbem programas comuns de criar a área isolada dos comandos, então o Echis os recusa. Antes de iniciar, instale o perfil que libera isso só para o Echis:
+
+```bash
+sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+sudo apparmor_parser -r /etc/apparmor.d/echis
+```
+
+Depois coloque `ECHIS_APPARMOR=echis` no `.env` e rode `docker compose up -d`. Sem Docker, inicie o Echis com `aa-exec -p echis -- ./start.sh`. O `./install.sh` faz tudo isso por você.
+
+### Abrir para a rede
+
+Por padrão, só esta máquina abre a página. Para usar o Echis de outros computadores:
+
+1. Abra <http://localhost:8787> e defina a senha antes: quem abre a página primeiro é quem a escolhe.
+2. No `.env`, coloque em `ECHIS_BIND` o endereço desta máquina na sua rede, como `ECHIS_BIND=192.168.0.10`, ou `0.0.0.0` para todas as redes dela.
+3. Rode `docker compose up -d` de novo.
+4. No outro computador, abra `http://192.168.0.10:8787`, com o endereço da sua máquina.
+
+Para fechar de novo, volte para `ECHIS_BIND=127.0.0.1` e repita o passo 3.
+
+- Faça isso só em uma rede em que você confia, nunca na internet: a página usa HTTP, então a senha trafega sem criptografia.
+- As portas abertas pelo Docker não são bloqueadas pelo `ufw`. Prefira o endereço de uma rede a `0.0.0.0`.
+- Com o Docker dentro do WSL2, o Windows também precisa encaminhar a porta para o WSL2.
+- Mais seguro, se você tem acesso por SSH: deixe o `.env` como está, rode `ssh -L 8787:localhost:8787 usuario@192.168.0.10` no outro computador e abra <http://localhost:8787> nele.
 
 ## Compilar a partir do código
 
@@ -99,7 +127,7 @@ cp config.example.json config.json   # preencha a conexão do banco
 ./start.sh
 ```
 
-Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`. Restrinja o acesso à porta 8787 com o firewall.
+Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`. Aqui a página fica aberta para a sua rede por padrão; para deixar só nesta máquina, inicie com `./start.sh -addr 127.0.0.1:8787`.
 
 ## Isolamento dos comandos
 
@@ -184,4 +212,4 @@ Nomes internos como o binário `artex` e as variáveis `ARTEX_*` foram mantidos 
 
 ## Créditos
 
-O Echis é derivado do [ARTEX](https://github.com/Autumn-27/ARTEX), de Autumn-27 e colaboradores, com modificações a partir de dezembro de 2026. Usa o SDK [Norma](https://github.com/Autumn-27/norma), e a tela de detalhe de aprovação segue a estrutura do [AegisHook](https://github.com/RuoJi6/AegisHook).
+O Echis é derivado do ARTEX, de [Autumn-27](https://github.com/Autumn-27) e colaboradores, com modificações a partir de dezembro de 2026. Usa o SDK [Norma](https://github.com/Autumn-27/norma), e a tela de detalhe de aprovação segue a estrutura do [AegisHook](https://github.com/RuoJi6/AegisHook).
