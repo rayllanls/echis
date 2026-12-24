@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/db"
 )
 
 // maxChatUpload caps a single chat-attachment upload request (memory + spill).

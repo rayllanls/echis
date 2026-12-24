@@ -21,7 +21,7 @@ COPY . .
 COPY --from=web /src/web/out server/webui/dist
 ARG TARGETOS TARGETARCH VERSION=dev
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -tags embedui -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /artex ./cmd/artex
+    go build -tags embedui -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /echis ./cmd/echis
 
 # The scanners written in Go, from the source of their latest releases: the ready-made files were built with
 # older versions of Go and of these libraries, which have known flaws. Go checks every module it downloads.
@@ -134,12 +134,12 @@ COPY --from=john /opt/john/run /opt/john/run
 RUN printf '#!/bin/sh\nexec /opt/john/run/john "$@"\n' > /usr/local/bin/john && chmod +x /usr/local/bin/john \
     && john --list=build-info
 WORKDIR /app
-COPY --from=server /artex /app/artex
+COPY --from=server /echis /app/echis
 # Supervisor script: decides by the exit code whether to start again; the one-click update needs it to swap.
-# It also forwards SIGTERM to artex: docker stop only signals PID 1, and without forwarding artex would
+# It also forwards SIGTERM to echis: docker stop only signals PID 1, and without forwarding echis would
 # never get it, could not shut down cleanly and would be killed with SIGKILL 10 seconds later.
 COPY start.sh /app/start.sh
-RUN chmod +x /app/artex /app/start.sh
+RUN chmod +x /app/echis /app/start.sh
 COPY skills/ /app/skills/
 COPY LICENSE /app/LICENSE
 COPY web/LICENSE /app/LICENSE-interface

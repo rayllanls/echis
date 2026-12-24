@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // scanToolAgents get the scanners by default: the one that runs tests in a task.

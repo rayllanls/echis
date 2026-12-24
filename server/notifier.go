@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/notify"
 )
 
 // Global settings keys (stored in the settings key-value table, no table needed).

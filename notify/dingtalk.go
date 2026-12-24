@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 // dingTalkChannel implements the DingTalk custom bot.

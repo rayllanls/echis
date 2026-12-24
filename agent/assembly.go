@@ -7,8 +7,8 @@ import (
 	"log"
 	"runtime/debug"
 
-	"github.com/Autumn-27/artex/sandbox"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // DeferredInfo carries the deferred-tools wiring an agent needs to build its

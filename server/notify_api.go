@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/notify"
 )
 
 // HTTP endpoints of the notifications. All routes are behind requireAuth (see Handler()), like the
@@ -455,7 +455,7 @@ func notifyTestMessage(baseURL string) notify.Message {
 			VulnClass: "Connection test",
 			Severity:  "low",
 			Summary:   "This is a test message from the Echis notification channel. If you received it, the channel is working.",
-			Assets:    []string{"artex.example.com"},
+			Assets:    []string{"echis.example.com"},
 			DetailURL: baseURL,
 		}},
 		HomeURL: baseURL,

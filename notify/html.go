@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 // This file renders the HTML body of the email. It uses inline styles + simple tables instead of

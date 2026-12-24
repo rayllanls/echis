@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/guard"
+	"github.com/rayllanls/echis/intercept"
 )
 
 // The planner and the main agent have Bash too: the blocking rules must apply to them.

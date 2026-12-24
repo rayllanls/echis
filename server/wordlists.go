@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/wordlists"
+	"github.com/rayllanls/echis/wordlists"
 )
 
 // listDownloads are the wordlists being downloaded. The zero value is ready to use.

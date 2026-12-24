@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/locale"
-	"github.com/Autumn-27/artex/selfupdate"
+	"github.com/rayllanls/echis/locale"
+	"github.com/rayllanls/echis/selfupdate"
 )
 
 // HTTP side of the one-click update. The download/verification/swap logic is all in the selfupdate
@@ -129,7 +129,7 @@ type updateProgress struct {
 // updateHub holds the progress of an update and broadcasts it to the SSE subscribers.
 //
 // running is also the mutual exclusion: another POST /api/update/apply during an update gets a 409, so
-// two goroutines never write the same artex.new.
+// two goroutines never write the same echis.new.
 type updateHub struct {
 	mu      sync.Mutex
 	running bool
@@ -331,7 +331,7 @@ func (s *Server) updateApply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, map[string]any{"ok": true, "target": rel.TagName})
 }
 
-// updateRollback goes back to the previous version (artex.old, saved before the swap).
+// updateRollback goes back to the previous version (echis.old, saved before the swap).
 func (s *Server) updateRollback(w http.ResponseWriter, r *http.Request) {
 	if !selfupdate.Enabled {
 		writeErr(w, 403, "updates are disabled in Echis")

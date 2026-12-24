@@ -84,7 +84,7 @@ func TestOtherSitesCannotUseTheSession(t *testing.T) {
 	token, _ := signJWT(s.jwtKey)
 	from := func(origin, site string) func(*http.Request) {
 		return func(r *http.Request) {
-			r.AddCookie(&http.Cookie{Name: "artex_token", Value: token})
+			r.AddCookie(&http.Cookie{Name: "echis_token", Value: token})
 			r.Header.Set("Content-Type", "text/plain")
 			if origin != "" {
 				r.Header.Set("Origin", origin)

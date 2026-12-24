@@ -1,6 +1,6 @@
 package notify
 
-import "github.com/Autumn-27/artex/locale"
+import "github.com/rayllanls/echis/locale"
 
 // Snapshot is the contract of the JSONB column notification_events.snapshot. The writer is the finding
 // transaction in the db layer; the readers are the delivery engine and the filter matching in the

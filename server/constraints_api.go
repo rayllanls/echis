@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/db"
 )
 
 // Human CRUD for "Constraints" in the Overview + parsing of the injection switches. Operation

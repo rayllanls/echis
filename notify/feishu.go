@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 // feishuChannel implements the Feishu (and Lark) custom bot with interactive cards.

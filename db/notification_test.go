@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/notify"
+	"github.com/rayllanls/echis/notify"
 )
 
 // Every test in this file connects to a real PostgreSQL (skipped when there is none). The SQL uses FOR

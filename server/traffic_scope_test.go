@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/traffic"
 )
 
 // Two tasks against the same target: an assistant finds only what its own task recorded.

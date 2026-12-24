@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/db"
 )
 
 func llmCall(t *testing.T, handler http.HandlerFunc, body map[string]any) map[string]any {

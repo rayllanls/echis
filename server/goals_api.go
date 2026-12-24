@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/db"
 )
 
 // Human CRUD for "Goals" in the Overview. It writes the same goal nodes as the agent's set_goals tool,

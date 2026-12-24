@@ -22,13 +22,14 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ARTEX_PG_DSN: postgres://${POSTGRES_USER:-echis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-echis}?sslmode=disable
+      ECHIS_PG_DSN: postgres://${POSTGRES_USER:-echis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-echis}?sslmode=disable
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ARTEX_LLM_PROVIDER: ${ARTEX_LLM_PROVIDER:-}
-      ARTEX_LLM_MODEL: ${ARTEX_LLM_MODEL:-}
-      ARTEX_LLM_BASE_URL: ${ARTEX_LLM_BASE_URL:-}
-      ARTEX_LLM_PROXY: ${ARTEX_LLM_PROXY:-}
+      # The ARTEX_* names are those of a .env made up to 0.1.1.
+      ECHIS_LLM_PROVIDER: ${ECHIS_LLM_PROVIDER:-${ARTEX_LLM_PROVIDER:-}}
+      ECHIS_LLM_MODEL: ${ECHIS_LLM_MODEL:-${ARTEX_LLM_MODEL:-}}
+      ECHIS_LLM_BASE_URL: ${ECHIS_LLM_BASE_URL:-${ARTEX_LLM_BASE_URL:-}}
+      ECHIS_LLM_PROXY: ${ECHIS_LLM_PROXY:-${ARTEX_LLM_PROXY:-}}
       # Isolation of the commands: docker-compose.sandbox.yml turns it on.
       ECHIS_SANDBOX: "off"
     ports:

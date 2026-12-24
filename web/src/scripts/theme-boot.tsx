@@ -29,7 +29,26 @@ export function ThemeBootScript() {
     sidebar_collapsible: PREFERENCE_DEFAULTS.sidebar_collapsible,
   });
 
+  // First: carries over what versions up to 0.1.1 kept in the browser under artex names, before
+  // anything reads it. It includes the session, which must not stay behind after signing out.
   const code = `
+    (function () {
+      try {
+        Object.keys(window.localStorage).forEach(function (old) {
+          if (!/^artex[_.]/.test(old)) return;
+          var name = old.replace("artex", "echis");
+          var value = window.localStorage.getItem(old);
+          if (window.localStorage.getItem(name) === null) {
+            window.localStorage.setItem(name, value);
+            if (name === "echis_token") {
+              document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=604800; SameSite=Lax";
+            }
+          }
+          window.localStorage.removeItem(old);
+        });
+        document.cookie = "artex_token=; path=/; max-age=0";
+      } catch (e) {}
+    })();
     (function () {
       try {
         var root = document.documentElement;

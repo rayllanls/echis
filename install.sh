@@ -84,16 +84,16 @@ install_local(){
     2)
       ensure_docker
       local pw; pw="$(ask 'Postgres password (Enter for a random one)' "$(rand)")"
-      docker run -d --name artex-pg -p 127.0.0.1:5432:5432 \
-        -e POSTGRES_USER=artex -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=artex \
-        -v artex-pg:/var/lib/postgresql/data postgres:16-alpine
-      DB_HOST=127.0.0.1 DB_PORT=5432 DB_USER=artex DB_PASS="$pw" DB_NAME=artex DB_SSL=disable ;;
+      docker run -d --name echis-pg -p 127.0.0.1:5432:5432 \
+        -e POSTGRES_USER=echis -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=echis \
+        -v echis-pg:/var/lib/postgresql/data postgres:16-alpine
+      DB_HOST=127.0.0.1 DB_PORT=5432 DB_USER=echis DB_PASS="$pw" DB_NAME=echis DB_SSL=disable ;;
     *)
       DB_HOST="$(ask 'Database host' 127.0.0.1)"
       DB_PORT="$(ask 'Port' 5432)"
-      DB_USER="$(ask 'User' artex)"
+      DB_USER="$(ask 'User' echis)"
       DB_PASS="$(ask 'Password' '')"
-      DB_NAME="$(ask 'Database name' artex)"
+      DB_NAME="$(ask 'Database name' echis)"
       DB_SSL="$(ask 'sslmode (disable/require)' disable)" ;;
   esac
 
@@ -122,12 +122,12 @@ JSON
     ( cd web && npm ci && npm run build:static )
     rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
     info "Building the single binary with the frontend embedded…"
-    CGO_ENABLED=0 go build -tags embedui -trimpath -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -tags embedui -trimpath -o echis ./cmd/echis
   else
     warn "npm not found: building the backend WITHOUT the frontend (run it apart with npm run dev)"
-    CGO_ENABLED=0 go build -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -o echis ./cmd/echis
   fi
-  ok "Build finished → ./artex"
+  ok "Build finished → ./echis"
 
   ask_isolation
   [ "$ISOLATE" = 0 ] || for p in bwrap:bubblewrap pasta:passt; do

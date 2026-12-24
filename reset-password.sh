@@ -9,15 +9,15 @@
 #
 # Two kinds of deployment:
 #   local  (default): psql on the host connects to the database. Connection data, in order:
-#                    command line > --dsn/$ARTEX_PG_DSN > database.* in config.json
+#                    command line > --dsn/$ECHIS_PG_DSN > database.* in config.json
 #   docker           : runs psql inside the postgres container through `docker compose exec`
 #                    (or `docker exec`), since compose does not expose 5432 to the host.
 #
 # Examples:
 #   ./reset-password.sh                          # local, reads config.json/environment and asks for the password
 #   ./reset-password.sh -p 'NewPass!'            # local, with the new password given
-#   ./reset-password.sh --dsn postgres://u:p@h:5432/artex
-#   ./reset-password.sh -H 127.0.0.1 -P 5433 -U autopentest -W pass -d artex
+#   ./reset-password.sh --dsn postgres://u:p@h:5432/echis
+#   ./reset-password.sh -H 127.0.0.1 -P 5433 -U echis -W pass -d echis
 #   ./reset-password.sh -m docker                # docker (reads POSTGRES_* from .env)
 #   ./reset-password.sh -m docker -c <pg container> --exec docker
 #
@@ -111,9 +111,11 @@ apply_config_fields() {
   done
 }
 
+ECHIS_PG_DSN="${ECHIS_PG_DSN:-${ARTEX_PG_DSN:-}}" # the second is its name up to 0.1.1
+
 # ---- Detect the mode ------------------------------------------------------
 if [[ -z "$MODE" ]]; then
-  if [[ -n "$DSN$HOST$USER$DBNAME" || -n "${ARTEX_PG_DSN:-}" || -f "${CONFIG:-config.json}" ]]; then
+  if [[ -n "$DSN$HOST$USER$DBNAME" || -n "${ECHIS_PG_DSN:-}" || -f "${CONFIG:-config.json}" ]]; then
     MODE="local"
   elif command -v docker >/dev/null 2>&1 && [[ -f docker-compose.yml ]]; then
     MODE="docker"
@@ -133,13 +135,13 @@ fi
 [[ ${#NEWPASS} -ge 8 ]] || die "use a password with at least 8 characters"
 
 # Hand the password to psql through the environment (read with \getenv, never in argv/ps)
-export ARTEX_RESET_NEWPASS="$NEWPASS"
+export ECHIS_RESET_NEWPASS="$NEWPASS"
 
 # Create the bcrypt hash in the database and upsert it; :'newpw' escapes the password.
 # CREATE EXTENSION is idempotent and fails here if the role may not create extensions (see the hint below).
 SQL=$(cat <<SQL
 \\set ON_ERROR_STOP on
-\\getenv newpw ARTEX_RESET_NEWPASS
+\\getenv newpw ECHIS_RESET_NEWPASS
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 INSERT INTO settings(key, value)
 VALUES ('$PASS_KEY', crypt(:'newpw', gen_salt('bf', $BCRYPT_COST)))
@@ -149,9 +151,9 @@ SQL
 
 # ---- Run ------------------------------------------------------------------
 if [[ "$MODE" == "local" ]]; then
-  # Connection data, in order: command line > --dsn/$ARTEX_PG_DSN > config.json
+  # Connection data, in order: command line > --dsn/$ECHIS_PG_DSN > config.json
   if [[ -z "$DSN" && -z "$HOST$USER$DBNAME" ]]; then
-    [[ -n "${ARTEX_PG_DSN:-}" ]] && DSN="$ARTEX_PG_DSN"
+    [[ -n "${ECHIS_PG_DSN:-}" ]] && DSN="$ECHIS_PG_DSN"
   fi
   if [[ -z "$DSN" && -z "$HOST$USER$DBNAME" ]]; then
     cfg="${CONFIG:-config.json}"
@@ -220,10 +222,10 @@ else
   # -e with a name and no value inherits from the environment, so the password is not in docker's argv.
   declare -a EXEC_CMD
   if [[ "$EXEC_KIND" == "compose" ]]; then
-    EXEC_CMD=(docker compose exec -T -e ARTEX_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
+    EXEC_CMD=(docker compose exec -T -e ECHIS_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
               psql -U "$DUSER" -d "$DNAME" -v ON_ERROR_STOP=1 -q)
   else
-    EXEC_CMD=(docker exec -i -e ARTEX_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
+    EXEC_CMD=(docker exec -i -e ECHIS_RESET_NEWPASS -e PGPASSWORD "$CONTAINER"
               psql -U "$DUSER" -d "$DNAME" -v ON_ERROR_STOP=1 -q)
   fi
 
@@ -232,5 +234,5 @@ else
   fi
 fi
 
-unset ARTEX_RESET_NEWPASS
+unset ECHIS_RESET_NEWPASS
 echo "✓ Echis administrator password reset. Log in as ECHIS with the new password (no restart needed)."

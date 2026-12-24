@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // LimitNetwork makes the commands of a task with an allowlist reach only what is in it. addr is where

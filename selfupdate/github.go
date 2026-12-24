@@ -13,11 +13,10 @@ import (
 // Repo is the release source. It is hardcoded and not a setting: a configurable update source would
 // give anyone able to change the config a way to run code remotely, which a pentest platform cannot
 // allow.
-const Repo = "Autumn-27/artex"
+const Repo = "rayllanls/echis"
 
-// Enabled turns self-update on or off. It stays off in Echis: Repo above still
-// points to the upstream ARTEX releases, so updating would replace Echis with
-// ARTEX. Turn it on only after Repo points to Echis releases.
+// Enabled turns self-update on or off. It stays off in Echis until updating from one Echis release to
+// the next was tested from start to end.
 const Enabled = false
 
 // latestURL is GitHub's "latest release" endpoint. It skips prereleases and drafts by itself.
@@ -100,7 +99,7 @@ func FetchLatest(ctx context.Context, c *http.Client) (*Release, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "artex-selfupdate")
+	req.Header.Set("User-Agent", "echis-selfupdate")
 
 	resp, err := c.Do(req)
 	if err != nil {
@@ -130,9 +129,9 @@ func FetchLatest(ctx context.Context, c *http.Client) (*Release, error) {
 }
 
 // AssetName returns the package name for this platform, in line with package_binary in build.sh:
-// artex-<version>-<os>-<arch>.zip (version without the v prefix).
+// echis-<version>-<os>-<arch>.zip (version without the v prefix).
 func AssetName(tag, goos, goarch string) string {
-	return fmt.Sprintf("artex-%s-%s-%s.zip", strings.TrimPrefix(tag, "v"), goos, goarch)
+	return fmt.Sprintf("echis-%s-%s-%s.zip", strings.TrimPrefix(tag, "v"), goos, goarch)
 }
 
 // FindAsset finds an asset of the Release by name.

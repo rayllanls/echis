@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/harness"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/google/uuid"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/intercept"
 )
 
 // ExternalOptions describes the task that an external assistant runs. The zero value builds only the

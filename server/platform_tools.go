@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/db"
 )
 
 // Platform tools (for the built-in Auto agent): create/change skills, custom tools and MCP. All are

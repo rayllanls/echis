@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/db"
 )
 
 func TestLoginAttemptsLimit(t *testing.T) {

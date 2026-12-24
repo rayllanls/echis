@@ -11,7 +11,7 @@
 // nothing such as a webhook URL may be cached in its fields.
 package notify
 
-import "github.com/Autumn-27/artex/locale"
+import "github.com/rayllanls/echis/locale"
 
 // Channel kinds. They are also the valid values of notification_channels.kind, checked by the server
 // with an allowlist (as with findings.status, no DB CHECK, so channels are easy to add).

@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/intercept"
 	"github.com/Autumn-27/norma/hook"
+	"github.com/rayllanls/echis/intercept"
 )
 
 // AuditEntry records one gated tool call.
@@ -130,7 +130,7 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 	return g.block(ev.ToolName, systemBlockMessage("Unknown rule action: "+dec.Action), "")
 }
 
-// systemBlockMessage frames an intercept block as an ARTEX platform-governance
+// systemBlockMessage frames an intercept block as an Echis platform-governance
 // decision so the agent does not mistake it for a target-side defense.
 //
 // The bare reasons ("this tool is forbidden" / "the user refused") read exactly like a WAF/403 on

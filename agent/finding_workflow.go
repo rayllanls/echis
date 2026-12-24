@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/Autumn-27/artex/db"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/db"
 )
 
 const findingIDGuidance = "\n\n**Finding numbers**: finding_id is the ID of the independent finding record; finding_node_id is the ID of the exploration node. The id in list_findings / list_task_findings / node_detail / get_task_node_detail is still the exploration node ID; read the record number from finding_id in the same result. get_finding_traffic / bind_finding_traffic use the independent finding_id. The finding_id parameter of the older update_finding_report still takes finding_node_id. Do not use the number in the first line of report_finding with the evidence tools, and do not guess other numbers after a wrong ID error."

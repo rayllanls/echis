@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 // Message rendering shared by the markdown channels (DingTalk, WeCom).

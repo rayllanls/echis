@@ -1,4 +1,4 @@
-// ARTEX domain model — types used across the UI.
+// Echis domain model — types used across the UI.
 // Derived from the functional spec (section 7: key data shapes).
 
 export type TaskStatus = "created" | "queued" | "running" | "paused" | "done" | "failed" | "timeout";
@@ -1588,7 +1588,7 @@ export interface UpdateCheck {
   os: string;
   arch: string;
   repo: string;
-  /** Whether there is a previous version to roll back to (artex.old). */
+  /** Whether there is a previous version to roll back to (echis.old). */
   has_backup: boolean;
   /**
    * What the self-update bootstrap concluded at this start (swap failed / rolled back etc.); empty

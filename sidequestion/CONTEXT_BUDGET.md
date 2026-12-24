@@ -13,7 +13,7 @@ From them come the separate output budget, recent content plus a rolling summary
 ## Budget and execution
 
 - Messages use norma's estimate by UTF-8 bytes per content block with a 4/3 margin, plus the system prompt, tool schema and message envelope. It is an estimate, not the model's exact token count.
-- Side output is limited to 8192 tokens by default, and never above the output limit of the main profile. The `ARTEX_BTW_MAX_OUTPUT_TOKENS` environment variable sets a limit from 256 to 32768; it changes neither the default model nor the main task's parameters.
+- Side output is limited to 8192 tokens by default, and never above the output limit of the main profile. The `ECHIS_BTW_MAX_OUTPUT_TOKENS` environment variable sets a limit from 256 to 32768; it changes neither the default model nor the main task's parameters.
 - The input budget is the context window minus the output limit and a safety margin; an unknown window uses the platform's default 200K. The margin is 5% of the window, from 128 to 8192 tokens.
 - Successful questions and answers load in increasing order, 20 per batch. At most 20 are kept in full, within 1/4 of the input budget and 16K tokens.
 - The excess goes into the rolling summary, which carries its historical origin and context time. An old assistant answer is not new tool evidence; in a conflict the latest main snapshot wins.

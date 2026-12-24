@@ -35,13 +35,16 @@ Thumbs.db
 .claude/
 
 # single binary with the frontend embedded
-/artex
+/echis
 # files the one-click update leaves next to the executable (staged / backup / failed version / marker)
-/artex.new
-/artex.new.sha256
-/artex.old
-/artex.failed
-/artex.upgrade.json
+/echis.new
+/echis.new.sha256
+/echis.old
+/echis.failed
+/echis.upgrade.json
+# the same, with the name up to 0.1.1
+/artex
+/artex.*
 /server/webui/dist/
 /dist/
 

@@ -50,14 +50,14 @@ jobs:
           for package in $(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./...); do
             name=test_$(basename "$package")
             psql -q "$DATABASE/echis_test" -c "CREATE DATABASE $name"
-            ARTEX_PG_DSN="$DATABASE/$name?sslmode=disable" go test -race -timeout 10m "$package" > out.txt 2>&1 || { failed=1; cat out.txt; }
+            ECHIS_PG_DSN="$DATABASE/$name?sslmode=disable" go test -race -timeout 10m "$package" > out.txt 2>&1 || { failed=1; cat out.txt; }
             grep -E '^(ok|FAIL|panic)|--- FAIL|DATA RACE' out.txt | tee -a summary.txt || true
           done
           if [ $failed = 1 ]; then echo "What failed:"; grep -v '^ok' summary.txt; fi
           exit $failed
       - name: Build for the other systems
         run: |
-          for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/artex; done
+          for os in linux darwin windows; do GOOS=$os CGO_ENABLED=0 go build -o /dev/null ./cmd/echis; done
 
   web:
     runs-on: ubuntu-24.04

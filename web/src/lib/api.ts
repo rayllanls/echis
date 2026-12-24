@@ -113,7 +113,7 @@ import type {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("artex_token");
+  return localStorage.getItem("echis_token");
 }
 
 // ApiError keeps the HTTP status. Messages come translated from the server, so
@@ -139,8 +139,8 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (r.status === 401) {
     if (typeof window !== "undefined") {
-      localStorage.removeItem("artex_token");
-      document.cookie = "artex_token=; path=/; max-age=0";
+      localStorage.removeItem("echis_token");
+      document.cookie = "echis_token=; path=/; max-age=0";
       window.location.href = "/login";
     }
     throw new Error(t("Unauthorized", "Não autorizado"));

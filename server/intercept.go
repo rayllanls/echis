@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/locale"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/guard"
+	"github.com/rayllanls/echis/intercept"
+	"github.com/rayllanls/echis/locale"
 )
 
 // chatGuard returns a guard wired with the manager's interceptor, used for chat

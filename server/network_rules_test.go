@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/sandbox"
+	"github.com/rayllanls/echis/traffic"
 )
 
 const networkTestEnv = "ECHIS_TEST_NETWORK"

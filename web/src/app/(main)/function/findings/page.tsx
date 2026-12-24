@@ -66,7 +66,7 @@ import {
   UNASSIGNED_TASK,
 } from "./_components/findings-table";
 
-const FINDING_LIST_PREFERENCE_KEY = "artex_finding_list_preferences";
+const FINDING_LIST_PREFERENCE_KEY = "echis_finding_list_preferences";
 
 // List views: flat = one large table across tasks (default); grouped = collapsible groups by task;
 // asset = asset tree on the left + findings of that subtree on the right.

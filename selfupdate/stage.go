@@ -38,7 +38,7 @@ const (
 type Progress func(ph Phase, pct int, msg string)
 
 // Stage downloads the Release's package for this platform, verifies it and stages the new binary as
-// artex.new.
+// echis.new.
 //
 // It uses the full zip instead of a bare binary for two reasons: SHA256SUMS of the existing Releases
 // only covers the zips, so CI needs no change and released versions work too; and the zip carries
@@ -228,7 +228,7 @@ func get(ctx context.Context, c *http.Client, rawURL string) (io.ReadCloser, err
 	if err := checkURL(req.URL); err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "artex-selfupdate")
+	req.Header.Set("User-Agent", "echis-selfupdate")
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
@@ -240,14 +240,14 @@ func get(ctx context.Context, c *http.Client, rawURL string) (io.ReadCloser, err
 	return resp.Body, nil
 }
 
-// extractBinary takes the artex executable out of the package.
+// extractBinary takes the echis executable out of the package.
 //
-// Inside it is artex-<version>-<os>-<arch>/artex, but it is matched by **base name** instead of the
+// Inside it is echis-<version>-<os>-<arch>/echis, but it is matched by **base name** instead of the
 // full path: the version is part of the name, and one wrong character would fail the whole update.
 func extractBinary(zipPath, dst string) error {
-	want := "artex"
+	want := "echis"
 	if runtime.GOOS == "windows" {
-		want = "artex.exe"
+		want = "echis.exe"
 	}
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -289,7 +289,7 @@ func extractBinary(zipPath, dst string) error {
 // checkWritable confirms early that the directory is writable. Without it, running without root or
 // with the binary in a system directory would only fail at the swap, after downloading dozens of MB.
 func checkWritable(dir string) error {
-	probe, err := os.CreateTemp(dir, ".artex-update-probe-*")
+	probe, err := os.CreateTemp(dir, ".echis-update-probe-*")
 	if err != nil {
 		return fmt.Errorf("the program folder %s is not writable, so automatic update is not possible (check the permissions or update by hand): %w", dir, err)
 	}

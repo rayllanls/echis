@@ -26,11 +26,11 @@ import (
 // and the history endpoint shows it, a half-blind read.
 //
 // A local SMTP relay (postfix on 127.0.0.1:25) is a common setup, though, so there is an explicit way
-// out: set ARTEX_NOTIFY_ALLOW_LOCAL=1.
+// out: set ECHIS_NOTIFY_ALLOW_LOCAL=1.
 //
 // AllowLocalTargetsEnv is exported so tests can turn it on: many tests here and in server use httptest
 // receivers on 127.0.0.1, which the guard would refuse.
-const AllowLocalTargetsEnv = "ARTEX_NOTIFY_ALLOW_LOCAL"
+const AllowLocalTargetsEnv = "ECHIS_NOTIFY_ALLOW_LOCAL"
 
 func allowLocalTargets() bool {
 	v := strings.TrimSpace(os.Getenv(AllowLocalTargetsEnv))

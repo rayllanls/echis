@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 const ellipsis = "…"

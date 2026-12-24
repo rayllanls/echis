@@ -86,10 +86,10 @@ Archive v3 collects snapshots and bodies from the finding's bindings, without de
 
 ## Tests and limits
 
-Give each tested package its own new PostgreSQL database through `ARTEX_PG_DSN`, so leftover task/model fixtures do not start background runs. Run the full tests of the related packages and make sure none was skipped for lack of settings:
+Give each tested package its own new PostgreSQL database through `ECHIS_PG_DSN`, so leftover task/model fixtures do not start background runs. Run the full tests of the related packages and make sure none was skipped for lack of settings:
 
 ```sh
-# Before each package, point ARTEX_PG_DSN at its own test database; a wrong setting must fail.
+# Before each package, point ECHIS_PG_DSN at its own test database; a wrong setting must fail.
 go test ./<package> -count=1
 go test -race -p 1 ./evidence ./db ./agent ./server -run 'TestEvidence|TestFindingTraffic|TestFindingEvidence|TestReportFindingAtomicContract|TestTaskArchive'
 ```

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/notify"
+	"github.com/rayllanls/echis/notify"
 )
 
 // This file is the channel config and event layer of the push notifications. Claiming delivery tasks

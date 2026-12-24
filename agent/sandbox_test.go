@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/sandbox"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // TestAgentToolsAreIsolated checks the tools exactly as an agent receives them. Isolation holds for the
@@ -21,7 +21,7 @@ func TestAgentToolsAreIsolated(t *testing.T) {
 	if os.Getenv("ECHIS_TEST_ISOLATED") == "" {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestAgentToolsAreIsolated$")
 		// Without the database, whose lock (see TestMain) this process holds.
-		cmd.Env = append(os.Environ(), "ECHIS_TEST_ISOLATED=1", "ECHIS_SANDBOX=on", "ARTEX_PG_DSN=")
+		cmd.Env = append(os.Environ(), "ECHIS_TEST_ISOLATED=1", "ECHIS_SANDBOX=on", "ECHIS_PG_DSN=")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v\n%s", err, out)
 		}

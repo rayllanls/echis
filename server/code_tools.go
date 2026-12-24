@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sast"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/sast"
 )
 
 // codeToolAgents get the code analysis tools by default.

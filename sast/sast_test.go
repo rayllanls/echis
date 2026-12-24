@@ -191,7 +191,7 @@ func TestSourceStaysInsideRoot(t *testing.T) {
 
 func TestScannerEnvironmentHasNoSecrets(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "sk-test")
-	t.Setenv("ARTEX_PG_DSN", "postgres://secret")
+	t.Setenv("ECHIS_PG_DSN", "postgres://secret")
 	if env := strings.Join(Env("/home"), "\n"); strings.Contains(env, "sk-test") || strings.Contains(env, "postgres://") {
 		t.Fatalf("credentials leaked: %s", env)
 	}

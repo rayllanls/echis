@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/db"
 )
 
 // With nothing configured the result must be all zeros, i.e. the built-in defaults of the SDK and

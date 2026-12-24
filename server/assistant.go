@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/db"
 )
 
 // An assistant such as Claude Code or Codex connects to /mcp and runs a task with the account it already

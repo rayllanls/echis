@@ -5,11 +5,13 @@ jwt.key
 .env
 dist
 screenshots
-artex.*
+echis.*
 web/.next
 web/out
 server/webui/dist
+/echis
 /artex
+/artex.*
 data
 *.db
 transcripts

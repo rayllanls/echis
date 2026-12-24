@@ -13,13 +13,13 @@
 //
 // A full update takes three process starts:
 //
-//  1. the old server gets /api/update/apply → download and verify → stage artex.new → exit 75
-//  2. the script starts the old version again → Bootstrap finds artex.new → verify + smoke test → swap → exit 75
+//  1. the old server gets /api/update/apply → download and verify → stage echis.new → exit 75
+//  2. the script starts the old version again → Bootstrap finds echis.new → verify + smoke test → swap → exit 75
 //  3. the script starts it again, now the new version → Bootstrap counts one attempt → the marker is cleared after a successful start
 //
 // Any failure goes back to the old version: in step 2, if verification fails the staged file is
 // deleted and the old version keeps running; in step 3, if 3 starts in a row do not live long enough
-// to clear the marker, artex.old is swapped back automatically.
+// to clear the marker, echis.old is swapped back automatically.
 package selfupdate
 
 import (
@@ -46,11 +46,11 @@ const maxAttempts = 3
 // land elsewhere and the swap would not work.
 type Paths struct {
 	Dir     string // directory of the executable
-	Current string // binary running now          artex      / artex.exe
-	New     string // staged new version          artex.new  / artex.new.exe
-	Sum     string // sha256 of the new one (hex) artex.new.sha256 / artex.new.exe.sha256
-	Old     string // old version saved on swap   artex.old  / artex.old.exe
-	Marker  string // update state marker         artex.upgrade.json
+	Current string // binary running now          echis      / echis.exe
+	New     string // staged new version          echis.new  / echis.new.exe
+	Sum     string // sha256 of the new one (hex) echis.new.sha256 / echis.new.exe.sha256
+	Old     string // old version saved on swap   echis.old  / echis.old.exe
+	Marker  string // update state marker         echis.upgrade.json
 }
 
 // ResolvePaths derives every update path from the current executable.
@@ -111,7 +111,7 @@ func writeMarker(path string, m marker) error {
 }
 
 // cleanStaged removes the staged file. Used after a successful swap, a failed verification or a
-// cancellation, so a leftover artex.new is not tried again at the next start.
+// cancellation, so a leftover echis.new is not tried again at the next start.
 func cleanStaged(p Paths) {
 	_ = os.Remove(p.New)
 	_ = os.Remove(p.Sum)

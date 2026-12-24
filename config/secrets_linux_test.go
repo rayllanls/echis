@@ -22,7 +22,7 @@ func TestHideSecrets(t *testing.T) {
 		return
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHideSecrets$", "-test.v")
-	cmd.Env = append(os.Environ(), "SECRETS_HELPER=1", "OPENAI_API_KEY=sk-hidden-value", "ARTEX_PG_DSN=postgres://u:hidden-pass@h/d")
+	cmd.Env = append(os.Environ(), "SECRETS_HELPER=1", "OPENAI_API_KEY=sk-hidden-value", "ECHIS_PG_DSN=postgres://u:hidden-pass@h/d")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)

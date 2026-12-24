@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/intercept"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // Worker is an LLM work agent (docs §4.4): it claims ONE intent, completes it
@@ -96,14 +96,15 @@ func WorkerSessionID(explorationID, intentID int64) string {
 	return fmt.Sprintf("exp%d-worker-i%d", explorationID, intentID)
 }
 
-const workerChatMarkerPrefix = "<!-- ARTEX_WORKER_CHAT:"
+const workerChatMarkerPrefix = "<!-- ECHIS_WORKER_CHAT:"
 
 func workerChatMarker(requestID string) string {
 	return workerChatMarkerPrefix + requestID + " -->"
 }
 
 func hasWorkerChatMessage(messages []llm.Message, requestID string) bool {
-	marker := workerChatMarker(requestID)
+	// Without the name in front: sessions recorded up to 0.1.1 have another one.
+	marker := "_WORKER_CHAT:" + requestID + " -->"
 	for _, message := range messages {
 		if message.Role == llm.RoleUser && strings.Contains(message.Text(), marker) {
 			return true

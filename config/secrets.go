@@ -9,9 +9,9 @@ import (
 // Every command an agent runs inherits the server's environment, and a target that tricks an agent
 // could read the credentials there. HideSecrets moves them into memory at startup.
 
-// secretNames are the variables the commands must not see. POSTGRES_PASSWORD and ARTEX_LLM_PROXY can
+// secretNames are the variables the commands must not see. POSTGRES_PASSWORD and ECHIS_LLM_PROXY can
 // carry a password too.
-var secretNames = []string{"ARTEX_PG_DSN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "ARTEX_LLM_PROXY", "POSTGRES_PASSWORD"}
+var secretNames = []string{"ECHIS_PG_DSN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "ECHIS_LLM_PROXY", "POSTGRES_PASSWORD"}
 
 // secretsFD tells the restarted process which file descriptor carries the credentials.
 const secretsFD = "ECHIS_SECRETS_FD"
@@ -26,12 +26,29 @@ func Secret(name string) string {
 	return os.Getenv(name)
 }
 
+// renameOldVariables accepts the names of the variables up to 0.1.1, which started with ARTEX_: a
+// setup made then keeps working. The current name wins, unless it is empty.
+func renameOldVariables() {
+	for _, kv := range os.Environ() {
+		old, v, _ := strings.Cut(kv, "=")
+		rest, ok := strings.CutPrefix(old, "ARTEX_")
+		if !ok {
+			continue
+		}
+		if name := "ECHIS_" + rest; v != "" && os.Getenv(name) == "" {
+			_ = os.Setenv(name, v)
+		}
+		_ = os.Unsetenv(old)
+	}
+}
+
 // HideSecrets removes the credentials from the environment. Must run before any goroutine reads them.
 //
 // Removing a variable is not enough on Linux: /proc/<pid>/environ keeps the environment the process
 // was started with. So the process starts itself again without them and receives the values through a
 // pipe (see restartWithout); that call only returns when it is not possible.
 func HideSecrets() error {
+	renameOldVariables()
 	if err := receiveSecrets(); err != nil {
 		return err
 	}

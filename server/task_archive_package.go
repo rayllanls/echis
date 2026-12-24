@@ -15,9 +15,9 @@ import (
 	"strconv"
 	"strings"
 
-	pgdb "github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
 	"github.com/klauspost/compress/zstd"
+	pgdb "github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 const (

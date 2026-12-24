@@ -5,7 +5,7 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/locale"
 )
 
 // PromptOverride, if set, returns the stored system-prompt template for an agent

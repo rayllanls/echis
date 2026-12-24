@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/locale"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/locale"
 )
 
 // Input bundles what the report needs.

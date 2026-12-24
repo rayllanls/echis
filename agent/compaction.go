@@ -26,10 +26,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/locale"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/locale"
 )
 
 // Compactor performs background cold-node compaction for many explorations.

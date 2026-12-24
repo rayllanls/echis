@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Autumn-27/artex/sast"
+	"github.com/rayllanls/echis/sast"
 )
 
 // ErrNoBrowser means this installation has no Chromium to print the PDF.

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Autumn-27/artex/config"
+	"github.com/rayllanls/echis/config"
 )
 
 // ---------- LLM profiles ----------

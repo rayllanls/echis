@@ -110,7 +110,7 @@ git clone https://github.com/rayllanls/echis.git
 cd echis
 cd web && npm ci && npm run build:static && cd ..
 mkdir -p server/webui && cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o echis ./cmd/echis
 cp config.example.json config.json   # set the database connection
 ./start.sh
 ```
@@ -229,7 +229,7 @@ If Echis runs in Docker and Ollama on the host, the address is `http://host.dock
 | `skills/` | Skills available to the agents |
 | `adapters/mcp/` | Separate MCP server, only to look up and control tasks; to run them, use the one built into Echis |
 
-Internal names such as the `artex` binary and the `ARTEX_*` variables are kept for now. What is planned: [ROADMAP.md](ROADMAP.md) (in Portuguese).
+What is planned: [ROADMAP.md](ROADMAP.md) (in Portuguese).
 
 ## License and disclaimer
 

@@ -1,4 +1,4 @@
-// Command artex runs the ARTEX backend: the dual SQLite graph stores,
+// Command echis runs the Echis backend: the dual SQLite graph stores,
 // the event-driven exploration engine, and the JSON HTTP API consumed by the
 // shadcn/ui frontend.
 package main
@@ -17,11 +17,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/selfupdate"
-	"github.com/Autumn-27/artex/server"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/config"
+	"github.com/rayllanls/echis/sandbox"
+	"github.com/rayllanls/echis/selfupdate"
+	"github.com/rayllanls/echis/server"
 )
 
 // version is the build version, injected at release time via
@@ -96,7 +96,7 @@ func run() int {
 	if _, e := os.Stat(cfgPath); e == nil {
 		log.Printf("[config] Configuration file: %s", cfgPath)
 	} else {
-		log.Printf("[config] Configuration file: %s (not found; only the ARTEX_PG_DSN environment variable will be used)", cfgPath)
+		log.Printf("[config] Configuration file: %s (not found; only the ECHIS_PG_DSN environment variable will be used)", cfgPath)
 	}
 
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

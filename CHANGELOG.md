@@ -6,6 +6,12 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+### Changed
+
+- Everything is now named `echis`: the packages (`echis-<version>-linux-amd64.zip`), the program inside them and in the image, the variables (`ECHIS_*`) and what the interface keeps in the browser. Up to 0.1.1 they still had the name of ARTEX. Existing setups keep working: the old variables are accepted, and the session and preferences of the browser are carried over. If you start the program by its path, use `./echis` instead of `./artex`.
+
 ## [0.1.1] - 2026-12-24
 
 ### Changed

@@ -99,7 +99,7 @@ function ActiveUpdateCard() {
   // Polls /api/health until the version number changes.
   //
   // The criterion must be "the version changed" and not "it answers": during the swap the old version
-  // comes back for a moment (only to put artex.new in place and exit), and checking connectivity alone
+  // comes back for a moment (only to put echis.new in place and exit), and checking connectivity alone
   // would report success too early.
   const waitForNewVersion = React.useCallback(async (fromVersion: string) => {
     setRestarting(true);
@@ -122,7 +122,7 @@ function ActiveUpdateCard() {
       }
     }
     setRestarting(false);
-    toast.error(t("Timed out waiting for the restart. Check the backend log, or confirm artex was started with start.sh / start.bat.", "Tempo esgotado esperando o reinício. Veja o log do backend ou confirme que o artex foi iniciado por start.sh / start.bat."));
+    toast.error(t("Timed out waiting for the restart. Check the backend log, or confirm echis was started with start.sh / start.bat.", "Tempo esgotado esperando o reinício. Veja o log do backend ou confirme que o echis foi iniciado por start.sh / start.bat."));
   }, []);
 
   // Subscribe to the update progress. The SSE does not go through Next's /api rewrite (which buffers
@@ -304,7 +304,7 @@ function ActiveUpdateCard() {
             {t("Updating under Docker only replaces the program, not the image tools such as playwright / nmap, and ", "No Docker a atualização só troca o programa, não as tools da imagem (playwright / nmap), e ")}
             <span className="font-mono"> docker compose up -d </span>
             {t(" recreating the container reverts to the image's version. To upgrade the image too, run ", " recriar o container volta à versão da imagem. Para atualizar a imagem também, rode ")}
-            <span className="font-mono"> docker compose pull artex &amp;&amp; docker compose up -d artex</span>{t(".", ".")}
+            <span className="font-mono"> docker compose pull echis &amp;&amp; docker compose up -d echis</span>{t(".", ".")}
           </p>
         )}
 
@@ -339,8 +339,8 @@ function ActiveUpdateCard() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          {t("One-click update relies on the supervisor script to restart the program. Start ARTEX with ", "A atualização em um clique depende do script supervisor para reiniciar. Inicie o ARTEX com ")}<span className="font-mono">start.sh</span>{t(" (on Windows ", " (no Windows ")}
-          <span className="font-mono"> start.bat</span>{t("); if you run the artex binary directly it is not restarted after exiting.", "); rodando o binário artex direto, ele não é reiniciado ao sair.")}
+          {t("One-click update relies on the supervisor script to restart the program. Start Echis with ", "A atualização em um clique depende do script supervisor para reiniciar. Inicie o Echis com ")}<span className="font-mono">start.sh</span>{t(" (on Windows ", " (no Windows ")}
+          <span className="font-mono"> start.bat</span>{t("); if you run the echis binary directly it is not restarted after exiting.", "); rodando o binário echis direto, ele não é reiniciado ao sair.")}
         </p>
       </CardContent>
     </Card>

@@ -110,7 +110,7 @@ git clone https://github.com/rayllanls/echis.git
 cd echis
 cd web && npm ci && npm run build:static && cd ..
 mkdir -p server/webui && cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o echis ./cmd/echis
 cp config.example.json config.json   # preencha a conexão do banco
 ./start.sh
 ```
@@ -229,7 +229,7 @@ Se o Echis roda no Docker e o Ollama no host, o endereço é `http://host.docker
 | `skills/` | Skills disponíveis para os agentes |
 | `adapters/mcp/` | Servidor MCP separado, só para consultar e controlar tarefas; para executar, use o que já vem no Echis |
 
-Nomes internos como o binário `artex` e as variáveis `ARTEX_*` foram mantidos por enquanto. O que está planejado: [ROADMAP.md](ROADMAP.md).
+O que está planejado: [ROADMAP.md](ROADMAP.md).
 
 ## Licença e isenção
 

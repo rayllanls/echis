@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sast"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/sast"
 )
 
 func TestCodeScanStatus(t *testing.T) {

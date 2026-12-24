@@ -48,21 +48,21 @@ jobs:
           path: server/webui/dist
       - name: Build and package with build.sh
         env:
-          ARTEX_TARGET_OS: ${{ matrix.goos }}
-          ARTEX_TARGET_ARCH: ${{ matrix.goarch }}
-          ARTEX_BUILD_VERSION: ${{ github.ref_name }}
-          ARTEX_SKIP_FRONTEND: "1"
-          ARTEX_SKIP_NPM_CI: "1"
+          ECHIS_TARGET_OS: ${{ matrix.goos }}
+          ECHIS_TARGET_ARCH: ${{ matrix.goarch }}
+          ECHIS_BUILD_VERSION: ${{ github.ref_name }}
+          ECHIS_SKIP_FRONTEND: "1"
+          ECHIS_SKIP_NPM_CI: "1"
           # UPX self-extracting ELFs crash on some Linux kernels, virtualization and security policies.
           # The Release uses the Go linker's stripping and zip, putting portability first.
-          ARTEX_COMPRESS: "0"
-          ARTEX_PACKAGE: "1"
-          ARTEX_PACKAGE_DIR: dist
+          ECHIS_COMPRESS: "0"
+          ECHIS_PACKAGE: "1"
+          ECHIS_PACKAGE_DIR: dist
         run: |
-          ./build.sh --target "${ARTEX_TARGET_OS}/${ARTEX_TARGET_ARCH}"
+          ./build.sh --target "${ECHIS_TARGET_OS}/${ECHIS_TARGET_ARCH}"
       - name: Smoke test Linux amd64 binary
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
-        run: dist/artex-linux-amd64/artex -h
+        run: dist/echis-linux-amd64/echis -h
       - uses: actions/upload-artifact@v7
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}

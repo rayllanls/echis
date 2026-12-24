@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Echis updater: 1) Docker (pull the new image and recreate)  2) local build (rebuild the binary)
 # Counterpart of install.sh: install does the first deployment, update moves to a new version.
-# No manual DB migration: artex runs schema.sql again on every start, idempotently (ADD COLUMN/CREATE
+# No manual DB migration: echis runs schema.sql again on every start, idempotently (ADD COLUMN/CREATE
 # INDEX IF NOT EXISTS included), so a restart migrates. Data (pgdata volume, ./data, ./skills) is untouched.
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd)"
@@ -43,7 +43,7 @@ update_docker(){
   # in up starts pg when it is down and leaves it alone, without recreating, when it is running.
   info "Pulling the new image (echis only)…"
   docker compose pull echis || docker compose build echis   # no published image: build it from this folder
-  info "Recreating and starting (artex migrates the schema on restart)…"
+  info "Recreating and starting (echis migrates the schema on restart)…"
   docker compose up -d echis
   ok "Update finished → http://localhost:8787"
   info "Logs: docker compose logs -f echis"
@@ -61,13 +61,13 @@ update_local(){
     ( cd web && npm ci && npm run build:static )
     rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
     info "Rebuilding the single binary with the frontend embedded…"
-    CGO_ENABLED=0 go build -tags embedui -trimpath -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -tags embedui -trimpath -o echis ./cmd/echis
   else
     warn "npm not found: building the backend WITHOUT the frontend (run it apart with npm run dev)"
-    CGO_ENABLED=0 go build -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -o echis ./cmd/echis
   fi
-  ok "Build finished → ./artex"
-  warn "Restart the running artex process to apply it (the schema migrates on restart)"
+  ok "Build finished → ./echis"
+  warn "Restart the running echis process to apply it (the schema migrates on restart)"
 }
 
 echo "=============================="

@@ -23,11 +23,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/skill"
+	"github.com/rayllanls/echis/agent"
+	"github.com/rayllanls/echis/config"
+	"github.com/rayllanls/echis/db"
 )
 
 // validSkillName checks the agentskills.io name constraints, widened so a skill can

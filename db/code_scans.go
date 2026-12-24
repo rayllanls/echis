@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Autumn-27/artex/sast"
+	"github.com/rayllanls/echis/sast"
 )
 
 // CodeScan is one run of the code scanners over a Git repository or local folder.

@@ -1,23 +1,23 @@
 {
-  "_comment": "Copy to config.json (or point ARTEX_CONFIG at another path). This file only has database and skill_dir; LLM and everything else use environment variables or the in-app settings.",
+  "_comment": "Copy to config.json (or point ECHIS_CONFIG at another path). This file only has database and skill_dir; LLM and everything else use environment variables or the in-app settings.",
 
-  "_comment_database": "PostgreSQL connection. Order: ARTEX_PG_DSN environment variable > database in this file. Two forms, choose one: (A) the separate fields below; (B) only database.dsn with a full connection string.",
+  "_comment_database": "PostgreSQL connection. Order: ECHIS_PG_DSN environment variable > database in this file. Two forms, choose one: (A) the separate fields below; (B) only database.dsn with a full connection string.",
   "database": {
     "host": "127.0.0.1",
     "port": 5433,
-    "user": "artex",
+    "user": "echis",
     "password": "",
-    "dbname": "artex",
+    "dbname": "echis",
     "sslmode": "disable"
   },
 
   "_comment_database_dsn": "Form (B): remove the database above and use a full DSN. When dsn is set, the separate fields are ignored.",
   "_example_database_dsn": {
     "database": {
-      "dsn": "postgres://user:pass@db.example.com:5432/artex?sslmode=require"
+      "dsn": "postgres://user:pass@db.example.com:5432/echis?sslmode=require"
     }
   },
 
-  "_comment_skill_dir": "Root directory of the skills (one subdirectory per skill, with a SKILL.md). Order: ARTEX_SKILL_DIR environment variable > this field > default (skills/ next to the executable). Leave empty or remove to use the default. Relative paths are resolved from the current working directory.",
+  "_comment_skill_dir": "Root directory of the skills (one subdirectory per skill, with a SKILL.md). Order: ECHIS_SKILL_DIR environment variable > this field > default (skills/ next to the executable). Leave empty or remove to use the default. Relative paths are resolved from the current working directory.",
   "skill_dir": ""
 }

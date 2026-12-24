@@ -7,7 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
-	"github.com/Autumn-27/artex/agent"
+	"github.com/rayllanls/echis/agent"
 	"io"
 	"log"
 	"net/http"
@@ -18,10 +18,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/rayllanls/echis/db"
+	"github.com/rayllanls/echis/sandbox"
 )
 
 // This file implements the executors of custom tools. tools rows with system=false are dispatched by

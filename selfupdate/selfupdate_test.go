@@ -17,15 +17,15 @@ func testPaths(t *testing.T) Paths {
 	dir := t.TempDir()
 	return Paths{
 		Dir:     dir,
-		Current: filepath.Join(dir, "artex"),
-		New:     filepath.Join(dir, "artex.new"),
-		Sum:     filepath.Join(dir, "artex.new.sha256"),
-		Old:     filepath.Join(dir, "artex.old"),
-		Marker:  filepath.Join(dir, "artex.upgrade.json"),
+		Current: filepath.Join(dir, "echis"),
+		New:     filepath.Join(dir, "echis.new"),
+		Sum:     filepath.Join(dir, "echis.new.sha256"),
+		Old:     filepath.Join(dir, "echis.old"),
+		Marker:  filepath.Join(dir, "echis.upgrade.json"),
 	}
 }
 
-// fakeBin writes an executable shell script posing as artex. smokeTest only starts it with -h and
+// fakeBin writes an executable shell script posing as echis. smokeTest only starts it with -h and
 // looks at the exit code, so a script is enough and much faster than compiling a real binary.
 func fakeBin(t *testing.T, path, marker string, exitCode int) {
 	t.Helper()
@@ -42,7 +42,7 @@ func itoa(n int) string {
 	return string(rune('0' + n))
 }
 
-// stage arranges bin as "staged, waiting for the swap": writes artex.new and its checksum.
+// stage arranges bin as "staged, waiting for the swap": writes echis.new and its checksum.
 func stage(t *testing.T, p Paths, marker string, exitCode int) {
 	t.Helper()
 	fakeBin(t, p.New, marker, exitCode)
@@ -163,13 +163,13 @@ func TestApplyStagedHappyPath(t *testing.T) {
 		t.Error("want state Pending after the swap")
 	}
 	if !strings.Contains(readAll(t, p.Current), "new") {
-		t.Error("artex must be the new version")
+		t.Error("echis must be the new version")
 	}
 	if !strings.Contains(readAll(t, p.Old), "old") {
-		t.Error("the old version must be backed up as artex.old")
+		t.Error("the old version must be backed up as echis.old")
 	}
 	if _, err := os.Stat(p.New); !os.IsNotExist(err) {
-		t.Error("artex.new must be gone after the swap")
+		t.Error("echis.new must be gone after the swap")
 	}
 	if _, err := os.Stat(p.Sum); !os.IsNotExist(err) {
 		t.Error("the checksum file must be gone after the swap")
@@ -294,18 +294,18 @@ func TestParseSums(t *testing.T) {
 		winSum   = "ABCDEF0000000000000000000000000000000000000000000000000000000000"
 	)
 	// sha256sum separates with two spaces; shasum -a 256 in binary mode puts a * before the file name.
-	raw := linuxSum + "  artex-0.3.8-linux-amd64.zip\n" +
-		winSum + " *artex-0.3.8-windows-amd64.zip\n" +
+	raw := linuxSum + "  echis-0.3.8-linux-amd64.zip\n" +
+		winSum + " *echis-0.3.8-windows-amd64.zip\n" +
 		"\n" +
 		"garbage line\n" + // exactly two fields, but the first is not a digest
-		"deadbeef  artex-0.3.8-darwin-arm64.zip\n" // wrong digest length
+		"deadbeef  echis-0.3.8-darwin-arm64.zip\n" // wrong digest length
 
 	out := parseSums(raw)
-	if out["artex-0.3.8-linux-amd64.zip"] != linuxSum {
+	if out["echis-0.3.8-linux-amd64.zip"] != linuxSum {
 		t.Errorf("wrong linux entry: %v", out)
 	}
 	// Digests are lowercased, so case never causes a false mismatch.
-	if got := out["artex-0.3.8-windows-amd64.zip"]; got != strings.ToLower(winSum) {
+	if got := out["echis-0.3.8-windows-amd64.zip"]; got != strings.ToLower(winSum) {
 		t.Errorf("wrong windows entry (the * prefix must be removed and the digest lowercased): %q", got)
 	}
 	if len(out) != 2 {
@@ -315,7 +315,7 @@ func TestParseSums(t *testing.T) {
 
 func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("the base name in the package is artex.exe on Windows; this case uses the Unix name")
+		t.Skip("the base name in the package is echis.exe on Windows; this case uses the Unix name")
 	}
 	dir := t.TempDir()
 	zipPath := filepath.Join(dir, "release.zip")
@@ -325,12 +325,12 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	// Structure of a real package: artex-<version>-<os>-<arch>/artex, plus some decoy files.
+	// Structure of a real package: echis-<version>-<os>-<arch>/echis, plus some decoy files.
 	for name, body := range map[string]string{
-		"artex-0.3.8-linux-amd64/README.md":           "readme",
-		"artex-0.3.8-linux-amd64/skills/a.md":         "skill",
-		"artex-0.3.8-linux-amd64/artex":               "#!/bin/sh\nexit 0\n",
-		"artex-0.3.8-linux-amd64/config.example.json": "{}",
+		"echis-0.3.8-linux-amd64/README.md":           "readme",
+		"echis-0.3.8-linux-amd64/skills/a.md":         "skill",
+		"echis-0.3.8-linux-amd64/echis":               "#!/bin/sh\nexit 0\n",
+		"echis-0.3.8-linux-amd64/config.example.json": "{}",
 	} {
 		w, err := zw.Create(name)
 		if err != nil {
@@ -350,7 +350,7 @@ func TestExtractBinaryFindsNestedEntry(t *testing.T) {
 		t.Fatalf("extractBinary: %v", err)
 	}
 	if got := readAll(t, dst); !strings.Contains(got, "exit 0") {
-		t.Errorf("the extracted file is not the artex executable: %q", got)
+		t.Errorf("the extracted file is not the echis executable: %q", got)
 	}
 	info, err := os.Stat(dst)
 	if err != nil {
@@ -369,7 +369,7 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	w, _ := zw.Create("artex-0.3.8-linux-amd64/README.md")
+	w, _ := zw.Create("echis-0.3.8-linux-amd64/README.md")
 	_, _ = w.Write([]byte("readme"))
 	_ = zw.Close()
 	f.Close()
@@ -382,7 +382,7 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 func TestCheckURLRejectsNonGitHub(t *testing.T) {
 	bad := []string{
 		"http://github.com/x",           // not HTTPS
-		"https://evil.com/artex.zip",    // domain not in the allowlist
+		"https://evil.com/echis.zip",    // domain not in the allowlist
 		"https://github.com.evil.com/x", // disguised suffix
 		"https://raw.githubusercontent.com.evil.com/x",
 	}
@@ -406,12 +406,12 @@ func TestCheckURLRejectsNonGitHub(t *testing.T) {
 }
 
 func TestAssetNameMatchesBuildScript(t *testing.T) {
-	// package_binary in build.sh uses artex-<version>-<os>-<arch>.zip with the version without the v
+	// package_binary in build.sh uses echis-<version>-<os>-<arch>.zip with the version without the v
 	// prefix. One wrong character here and the one-click update finds no asset on any platform.
-	if got := AssetName("v0.3.8", "linux", "amd64"); got != "artex-0.3.8-linux-amd64.zip" {
+	if got := AssetName("v0.3.8", "linux", "amd64"); got != "echis-0.3.8-linux-amd64.zip" {
 		t.Errorf("AssetName = %q", got)
 	}
-	if got := AssetName("0.3.8", "windows", "amd64"); got != "artex-0.3.8-windows-amd64.zip" {
+	if got := AssetName("0.3.8", "windows", "amd64"); got != "echis-0.3.8-windows-amd64.zip" {
 		t.Errorf("AssetName = %q", got)
 	}
 }
