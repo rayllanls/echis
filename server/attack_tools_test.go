@@ -241,6 +241,9 @@ func TestOptionalTools(t *testing.T) {
 		// crypt() formats exist in every build of John: "password" and one that is not in the list.
 		out, bad := use(task, "john_crack", m{"hashes": []string{
 			"lab:$1$abcdefgh$G//4keteveJp0qb8z2DxG/", "other:$1$abcdefgh$AAAAAAAAAAAAAAAAAAAAA/"}, "format": "md5crypt"})
+		if out == johnBasic {
+			t.Skip("needs John the Ripper jumbo")
+		}
 		if bad || !strings.Contains(out, "lab:password") || !strings.Contains(out, "1 password hash cracked, 1 left") {
 			t.Errorf("john = %q", out)
 		}

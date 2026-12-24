@@ -356,6 +356,9 @@ func (s *Server) runJohn(ctx context.Context, in json.RawMessage, tc *actool.Too
 	env := []string{"OMP_NUM_THREADS=" + strconv.Itoa(max(runtime.NumCPU()/2, 1))}
 	said, note, err := s.program(ctx, tc, capped(a.MaxSeconds, 300, int(johnMaxTime.Seconds())), []int{0}, env, append(crack, "--", hashes)...)
 	if err != nil {
+		if strings.Contains(err.Error(), "Unknown option") { // Debian and Ubuntu package the basic build
+			return actool.Errorf(johnBasic), nil
+		}
 		return actool.Errorf(err.Error()), nil
 	}
 	if strings.Contains(said, "No password hashes loaded") {
@@ -383,6 +386,8 @@ func (s *Server) runJohn(ctx context.Context, in json.RawMessage, tc *actool.Too
 	}
 	return jsonResult(out)
 }
+
+const johnBasic = "The John the Ripper installed here is the basic version; this tool needs the \"jumbo\" one (Kali and the Echis Docker image have it)"
 
 var johnCount = regexp.MustCompile(`^\d+ password hash(es)? cracked, \d+ left`)
 

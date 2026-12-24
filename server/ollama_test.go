@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -33,7 +32,7 @@ func ollamaServer(t *testing.T) *Server {
 	}
 	t.Cleanup(func() { m.Close() })
 	td := t.TempDir()
-	return New(context.Background(), m, td, td, td)
+	return newTestServer(t, m, td, td, td)
 }
 
 // A local endpoint works without a key, and never receives the key of another provider.

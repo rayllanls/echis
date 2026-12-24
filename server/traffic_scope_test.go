@@ -35,6 +35,7 @@ func TestTaskFindsOnlyItsTraffic(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	stopTasks(s) // the ones restored from other tests read the recorder replaced here
 	s.m.traffic, s.m.trafficOn = tr, true
 	tr.SetScope(s.m.trafficScope)
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "hello") }))

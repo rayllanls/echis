@@ -265,14 +265,14 @@ func (s *Server) runNuclei(ctx context.Context, in json.RawMessage, tc *actool.T
 	if reason := badHeader(a.Headers); reason != "" {
 		return actool.Errorf(reason), nil
 	}
-	templates := nucleiTemplates()
-	if templates == "" {
-		return actool.Errorf("The Nuclei templates are not installed"), nil
-	}
 	for _, w := range append(append(append([]string{}, a.Tags...), a.IDs...), a.Severity...) {
 		if !scanWord.MatchString(w) {
 			return actool.Errorf(fmt.Sprintf("%q is not a valid tag, template id or severity", w)), nil
 		}
+	}
+	templates := nucleiTemplates()
+	if templates == "" {
+		return actool.Errorf("The Nuclei templates are not installed"), nil
 	}
 	rate := capped(a.Rate, 50, nucleiMaxRate)
 	argv := []string{"nuclei", "-u", a.URL, "-ud", templates, "-t", templates,

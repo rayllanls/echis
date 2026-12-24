@@ -87,11 +87,10 @@ func newAssistantTest(t *testing.T) (*Server, *mcpTester) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, stop := context.WithCancel(context.Background())
 	dir := t.TempDir()
-	s := New(ctx, m, dir, dir, dir)
+	s := newTestServer(t, m, dir, dir, dir)
 	srv := httptest.NewServer(s.Handler())
-	t.Cleanup(func() { srv.Close(); stop(); m.Close() })
+	t.Cleanup(func() { srv.Close(); m.Close() })
 
 	w := httptest.NewRecorder()
 	s.assistantNewToken(w, nil)
