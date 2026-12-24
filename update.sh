@@ -59,7 +59,7 @@ update_local(){
   if command -v npm >/dev/null 2>&1; then
     info "Rebuilding the static frontend…"
     ( cd web && npm ci && npm run build:static )
-    rm -rf server/webui/dist && cp -r web/out server/webui/dist
+    rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
     info "Rebuilding the single binary with the frontend embedded…"
     CGO_ENABLED=0 go build -tags embedui -trimpath -o artex ./cmd/artex
   else

@@ -19,5 +19,5 @@
   },
 
   "_comment_skill_dir": "Root directory of the skills (one subdirectory per skill, with a SKILL.md). Order: ARTEX_SKILL_DIR environment variable > this field > default (skills/ next to the executable). Leave empty or remove to use the default. Relative paths are resolved from the current working directory.",
-  "skill_dir": "/opt/artex/skills"
+  "skill_dir": ""
 }

@@ -58,7 +58,7 @@ Você precisa de Linux (no Windows, use o WSL2) com Git, Node.js, Go, PostgreSQL
 git clone https://github.com/rayllanls/echis.git
 cd echis
 cd web && npm ci && npm run build:static && cd ..
-cp -r web/out server/webui/dist
+mkdir -p server/webui && cp -r web/out server/webui/dist
 CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
 cp config.example.json config.json   # preencha a conexão do banco
 ./start.sh

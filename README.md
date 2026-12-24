@@ -58,7 +58,7 @@ You need Linux (on Windows, use WSL2) with Git, Node.js, Go, PostgreSQL, bubblew
 git clone https://github.com/rayllanls/echis.git
 cd echis
 cd web && npm ci && npm run build:static && cd ..
-cp -r web/out server/webui/dist
+mkdir -p server/webui && cp -r web/out server/webui/dist
 CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
 cp config.example.json config.json   # set the database connection
 ./start.sh
