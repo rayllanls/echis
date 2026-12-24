@@ -369,7 +369,7 @@ func (s *Server) assistantFor(t *Task) (*agent.External, error) {
 	run := s.engine.execContextFor(s.ctx, t.ID)
 	x, err := agent.NewExternal(run, agent.ExternalOptions{
 		TaskID: id, Store: t.Store, Assets: s.m.assets, DataDir: s.m.dir,
-		ProxyAddr: s.m.ProxyAddr(), ProxyCACert: s.m.ProxyCACert(), WebSearch: s.webSearchFor("worker"),
+		ProxyAddr: s.m.TaskProxyAddr(id), ProxyCACert: s.m.ProxyCACert(), WebSearch: s.webSearchFor("worker"),
 		Findings: s.evidenceStore(), Enrich: s.m.enrich, Hooks: t.Guard.Hooks(),
 		Emit: func(r db.Activity) { s.engine.emitActivity(t, r) },
 	})

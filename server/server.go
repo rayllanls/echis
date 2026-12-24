@@ -158,6 +158,9 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		profChatAgents: map[int64]*agent.ChatAgent{},
 		provByProfile:  map[int64]*provEntry{}, llmHealth: newLLMHealthRegistry(m.pg),
 		taskAgents: map[string]*taskAgentBundle{}, archiveWake: make(chan struct{}, 1)}
+	if m.traffic != nil {
+		m.traffic.SetScope(m.trafficScope)
+	}
 	s.initSideQuestions()
 	// The breaker threshold/cooldown are hot parameters on the failure path: push the global retry
 	// policy to the Registry once at startup, and again whenever it is saved (saveLLMRetryPolicy).
@@ -224,7 +227,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 			}
 			return a.TaskTimeoutWrapupMaxTurns, true
 		}
-		wireAgentAugment(m.pg, s.skillDir, s.hostTools) // visible skills/MCP + traffic/orchestration host tools join the agent's tool set
+		wireAgentAugment(m.pg, s.skillDir, s.hostTools, m.recordAs) // visible skills/MCP + traffic/orchestration host tools join the agent's tool set
 		domainReg := buildDomainReg(m.Assets())
 		wireTools(m.pg, domainReg) // built-in tool table: filter by agent + override description/schema + inject defaults
 		seedPrompts(m.pg)          // default prompts of the built-in agents are seeded into agent_prompts (only when empty)

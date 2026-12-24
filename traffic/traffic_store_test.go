@@ -124,7 +124,7 @@ func TestFullTextSearchMatchesBodies(t *testing.T) {
 
 	hits := func(term string) int {
 		t.Helper()
-		rows, err := tr.query(host, "", term, 0, 10)
+		rows, err := tr.query(t.Context(), host, "", term, 0, 10)
 		if err != nil {
 			t.Fatalf("search body for %q: %v", term, err)
 		}
@@ -145,7 +145,7 @@ func TestFullTextSearchMatchesBodies(t *testing.T) {
 	}
 
 	// Too-short terms are reported, not silently treated as "no match".
-	if _, err := tr.query(host, "", "ab", 0, 10); err == nil {
+	if _, err := tr.query(t.Context(), host, "", "ab", 0, 10); err == nil {
 		t.Fatal("a two character body keyword must return a clear error")
 	}
 }
@@ -212,7 +212,7 @@ func TestLargeBodySpillsButStaysSearchable(t *testing.T) {
 	}
 
 	// Searchable despite living on disk — the index was fed from memory.
-	rows, err := tr.query(host, "", marker, 0, 10)
+	rows, err := tr.query(t.Context(), host, "", marker, 0, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestBinaryBodyStaysOutOfIndex(t *testing.T) {
 		[]byte(strings.Repeat("x", maxInlineBody)+marker)...)
 	tr.record(newFlow(host, "GET", "/logo.png", nil, png, withRespType("image/png")))
 
-	rows, err := tr.query(host, "", marker, 0, 10)
+	rows, err := tr.query(t.Context(), host, "", marker, 0, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +431,7 @@ func TestQueryHostPortAndURLForms(t *testing.T) {
 		{name: "IPv6 host and port", host: "[2001:db8::1]:8443", want: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rows, err := tr.query(tc.host, "", "", 0, 10)
+			rows, err := tr.query(t.Context(), tc.host, "", "", 0, 10)
 			if err != nil {
 				t.Fatal(err)
 			}

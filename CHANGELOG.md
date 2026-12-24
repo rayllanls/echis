@@ -27,6 +27,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ### Security
 
+- A task finds in the recorded traffic only its own requests and the ones of the tasks linked to it. Before, any task that tested the same host could read the requests of the others, with their passwords and tokens. Chats and the Reporter still see everything. Traffic recorded before this version has no task, so it only appears in the panel and in chats.
 - Commands, scripts, file tools and local MCP servers of the agents run isolated from the machine with bubblewrap: they can write only in the folder of their task and cannot see the server's files. Without bubblewrap, commands are refused. See "Command isolation" in the README.
 - In a task with an allowlist, commands, scanners and local MCP servers only reach what is in it, now at the network level: other addresses are unreachable and other names are not resolved. Needs `passt`. See "Network blocking" in the README.
 - Two new blocking rules: guessing passwords in the terminal, and extracting data or running commands on the target with sqlmap.

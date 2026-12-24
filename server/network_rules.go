@@ -51,7 +51,11 @@ func (m *Manager) taskNetwork(owner string, private []int) (*sandbox.Network, er
 	}
 	var recording string
 	if m.traffic != nil {
-		recording = m.traffic.ProxyAddr() // also while it is off: it can be turned on during a command
+		// Also while it is off: it can be turned on during a command.
+		if recording, err = m.traffic.ProxyAddrFor(id); err != nil {
+			return nil, err
+		}
+		n.Private = append(slices.Clone(private), m.traffic.Ports()...)
 	}
 	for _, p := range []string{recording, m.GlobalProxy()} {
 		if p != "" && !slices.Contains(n.Proxies, p) {

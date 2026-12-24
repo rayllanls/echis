@@ -14,6 +14,7 @@ import (
 
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/artex/traffic"
 )
 
 const networkTestEnv = "ECHIS_TEST_NETWORK"
@@ -89,6 +90,48 @@ func TestAllowlistLimitsTheNetwork(t *testing.T) {
 	if out := bash(hidden); strings.Contains(out, "-page") {
 		t.Errorf("a target built at run time was reached: %s", out)
 	}
+	// The recorders accept any target, so a task only gets to its own, through the check of its allowlist.
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := l.Addr().String()
+	l.Close()
+	if s.m.traffic, err = traffic.Open(filepath.Join(s.m.dir, "traffic"), recorder); err != nil {
+		t.Fatal(err)
+	}
+	s.m.trafficOn = true
+	go func() { _ = s.m.traffic.Start() }()
+	local := site("127.0.0.1", "local-page")
+	guide = c.ok("create_task", map[string]any{"description": "lab", "goal": "read", "targets": []string{"127.0.0.1"}})
+	first, _, _ = strings.Cut(guide, "\n")
+	closed := strings.TrimPrefix(first, assistantTaskArg+": ")
+	defer s.engine.StopTask(closed)
+	inside := func(command string) string {
+		out, _ := c.call("Bash", map[string]any{assistantTaskArg: closed, "command": command})
+		return out
+	}
+	if out := inside("curl -sS -m5 http://" + local); !strings.Contains(out, "local-page") {
+		t.Errorf("the target is not reached through the recorder: %s", out)
+	}
+	another, err := s.m.traffic.ProxyAddrFor(1 << 40)
+	if err != nil {
+		t.Fatal(err)
+	}
+	split := func(addr string) string { // so that the text of the command does not show it
+		ip, port, _ := net.SplitHostPort(strings.TrimPrefix(addr, "http://"))
+		return fmt.Sprintf("$(printf '127.%%s' %s):%s", strings.TrimPrefix(ip, "127."), port)
+	}
+	for _, addr := range []string{recorder, another} {
+		if out, err := exec.Command("curl", "-sS", "-m5", "-x", addr, "http://"+target).CombinedOutput(); !strings.Contains(string(out), "target-page") {
+			t.Fatalf("%s does not work even outside: %s %v", addr, out, err)
+		}
+		if out := inside(fmt.Sprintf(`curl -sS -m5 -x "%s" "http://%s"`, split(addr), "$(printf '"+strings.Replace(target, ".", ".%s.", 1)+"' '' | sed 's/\\.\\././')")); strings.Contains(out, "target-page") {
+			t.Errorf("a task left its allowlist through the recorder at %s: %s", addr, out)
+		}
+	}
+	s.m.trafficOn = false
+
 	if _, err := exec.LookPath("ffuf"); err != nil {
 		return
 	}

@@ -36,6 +36,9 @@ func (t *Traffic) ReadEvidence(ctx context.Context, ids []string, consume func(E
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if err := t.mayRead(ctx, id); err != nil {
+			return fmt.Errorf("Traffic %s: %w", id, err)
+		}
 		if err := t.readEvidence(id, consume); err != nil {
 			return fmt.Errorf("Traffic %s: %w", id, err)
 		}

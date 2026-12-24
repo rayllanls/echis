@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -693,6 +694,25 @@ func (m *Manager) syncBrowserMCPProxy() {
 	}
 }
 
+// recordAs makes an MCP server that uses the recorder, such as the browser, use the address of the task.
+func (m *Manager) recordAs(task int64, srv *pgdb.MCPServer) *pgdb.MCPServer {
+	if m.traffic == nil || !m.TrafficEnabled() {
+		return srv
+	}
+	args, changed := decodeStrSlice(srv.Args), false
+	for i, a := range args {
+		if before, ok := strings.CutSuffix(a, m.traffic.ProxyAddr()); ok && (before == "" || before == "--proxy-server=") {
+			args[i], changed = before+m.TaskProxyAddr(task), true
+		}
+	}
+	if !changed {
+		return srv
+	}
+	own := *srv
+	own.Args = encodeJSON(args)
+	return &own
+}
+
 // stripProxyArgs removes any --proxy-server/--proxy-bypass flags (both "--flag val"
 // and "--flag=val" forms) so they can be re-added cleanly from current state,
 // without mutating the input slice.
@@ -766,6 +786,30 @@ func (m *Manager) ProxyAddr() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.globalProxy
+}
+
+// TaskProxyAddr is ProxyAddr for the commands of one task: while recording is on, an address of its own.
+func (m *Manager) TaskProxyAddr(task int64) string {
+	if m.traffic == nil || !m.TrafficEnabled() {
+		return m.ProxyAddr()
+	}
+	addr, err := m.traffic.ProxyAddrFor(task)
+	if err != nil {
+		log.Printf("[traffic] task %d has no recorder of its own, so it will not find its own traffic: %v", task, err)
+		return m.traffic.ProxyAddr()
+	}
+	return addr
+}
+
+// trafficScope limits a task to its own traffic and the one of the tasks linked to it as sources. Chats
+// and the panel work with every task.
+func (m *Manager) trafficScope(ctx context.Context) ([]int64, bool, error) {
+	task := agent.RunInfoFrom(ctx).TaskID
+	if task <= 0 {
+		return nil, true, nil
+	}
+	sources, err := m.pg.TaskSourceIDs(task)
+	return append(sources, task), false, err
 }
 
 // ProxyCACert returns the CA cert path agents must trust to verify HTTPS through

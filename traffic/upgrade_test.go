@@ -93,7 +93,7 @@ VALUES(?,'GET /x','','HTTP 200','old body text')`, row[0]); err != nil {
 	}
 	// 3. The old full-text index still works
 	if tr.fts {
-		rows, err := tr.query("old.example.com", "", "secret-token", 0, 10)
+		rows, err := tr.query(t.Context(), "old.example.com", "", "secret-token", 0, 10)
 		if err != nil {
 			t.Fatalf("old full text search: %v", err)
 		}
