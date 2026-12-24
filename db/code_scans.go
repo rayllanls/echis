@@ -35,6 +35,11 @@ type CodeAlert struct {
 	Triage    string `json:"triage"` // new | likely | unlikely | false_positive
 	Note      string `json:"note"`
 	FindingID *int64 `json:"finding_id"`
+	// Area tells the code of the application (app) from tests and examples (test) and from
+	// infrastructure and CI files (infra). It comes only from the path and the type of the alert.
+	Area string `json:"area"`
+	// Code is the line of the alert, filled in only for lists. A secret is masked.
+	Code string `json:"code,omitempty"`
 	sast.Alert
 }
 
@@ -140,16 +145,26 @@ func (d *DB) RecoverCodeScans() error {
 }
 
 type CodeAlertFilter struct {
-	Severity, Category, Triage, Query string
-	Limit, Offset                     int
+	Severity, Category, Triage, Area, Query string
+	Limit, Offset                           int
 }
 
-const codeAlertCols = `id, scan_id, triage, note, finding_id, scanner, rule_id, category, severity, title, message, file, line, end_line, cwe, package, version, fixed_version, fingerprint`
+// codeAlertArea is deliberately narrow: when in doubt an alert stays in the application, because a wrong
+// guess could hide a real problem. Folders such as "infrastructure" or "demo" often hold application code.
+const codeAlertArea = `(CASE
+	WHEN file ~* '(^|/)(tests?|__tests__|__mocks__|specs?|e2e|cypress|fixtures|testdata|examples?|samples?)/'
+		OR file ~* '[._-](test|tests|spec|e2e|cy)\.[a-z]+$' OR file ~* '(^|/)(test_[^/]*|conftest)\.py$'
+		OR file ~ '[a-z0-9]Tests?\.(java|kt|cs|php|scala|groovy)$' THEN 'test'
+	WHEN category='config' OR file ~* '(^|/)\.(github|gitlab|circleci)/' OR file ~* '\.(tf|tfvars|bicep)$'
+		OR file ~* '(^|/)(dockerfile[^/]*|[^/]*\.dockerfile|(docker-)?compose[^/]*\.ya?ml|jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$' THEN 'infra'
+	ELSE 'app' END)`
+
+const codeAlertCols = `id, scan_id, triage, note, finding_id, scanner, rule_id, category, severity, title, message, file, line, end_line, cwe, package, version, fixed_version, fingerprint, ` + codeAlertArea
 
 func scanCodeAlert(row interface{ Scan(...any) error }, extra ...any) (*CodeAlert, error) {
 	a := &CodeAlert{}
 	err := row.Scan(append([]any{&a.ID, &a.ScanID, &a.Triage, &a.Note, &a.FindingID, &a.Scanner, &a.RuleID, &a.Category, &a.Severity, &a.Title, &a.Message,
-		&a.File, &a.Line, &a.EndLine, &a.CWE, &a.Package, &a.Version, &a.FixedVersion, &a.Fingerprint}, extra...)...)
+		&a.File, &a.Line, &a.EndLine, &a.CWE, &a.Package, &a.Version, &a.FixedVersion, &a.Fingerprint, &a.Area}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -157,14 +172,14 @@ func scanCodeAlert(row interface{ Scan(...any) error }, extra ...any) (*CodeAler
 }
 
 func (d *DB) ListCodeAlerts(ctx context.Context, scanID int64, f CodeAlertFilter) ([]CodeAlert, int, error) {
-	const where = ` FROM code_alerts WHERE scan_id=$1 AND ($2='' OR severity=$2) AND ($3='' OR category=$3) AND ($4='' OR triage=$4)
-		AND ($5='' OR strpos(lower(title||' '||file||' '||rule_id||' '||message), lower($5))>0)`
-	args := []any{scanID, f.Severity, f.Category, f.Triage, f.Query}
+	where := ` FROM code_alerts WHERE scan_id=$1 AND ($2='' OR severity=$2) AND ($3='' OR category=$3) AND ($4='' OR triage=$4)
+		AND ($5='' OR strpos(lower(title||' '||file||' '||rule_id||' '||message), lower($5))>0) AND ($6='' OR ` + codeAlertArea + `=$6)`
+	args := []any{scanID, f.Severity, f.Category, f.Triage, f.Query, f.Area}
 	total := 0
 	if err := d.QueryRowContext(ctx, `SELECT count(*)`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := d.QueryContext(ctx, `SELECT `+codeAlertCols+where+` ORDER BY array_position(ARRAY['critical','high','medium','low'], severity), file, line, id LIMIT $6 OFFSET $7`,
+	rows, err := d.QueryContext(ctx, `SELECT `+codeAlertCols+where+` ORDER BY array_position(ARRAY['critical','high','medium','low'], severity), file, line, id LIMIT $7 OFFSET $8`,
 		append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err

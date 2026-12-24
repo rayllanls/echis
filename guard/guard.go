@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -143,7 +144,18 @@ func (g *Guard) applyIntercept(ctx context.Context, ev hook.Event) hook.Result {
 // model-facing tool_result carries this framing.
 func systemBlockMessage(reason string) string {
 	return "[Echis platform control, not a target defense] The platform blocked this call." +
-		" Reason: " + reason + ". This operation is forbidden."
+		" Reason: " + reason + ". This operation is forbidden." + allowlistAdvice(reason)
+}
+
+// allowlistAdvice keeps a block by the allowlist from being read as "not vulnerable", the usual mistake
+// when an external address was only a value in a request to an allowed target.
+func allowlistAdvice(reason string) string {
+	if !strings.Contains(reason, "task allowlist") {
+		return ""
+	}
+	return " Nothing was sent, so this says nothing about the target: do not conclude that it is not vulnerable." +
+		" If the address was only a value inside a request (redirect, SSRF, callback or link parameter), test the same behavior with an address that is in the allowlist, such as another path of the target." +
+		" Do not disguise the address. If the test really needs an address outside the allowlist, record it as not tested and say why."
 }
 
 var reBlocked = regexp.MustCompile(`(?i)\b(403|forbidden|waf|blocked|rate.?limit|429|captcha|denied)\b`)

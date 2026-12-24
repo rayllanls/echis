@@ -15,6 +15,7 @@ const base = {
   triage: "new",
   note: "",
   finding_id: null,
+  area: "app",
   package: "",
   version: "",
   fixed_version: "",
@@ -194,9 +195,10 @@ export function mockCode(m: string, seg: string[], q: URLSearchParams, b: Record
     const list = alerts.filter(
       (a) =>
         a.scan_id === id &&
-        ["severity", "category", "triage"].every((k) => !q.get(k) || a[k as "severity"] === q.get(k)) &&
+        ["severity", "category", "triage", "area"].every((k) => !q.get(k) || a[k as "severity"] === q.get(k)) &&
         `${a.title} ${a.file} ${a.rule_id} ${a.message}`.toLowerCase().includes(query),
     );
+    for (const a of list) if (source[a.id]) a.code = source[a.id][2]?.trim();
     return { alerts: structuredClone(list), total: list.length };
   }
   if (m === "DELETE") {

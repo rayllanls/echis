@@ -166,7 +166,7 @@ func TestCodeScanAPI(t *testing.T) {
 		}
 	}
 	want(use(own, "list_code_scans", `{}`), "partial", "Not completed")
-	want(use(own, "list_code_alerts", `{"scan_id":`+jsonNumber(scan.ID)+`,"category":"code"}`), "Eval", "likely", `"total":1`)
+	want(use(own, "list_code_alerts", `{"scan_id":`+jsonNumber(scan.ID)+`,"category":"code"}`), "Eval", "likely", `"total":1`, `"code":"eval(x)"`, `"area":"app"`)
 	want(use(own, "list_code_alerts", `{"scan_id":0}`), "There is no code analysis")
 	got := use(own, "get_code_alert", `{"alert_id":`+jsonNumber(eval.ID)+`}`)
 	want(got, "eval(x)", "••••••")
@@ -178,6 +178,47 @@ func TestCodeScanAPI(t *testing.T) {
 	want(use(own, "link_code_alert", link), "linked")
 	if a, _ := pg.GetCodeAlert(ctx, eval.ID); a.FindingID == nil || *a.FindingID != findingID || a.Triage != "likely" {
 		t.Fatalf("after linking: %+v", a)
+	}
+
+	// Where an alert is comes from its path. What the default leaves out is counted, never dropped in silence.
+	mixed, err := pg.CreateCodeScan(ctx, "folder", "app", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pg.DeleteCodeScan(ctx, mixed.ID)
+	paths := map[string]string{
+		"src/login.ts": "app", "src/Infrastructure/Db.cs": "app", "latest/contest.py": "app", "demo/views.py": "app", "src/Contest.java": "app", "package-lock.json": "app",
+		"test/api.ts": "test", "src/test/java/A.java": "test", "pkg/a_test.go": "test", "web/app.spec.ts": "test", "tests.py": "app", "api/test_login.py": "test",
+		"src/LoginTest.java": "test", "examples/x.js": "test",
+		".github/workflows/ci.yml": "infra", "deploy/main.tf": "infra", "Dockerfile": "infra", "docker-compose.prod.yml": "infra",
+	}
+	var made []sast.Alert
+	for p := range paths {
+		made = append(made, sast.Alert{Scanner: "semgrep", RuleID: "r", Category: sast.CategoryCode, Severity: "high", Title: "R", File: p, Line: 1, Fingerprint: p})
+	}
+	made = append(made, sast.Alert{Scanner: "trivy", RuleID: "k", Category: sast.CategoryConfig, Severity: "high", Title: "K", File: "k8s.yaml", Line: 1, Fingerprint: "k"})
+	paths["k8s.yaml"] = "infra"
+	if err := pg.FinishCodeScan(ctx, mixed.ID, "completed", "", "", nil, made); err != nil {
+		t.Fatal(err)
+	}
+	found, _, err := pg.ListCodeAlerts(ctx, mixed.ID, db.CodeAlertFilter{Limit: 100})
+	if err != nil || len(found) != len(paths) {
+		t.Fatalf("alerts = %d, %v", len(found), err)
+	}
+	for _, a := range found {
+		if a.Area != paths[a.File] {
+			t.Errorf("%s: area %s, want %s", a.File, a.Area, paths[a.File])
+		}
+	}
+	list2 := func(args string) string {
+		return use(own, "list_code_alerts", `{"scan_id":`+jsonNumber(mixed.ID)+args+`}`)
+	}
+	want(list2(``), `"total":7`, `"left_out":{"infra":5,"test":7}`)
+	want(list2(`,"area":"all"`), `"total":19`)
+	want(list2(`,"category":"config"`), `"total":1`, "k8s.yaml")
+	call("GET", "/scans/"+jsonNumber(mixed.ID)+"/alerts?area=test", "", 200, &page)
+	if page.Total != 7 {
+		t.Fatalf("tests = %+v", page)
 	}
 
 	call("GET", base+"/report?format=exe", "", 400, nil)

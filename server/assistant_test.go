@@ -252,6 +252,11 @@ func TestAssistantRunsTask(t *testing.T) {
 		Scan(&severity, &poc, &summary); err != nil || severity != "low" || poc != "GET /1 and /2" || summary != "first text" {
 		t.Fatalf("node = %s %s %s %v", severity, poc, summary, err)
 	}
+	// The number of the graph node, shown first by report_finding, leads to the same finding.
+	c.ok("update_finding", arg(map[string]any{"finding_id": finding.Node, "name": "Orders of others"}))
+	if f, err := s.m.pg.GetFinding(findingID); err != nil || f.Name != "Orders of others" {
+		t.Fatalf("corrected by node = %+v, %v", f, err)
+	}
 	c.refused("Nothing to change", "update_finding", arg(map[string]any{"finding_id": findingID}))
 	c.refused("cannot be empty", "update_finding", arg(map[string]any{"finding_id": finding.ID, "summary": " "}))
 	other, _ := c.newTask(s)

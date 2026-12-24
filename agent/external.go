@@ -238,7 +238,10 @@ func (x *External) correctFinding() actool.CoreTool {
 					return actool.Errorf(name + " cannot be empty"), nil
 				}
 			}
-			id := pid(a.FindingID)
+			id, err := x.opts.Store.FindingRecordID(ctx, pid(a.FindingID), x.opts.TaskID)
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
 			if err := x.opts.Store.CorrectFinding(ctx, x.opts.TaskID, id, c); err != nil {
 				return actool.Errorf(err.Error()), nil
 			}

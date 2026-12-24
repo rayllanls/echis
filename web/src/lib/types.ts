@@ -1666,6 +1666,8 @@ export interface CodeAlert {
   triage: CodeTriage;
   note: string;
   finding_id: number | null;
+  area: "app" | "test" | "infra"; // judged by the path
+  code?: string; // the line of the alert, in lists
   scanner: string;
   rule_id: string;
   category: CodeCategory;

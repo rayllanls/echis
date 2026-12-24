@@ -329,14 +329,48 @@ func (s *Server) listCodeAlerts(w http.ResponseWriter, r *http.Request) {
 	size := min(max(atoiDefault(q.Get("size"), 50), 1), 200)
 	page := min(max(atoiDefault(q.Get("page"), 0), 0), 100000)
 	alerts, total, err := pg.ListCodeAlerts(r.Context(), scan.ID, db.CodeAlertFilter{
-		Severity: q.Get("severity"), Category: q.Get("category"), Triage: q.Get("triage"), Query: strings.TrimSpace(q.Get("q")),
+		Severity: q.Get("severity"), Category: q.Get("category"), Triage: q.Get("triage"), Area: q.Get("area"), Query: strings.TrimSpace(q.Get("q")),
 		Limit: size, Offset: page * size,
 	})
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	if err := s.addAlertCode(r.Context(), pg, scan, alerts); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
 	writeJSON(w, 200, map[string]any{"alerts": alerts, "total": total})
+}
+
+// addAlertCode fills in the line of each alert, which tells apart several alerts of the same rule.
+// It stays empty when the code is not available any more.
+func (s *Server) addAlertCode(ctx context.Context, pg *db.DB, scan *db.CodeScan, alerts []db.CodeAlert) error {
+	tree, err := s.codeTree(scan)
+	if err != nil || len(alerts) == 0 {
+		return nil
+	}
+	all, _, err := pg.ListCodeAlerts(ctx, scan.ID, db.CodeAlertFilter{Limit: maxCodeAlerts})
+	if err != nil {
+		return err
+	}
+	mask := maskSecrets(all)
+	for i := range alerts {
+		a := &alerts[i]
+		if a.Line <= 0 || a.Category == sast.CategorySecret {
+			continue
+		}
+		lines, err := sast.ReadLines(tree, a.File, a.Line, a.Line)
+		if err != nil || len(lines) == 0 {
+			continue
+		}
+		mask(a.File, lines)
+		a.Code = strings.TrimSpace(lines[0].Text)
+		if r := []rune(a.Code); len(r) > 160 {
+			a.Code = string(r[:160]) + "…"
+		}
+	}
+	return nil
 }
 
 // codeAlertSource returns the lines around an alert. Lines that may hold a secret

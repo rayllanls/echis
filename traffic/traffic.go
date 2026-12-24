@@ -2068,6 +2068,16 @@ func normalizeSearchHost(raw string) (host, port string, err error) {
 	return strings.ToLower(host), port, nil
 }
 
+// noTraffic explains an empty search, which is easily read as "the proxy does not record".
+func noTraffic(filtered bool) string {
+	s := "No matching traffic. In a task, the search covers only the requests that it and the tasks linked to it have already made with this host. " +
+		"If you made none yet, make them first and search again: each search shows only what was recorded until then."
+	if filtered {
+		s += " If you already did, search again with host only: a filter may be leaving them out."
+	}
+	return s
+}
+
 // Tools exposes traffic lookup to work agents so they query already-captured
 // traffic instead of re-curling the same resource (token + dedup win).
 func (t *Traffic) Tools() []actool.CoreTool {
@@ -2108,7 +2118,7 @@ func (t *Traffic) Tools() []actool.CoreTool {
 				return actool.Errorf(err.Error()), nil
 			}
 			if len(rows) == 0 {
-				return actool.Text("No matching traffic."), nil
+				return actool.Text(noTraffic(a.Contains != "" || a.BodyContains != "")), nil
 			}
 			// Reduced to a minimal index: only the fields needed to locate it + status code/length,
 			// without any response content.

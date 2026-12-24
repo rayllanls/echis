@@ -92,7 +92,7 @@ func TestReportFindingAtomicContract(t *testing.T) {
 	if err = json.Unmarshal([]byte(lines[1]), &out); err != nil {
 		t.Fatal(err)
 	}
-	if lines[0] != fmt.Sprintf("finding recorded: %d", out.NodeID) || out.FindingID <= 0 || notices != 1 {
+	if lines[0] != fmt.Sprintf("finding recorded: %d (exploration node ID; its finding_id is %d)", out.NodeID, out.FindingID) || out.FindingID <= 0 || notices != 1 {
 		t.Fatal(got)
 	}
 	f, err := d.GetFinding(out.FindingID)

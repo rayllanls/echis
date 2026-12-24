@@ -115,6 +115,19 @@ func objectProperty(parent map[string]any, key string) map[string]any {
 	return value
 }
 
+// agentFindingID accepts the exploration node ID where a finding_id is expected, which agents mix up.
+func (s *Server) agentFindingID(ctx context.Context, id int64) (int64, error) {
+	ri := agent.RunInfoFrom(ctx)
+	if ri.TaskID <= 0 || id <= 0 {
+		return id, nil
+	}
+	tasks := []int64{ri.TaskID}
+	if task := s.m.ResolveTask(strconv.FormatInt(ri.TaskID, 10)); task != nil {
+		tasks = append(tasks, task.lifecycleSnapshot().SourceTaskIDs...)
+	}
+	return s.m.pg.FindingRecordID(ctx, id, tasks...)
+}
+
 func (s *Server) agentFindingTrafficAccess(ctx context.Context, id int64, write bool) error {
 	if id <= 0 {
 		return errors.New("finding_id must be the independent finding record ID, not the exploration node ID")
@@ -156,7 +169,10 @@ func (s *Server) toolBindFindingTraffic() actool.CoreTool {
 			if err := json.Unmarshal(raw, &args); err != nil {
 				return actool.Errorf(err.Error()), nil
 			}
-			id := parseProfileID(args.FindingID)
+			id, err := s.agentFindingID(ctx, parseProfileID(args.FindingID))
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
 			if err := s.agentFindingTrafficAccess(ctx, id, true); err != nil {
 				return actool.Errorf(err.Error()), nil
 			}

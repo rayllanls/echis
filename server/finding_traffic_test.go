@@ -464,6 +464,18 @@ func TestFindingTrafficUTF8SegmentsAndInheritedWrites(t *testing.T) {
 	if updated.ReportEvidenceVersion != 1 || updated.EvidenceVersion != 1 {
 		t.Fatal("report did not record the read evidence version")
 	}
+	// Inside the task, the record ID also leads to the finding when no graph node has that number.
+	if other, _ := s.m.pg.Exec(`UPDATE findings SET node_id=node_id WHERE node_id=$1`, f.FindingID); other != nil {
+		if n, _ := other.RowsAffected(); n == 0 {
+			result, err = s.toolUpdateFindingReport().Call(agent.WithRunInfo(ctx, agent.RunInfo{TaskID: *updated.TaskID}), json.RawMessage(fmt.Sprintf(`{"finding_id":%d,"evidence_version":1,"report":"by record"}`, f.FindingID)), nil)
+			if again, _ := s.m.pg.GetFinding(f.FindingID); err != nil || result.IsError || again.Report != "by record" {
+				t.Fatal(result, err)
+			}
+			if _, err = s.toolUpdateFindingReport().Call(ctx, json.RawMessage(fmt.Sprintf(`{"finding_id":%d,"evidence_version":1,"report":"## Evidence report\n\nEvidence #%d: checked"}`, f.NodeID, list.Bindings[0].ID)), nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	for _, format := range []string{"md-single", "json", "csv"} {
 		w := req("GET", fmt.Sprintf("/api/exploration/findings/export?scope=selected&ids=%d&format=%s", f.FindingID, format), "")
 		if w.Code != 200 {

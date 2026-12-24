@@ -378,7 +378,11 @@ func (s *Server) toolGetFindingTraffic() actool.CoreTool {
 			if err := json.Unmarshal(in, &a); err != nil {
 				return actool.Errorf(err.Error()), nil
 			}
-			id, bid := parseProfileID(a.FindingID), parseProfileID(a.BindingID)
+			bid := parseProfileID(a.BindingID)
+			id, err := s.agentFindingID(ctx, parseProfileID(a.FindingID))
+			if err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
 			if err := s.agentFindingTrafficAccess(ctx, id, false); err != nil {
 				return actool.Errorf(err.Error()), nil
 			}
@@ -394,7 +398,7 @@ func (s *Server) toolGetFindingTraffic() actool.CoreTool {
 			}
 			store := s.evidenceStore()
 			var result any
-			err := store.WithBinding(ctx, id, bid, func(b db.FindingTrafficBinding) error {
+			err = store.WithBinding(ctx, id, bid, func(b db.FindingTrafficBinding) error {
 				preview, err := readEvidencePreview(store, b.Snapshot, a.Side, a.Offset, a.Length)
 				if err != nil {
 					return err

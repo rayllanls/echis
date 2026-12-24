@@ -653,6 +653,21 @@ func (d *DB) GetFinding(id int64) (*DBFinding, error) {
 	return f, nil
 }
 
+// FindingRecordID returns the record ID of a finding of these tasks from either of its two numbers: the
+// record ID, which comes first, or the ID of its exploration node. Without a match it returns id itself.
+func (d *DB) FindingRecordID(ctx context.Context, id int64, tasks ...int64) (int64, error) {
+	found := id
+	err := d.QueryRowContext(ctx, `SELECT id FROM findings WHERE task_id = ANY($2) AND (id=$1 OR node_id=$1) ORDER BY (id=$1) DESC, id LIMIT 1`, id, tasks).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return found, err
+}
+
+func (s *ExplorationStore) FindingRecordID(ctx context.Context, id int64, tasks ...int64) (int64, error) {
+	return s.db.FindingRecordID(ctx, id, tasks...)
+}
+
 // DeleteFinding removes a finding entirely: the standalone findings row and its
 // originating exploration node (kind='finding'), so it disappears from the findings
 // list, the per-task Findings tab, and the exploration graph alike. Deleting the node

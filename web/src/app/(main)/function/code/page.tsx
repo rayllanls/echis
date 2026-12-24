@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 const CATEGORIES = ["code", "secret", "dependency", "config"] as const;
 const TRIAGES = ["new", "likely", "unlikely", "false_positive"] as const;
+const AREAS = ["app", "test", "infra"] as const;
 const PAGE_SIZE = 50;
 // Installed or generated content is not the project's own code. Dependencies are read from lock files.
 const SKIPPED_FOLDERS = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".next", ".gradle"]);
@@ -91,6 +92,9 @@ const LABEL = {
   secret: t("Secret", "Segredo"),
   dependency: t("Dependency", "Dependência"),
   config: t("Configuration", "Configuração"),
+  app: t("Application", "Aplicação"),
+  test: t("Test or example", "Teste ou exemplo"),
+  infra: t("Infrastructure or CI", "Infraestrutura ou CI"),
   new: t("Not reviewed", "Não revisado"),
   likely: t("Likely real", "Provável"),
   unlikely: t("Unlikely", "Improvável"),
@@ -499,7 +503,7 @@ function ScannerCard({ result }: { result: CodeScannerResult }) {
 
 function Alerts({ scan }: { scan: CodeScan }) {
   "use no memo";
-  const [filters, setFilters] = React.useState({ severity: "", category: "", triage: "", q: "", page: 0 });
+  const [filters, setFilters] = React.useState({ severity: "", category: "", triage: "", area: "", q: "", page: 0 });
   const [search, setSearch] = React.useState("");
   const [data, setData] = React.useState<{ alerts: CodeAlert[]; total: number } | null>(null);
   const [error, setError] = React.useState("");
@@ -573,6 +577,13 @@ function Alerts({ scan }: { scan: CodeScan }) {
           onChange={(category) => setFilters((f) => ({ ...f, category, page: 0 }))}
         />
         <Filter
+          label={t("Place", "Local")}
+          all={t("All places", "Todos os locais")}
+          value={filters.area}
+          options={AREAS.map((v) => [v, LABEL[v]])}
+          onChange={(area) => setFilters((f) => ({ ...f, area, page: 0 }))}
+        />
+        <Filter
           label={t("Review", "Revisão")}
           all={t("All reviews", "Todas as revisões")}
           value={filters.triage}
@@ -601,8 +612,16 @@ function Alerts({ scan }: { scan: CodeScan }) {
                   {a.title}
                 </button>
                 <p className="break-all font-mono text-muted-foreground text-xs">{place(a)}</p>
+                {a.code && (
+                  <p className="mt-0.5 truncate font-mono text-xs" title={a.code}>
+                    {a.code}
+                  </p>
+                )}
               </TableCell>
-              <TableCell>{LABEL[a.category]}</TableCell>
+              <TableCell>
+                {LABEL[a.category]}
+                {a.area !== "app" && <p className="text-muted-foreground text-xs">{LABEL[a.area]}</p>}
+              </TableCell>
               <TableCell className={cn(a.triage === "new" && "text-muted-foreground")}>{LABEL[a.triage]}</TableCell>
             </TableRow>
           ))}

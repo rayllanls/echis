@@ -455,6 +455,17 @@ func (s *Server) toolUpdateFindingReport() actool.CoreTool {
 			if err != nil {
 				return actool.Errorf(err.Error()), nil
 			}
+			if task := agent.RunInfoFrom(ctx).TaskID; n == 0 && task > 0 { // the record ID instead of the node
+				f, err := s.m.pg.GetFinding(nodeID)
+				if err != nil {
+					return actool.Errorf(err.Error()), nil
+				}
+				if f != nil && f.NodeID != nil && f.TaskID != nil && *f.TaskID == task {
+					if n, err = s.m.pg.SetFindingReportVersionByNodeID(ctx, *f.NodeID, a.Report, a.EvidenceVersion); err != nil {
+						return actool.Errorf(err.Error()), nil
+					}
+				}
+			}
 			if n == 0 {
 				return actool.Errorf(fmt.Sprintf("No finding record for finding_id=%d (record it with report_finding first)", nodeID)), nil
 			}
@@ -495,6 +506,10 @@ func (s *Server) seedOrchestrationTools() {
 	for _, t := range s.codeTools() {
 		schema, _ := json.Marshal(t.InputSchema())
 		_ = s.m.PG().SeedTool(t.Name(), t.Description(), schema, codeToolAgents)
+		if t.Name() == "list_code_alerts" { // databases from before the area filter
+			_, _ = s.m.PG().Exec(`UPDATE tools SET description=$2, schema=$3::jsonb, updated_at=now() WHERE key=$1 AND system AND NOT COALESCE(schema->'properties' ? 'area', false)`,
+				t.Name(), t.Description(), string(schema))
+		}
 	}
 	for _, t := range s.scanTools() {
 		schema, _ := json.Marshal(t.InputSchema())

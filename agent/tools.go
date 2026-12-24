@@ -1305,13 +1305,13 @@ func (t *ToolSet) addFinding() actool.CoreTool {
 		}{RecordedFinding: recorded, EvidenceStatus: "bound"}
 		if len(recorded.Traffic.Bindings) == 0 {
 			result.EvidenceStatus = "not_bound"
-			result.EvidenceNote = "The finding was saved without traffic. With TCP/no packets you can continue normally; if there is verified HTTP traffic, bind it with bind_finding_traffic (if available) or on the finding page, then finish the evidence handover. Do not create the finding again."
+			result.EvidenceNote = "The finding was saved without traffic. With TCP/no packets you can continue normally; if it was proven over HTTP, search again with traffic_search (an earlier search does not show later requests) and bind the verified traffic with bind_finding_traffic (if available) or on the finding page, then finish the evidence handover. Do not create the finding again."
 			if !findingTrafficBindingEnabled() {
 				result.EvidenceNote = "The finding was saved. Automatic traffic binding by Agents is off; traffic can be linked by hand on the page."
 			}
 		}
 		raw, _ := json.Marshal(result)
-		return actool.Text(fmt.Sprintf("finding recorded: %d\n%s", recorded.NodeID, raw)), nil
+		return actool.Text(fmt.Sprintf("finding recorded: %d (exploration node ID; its finding_id is %d)\n%s", recorded.NodeID, recorded.FindingID, raw)), nil
 	})
 }
 

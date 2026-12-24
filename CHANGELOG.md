@@ -24,6 +24,11 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 - Echis name and visual identity; the login user is now `ECHIS`.
 - English is the source language of the code, prompts, tool descriptions, skills, scripts and documentation.
+- Code analysis: each alert says if it is in the application, in tests and examples or in infrastructure and CI files, judged by the path, with a filter for it. The list shows the line of code. Agents see the application by default, with the number of alerts left out.
+- When the allowlist blocks a call, the agent is told that nothing was sent, that this does not mean the target is safe, and how to test redirects and similar cases with an allowed address.
+- An empty traffic search explains that it covers only the requests already made by the task.
+- Tools that ask for a `finding_id` also accept the number of the finding in the graph.
+- Dependencies updated: Go, interface and the `api-recon` skill, which now needs Node.js 22.12 or later. The image and the automated builds use Node.js 24. Dependabot proposes new versions.
 
 ### Security
 
@@ -38,9 +43,11 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Asset blocking rules are also checked against the targets written in commands.
 - When a task has an allowlist, the URLs, addresses and ranges written in commands must be in it.
 - A blocking rule that is broken or cannot be read now blocks the call instead of letting it through.
+- Fixed versions of the Go libraries for HTTP and compression, in which 8 known vulnerabilities affected the server.
 
 ### Fixed
 
+- The packages of the `api-recon` skill came from a third-party mirror, which recent versions of npm refuse. They now come from the official registry.
 - The targets given by an assistant when it creates a task are now the scope of the task. Before, the scanners refused them until the assistant registered them.
 - With an LLM on the same machine, other services of that machine can be a target; only the address and port of the LLM are kept out.
 - When the server crashes, the commands of the agents end with it instead of going on unrecorded.

@@ -25,13 +25,15 @@ Roles are `baseline` (normal comparison), `proof` (proof of the finding), `verif
 
 The prompts take [CyberStrikeAI's guidance for its reporting tool](https://github.com/RuoJi6/CyberStrikeAI/blob/54d56774b8bd285817d16d48b70a4a5e6e0963f7/internal/app/vulnerability_tools.go) as a reference, adapted to optional binding here: there is no required reason for a missing capture. IDs must not be guessed, and nothing should be probed again only to get a capture.
 
-The first line returned is still `finding recorded: <exploration node ID>`; the JSON after it has the standalone finding record `finding_id`, the exploration node `finding_node_id` and a summary of the bindings.
+The first line returned is `finding recorded: <exploration node ID> (exploration node ID; its finding_id is <finding record ID>)`; the JSON after it has the standalone finding record `finding_id`, the exploration node `finding_node_id` and a summary of the bindings.
 
 - `get_finding_traffic(finding_id)` takes the **standalone finding record ID** and returns the ordered list and `version`. With `binding_id`, `side=request|response`, `offset` and `length` it reads in chunks of up to 8192 bytes.
 - `finding_id` of `update_finding_report` **is still the exploration node ID**. The new `evidence_version` takes the version really read; if the evidence changed meanwhile, writing with the old version is refused and the report must be read and generated again.
 - An old report call without a version does not claim to cover existing traffic evidence. After a change in bindings, notes, roles or order, an existing report is flagged as out of date.
 
 With automatic binding on, `add_hint` / `add_task_hint` can store `traffic_refs` in a single hint or in each element of a batch of `hints`. A planner reporting on behalf of someone may pass `evidence_hint_id` to choose the references of a hint of its own task; inherited hints cannot be referenced. The system never guesses a binding from domain, time or browsing records. A failed submission leaves no partial finding and does not trigger the report early.
+
+Inside a task, `get_finding_traffic`, `bind_finding_traffic`, `link_code_alert` and `update_finding` also accept the exploration node ID when no finding of the task has that number as its record ID.
 
 An existing finding without its binding can get it with `bind_finding_traffic(finding_id, traffic_refs)`, without being registered again. `list_findings` / `list_task_findings` / `node_detail` / `get_task_node_detail` return explicit `finding_id` and `finding_node_id`; the old `id` still means the exploration node.
 
