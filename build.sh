@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ARTEX cross-platform release builder.
+# Builds Echis and its release packages.
 #
 # The default mode builds one target and embeds the already-exported frontend.
-# `./build.sh --release` builds and packages all supported desktop/server targets.
+# `./build.sh --release` builds and packages the Linux targets: the commands of the agents need Linux.
 #
 # Environment variables:
 #   ARTEX_TARGET_OS=linux             One target OS in single-target mode.
@@ -32,10 +32,10 @@ usage() {
 Usage:
   ./build.sh                         Build for the current system and architecture
   ./build.sh --target linux/amd64   Build one given target
-  ./build.sh --release               Build and package every supported target
+  ./build.sh --release               Build and package the Linux targets
 
 Options:
-  --release              Build the Linux, macOS and Windows targets and create the zips
+  --release              Build the Linux targets and create the zips
   --target OS/ARCH       Set a single target, such as windows/amd64
   --upx                  Force UPX compression (may break some Linux environments)
   --no-compress          No UPX, only the Go linker's stripping and the zip compression
@@ -46,7 +46,7 @@ ARTEX_TARGETS overrides the list of targets, for example:
 EOF
 }
 
-RELEASE_TARGETS_DEFAULT="linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64"
+RELEASE_TARGETS_DEFAULT="linux/amd64,linux/arm64"
 ARTEX_RELEASE="${ARTEX_RELEASE:-0}"
 ARTEX_COMPRESS="${ARTEX_COMPRESS:-off}"
 ARTEX_PACKAGE="${ARTEX_PACKAGE:-0}"
@@ -183,7 +183,8 @@ package_binary() {
   fi
   cp -R skills "$package_root/"
   cp config.example.json "$package_root/"
-  cp README.md LICENSE "$package_root/"
+  cp README.md README.pt-BR.md LICENSE "$package_root/"
+  [ "$goos" != linux ] || cp echis.apparmor "$package_root/"
   cp web/LICENSE "$package_root/LICENSE-interface"   # the template the interface started from
   (cd "$ARTEX_PACKAGE_DIR" && zip -q -r -9 "$(basename "$archive")" "$(basename "$package_root")")
   rm -rf "$package_root"

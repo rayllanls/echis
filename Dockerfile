@@ -39,7 +39,7 @@ rm -rf /src
 SH
 RUN chmod +x /usr/local/bin/build-tool && mkdir /out
 RUN build-tool ffuf/ffuf v2.3.0 256c1b02499f5f8672af965d4ad7a321d606bc65 . \
-      "-X github.com/ffuf/ffuf/v2/pkg/ffuf.VERSION_APPENDIX=" \
+      "-X github.com/ffuf/ffuf/v2/pkg/ffuf.VERSION=2.3.0 -X github.com/ffuf/ffuf/v2/pkg/ffuf.VERSION_APPENDIX=" \
       golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 golang.org/x/text@v0.45.0
 RUN build-tool gitleaks/gitleaks v8.30.1 83d9cd684c87d95d656c1458ef04895a7f1cbd8e . \
       "-X github.com/zricethezav/gitleaks/v8/version.Version=8.30.1" \
@@ -47,7 +47,7 @@ RUN build-tool gitleaks/gitleaks v8.30.1 83d9cd684c87d95d656c1458ef04895a7f1cbd8
 RUN build-tool projectdiscovery/nuclei v3.11.1 a8c88feb4a1c8e961b7902534ce3af97e9d524a4 ./cmd/nuclei "" \
       golang.org/x/net@v0.65.0 golang.org/x/crypto@v0.62.0 golang.org/x/text@v0.45.0 golang.org/x/mod@v0.44.0 \
       github.com/klauspost/compress@v1.21.0 github.com/go-git/go-git/v5@v5.19.5 google.golang.org/grpc@v1.86.0 \
-      github.com/go-jose/go-jose/v4@v4.1.9
+      github.com/go-jose/go-jose/v4@v4.1.9 github.com/bytedance/sonic@v1.16.0
 
 # John the Ripper "jumbo", which john_crack needs: Debian only has the basic version. On amd64 it uses AVX2
 # and changes to a second program on older processors.
