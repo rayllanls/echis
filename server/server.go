@@ -3922,16 +3922,40 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 404, "no active task")
 		return
 	}
-	findings, _ := t.Store.ListByKind(db.KindFinding, 1000) // findings only (facts are a separate KindFact and stay out of the report)
-	counts := map[string]int{}
-	for _, ty := range []string{"root_domain", "ip", "subdomain", "app", "service", "endpoint"} {
-		ns, _ := s.m.Assets().QueryByType(ty, 100000, 0)
-		if len(ns) > 0 {
-			counts[ty] = len(ns)
+	taskID, err := strconv.ParseInt(t.ID, 10, 64)
+	if err != nil {
+		writeErr(w, 400, "invalid task id")
+		return
+	}
+	// The report goes to the client: only the assets of this task, and a failure to read is an error,
+	// never a report that looks complete.
+	nodes, err := t.Store.ListByKind(db.KindFinding, 1000) // findings only (facts are a separate KindFact and stay out of the report)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	discarded, err := s.m.pg.DiscardedFindingNodes(taskID)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	findings := make([]*db.Node, 0, len(nodes))
+	for _, n := range nodes {
+		if !discarded[n.ID] {
+			findings = append(findings, n)
 		}
 	}
+	counts, err := s.m.Assets().CountsByTypeForTask(taskID)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	title := strings.TrimSpace(t.Name)
+	if title == "" {
+		title = t.Description
+	}
 	md := report.Markdown(report.Input{
-		Title: t.Description, Goal: t.Goal, GeneratedAt: time.Now(),
+		Title: title, Goal: t.Goal, GeneratedAt: time.Now(),
 		AssetCounts: counts, Findings: findings,
 	})
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")

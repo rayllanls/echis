@@ -18,10 +18,10 @@ export const ASSET_INTERCEPT_KIND_OPTIONS: {
   label: string;
   placeholder: string;
 }[] = [
-  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), placeholder: "example.gov.cn" },
+  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), placeholder: "example.com" },
   { value: "exact_ip", label: t("IP (exact)", "IP (exato)"), placeholder: "203.0.113.10" },
   { value: "exact_url", label: t("URL (exact)", "URL (exata)"), placeholder: "https://example.com/login" },
-  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), placeholder: ".gov.cn" },
+  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), placeholder: ".example.com" },
   { value: "fuzzy_ip", label: t("IP (partial)", "IP (parcial)"), placeholder: "203.0.113." },
   { value: "fuzzy_url", label: t("URL (partial)", "URL (parcial)"), placeholder: "/admin" },
   { value: "cidr", label: t("CIDR range", "Rede CIDR"), placeholder: "192.168.0.0/16" },

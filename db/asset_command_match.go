@@ -24,6 +24,10 @@ var (
 	lastOctets  = regexp.MustCompile(`^(\d+\.\d+\.\d+)\.(\d+)-(\d+)$`)
 )
 
+// originHeader is a header that only names another site, as in the tests of CORS and CSRF. The request does
+// not go to it. The global block rules still look at it.
+var originHeader = regexp.MustCompile(`(?i)((?:^|['"\s,\[{])(?:origin|referer)\s*['"\\]*\s*:\s*)['"\\]*[a-z][a-z0-9+.-]*://[^\s'"<>|\\;&]+`)
+
 // commandTargets returns the domains, addresses, networks and URLs written in text.
 func commandTargets(text string) (domains, ips []string, nets []netip.Prefix, urls []string) {
 	addHost := func(h string) {
@@ -106,7 +110,7 @@ func outsideAllowlist(allow []AssetInterceptRule, text string) string {
 	refuse := func(target string) string {
 		return target + " is outside the task allowlist; testing is not allowed"
 	}
-	_, ips, nets, urls := commandTargets(text)
+	_, ips, nets, urls := commandTargets(originHeader.ReplaceAllString(text, "$1"))
 	inURL := map[string]bool{}
 	for _, raw := range urls {
 		u, err := url.Parse(raw)

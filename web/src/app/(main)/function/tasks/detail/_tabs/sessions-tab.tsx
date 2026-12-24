@@ -480,7 +480,9 @@ function WorkerAssetBadge({ assets }: { assets: IntentAsset[] }) {
   );
 }
 
-export function SessionsTab({ taskId }: { taskId: string }) {
+// In a task run by an assistant (external) there is no Main Agent, no Side question and no LLM of Echis:
+// what the assistant does outside an intent goes to the planning session.
+export function SessionsTab({ taskId, external = false }: { taskId: string; external?: boolean }) {
   const approvalFocus = useApprovalFocus({ taskId });
   const [selectedSessionId, setActiveId] = React.useState(MAIN_ID);
   const focusSession = React.useMemo<Session | undefined>(() => {
@@ -511,7 +513,8 @@ export function SessionsTab({ taskId }: { taskId: string }) {
     if (focusSession) setLocatedSession({ taskId, session: focusSession });
   }, [taskId, focusSession]);
   const retainedSession = locatedSession?.taskId === taskId ? locatedSession.session : undefined;
-  const activeId = focusSession?.id ?? selectedSessionId;
+  const wantedId = focusSession?.id ?? selectedSessionId;
+  const activeId = external && !focusSession && wantedId.startsWith("s-main-") ? PLANNER_ID : wantedId;
   // Main-agent conversation segments (newest-first); currentSeg is the writable one.
   const [mainSegs, setMainSegs] = React.useState<{ seq: number; created_at: string }[]>([{ seq: 0, created_at: "" }]);
   const [currentSeg, setCurrentSeg] = React.useState(0);
@@ -1252,11 +1255,13 @@ export function SessionsTab({ taskId }: { taskId: string }) {
   );
 
   const sessions = React.useMemo(() => {
-    const items = [...mainSessions, { ...PLANNER_SESSION, live: plannerLive }, ...workerSessions, SYSTEM_SESSION];
+    const items = external
+      ? [{ ...PLANNER_SESSION, title: t("Assistant · planning", "Assistente · planejamento"), live: plannerLive }, ...workerSessions]
+      : [...mainSessions, { ...PLANNER_SESSION, live: plannerLive }, ...workerSessions, SYSTEM_SESSION];
     const located = focusSession ?? retainedSession;
     if (located && !items.some((s) => s.id === located.id)) items.push(located);
     return items;
-  }, [mainSessions, workerSessions, plannerLive, focusSession, retainedSession]);
+  }, [external, mainSessions, workerSessions, plannerLive, focusSession, retainedSession]);
 
   const grouped = {
     mainagent: sessions.filter((s) => s.role === "mainagent"),
@@ -1267,7 +1272,9 @@ export function SessionsTab({ taskId }: { taskId: string }) {
 
   const active = sessions.find((s) => s.id === activeId) ?? MAIN_SESSION;
   const side = useSideQuestions(
-    active.role === "mainagent"
+    external
+      ? null
+      : active.role === "mainagent"
       ? `/api/tasks/${taskId}/chat`
       : active.role === "worker" && !active.inherited && active.intent_id
         ? `/api/tasks/${taskId}/intents/${active.intent_id}`
@@ -1560,7 +1567,7 @@ export function SessionsTab({ taskId }: { taskId: string }) {
   // What the transcript pane should show for the active session.
   const showLoader = !activeState || (activeState.loading && !activeState.loaded);
   const resolutionForSession = (session: Session): TaskLLMResolution | undefined => {
-    if (!llmResolutions || session.inherited || session.role === "system") return undefined;
+    if (external || !llmResolutions || session.inherited || session.role === "system") return undefined;
     if (session.role === "mainagent") return llmResolutions.mainagent;
     if (session.role === "planner") return llmResolutions.planner;
     return llmResolutions.worker;

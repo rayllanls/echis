@@ -23,10 +23,10 @@ import type { AssetInterceptKind, AssetInterceptRule } from "@/lib/types";
 // ---- kind metadata ----
 
 const KIND_OPTIONS: { value: AssetInterceptKind; label: string; group: string; placeholder: string }[] = [
-  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "example.gov.cn" },
+  { value: "exact_domain", label: t("Domain (exact)", "Domínio (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "example.com" },
   { value: "exact_ip", label: t("IP (exact)", "IP (exato)"), group: t("Exact match", "Correspondência exata"), placeholder: "203.0.113.10" },
-  { value: "exact_url", label: t("URL (exact)", "URL (exata)"), group: t("Exact match", "Correspondência exata"), placeholder: "https://example.gov.cn/login" },
-  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: ".gov.cn" },
+  { value: "exact_url", label: t("URL (exact)", "URL (exata)"), group: t("Exact match", "Correspondência exata"), placeholder: "https://example.com/login" },
+  { value: "fuzzy_domain", label: t("Domain (partial)", "Domínio (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: ".example.com" },
   { value: "fuzzy_ip", label: t("IP (partial)", "IP (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: "203.0.113." },
   { value: "fuzzy_url", label: t("URL (partial)", "URL (parcial)"), group: t("Partial match", "Correspondência parcial"), placeholder: "/admin" },
   { value: "cidr", label: t("CIDR range", "Rede CIDR"), group: t("Network range", "Rede"), placeholder: "192.168.0.0/16" },
@@ -191,7 +191,7 @@ export default function AssetInterceptPage() {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          {t("Exact and partial matching for domains / IPs / URLs, plus CIDR ranges; by default government (.gov / .gov.cn) and education (.edu / .edu.cn) sites are blocked", "Correspondência exata ou parcial de domínio / IP / URL e redes CIDR; por padrão, sites de governo (.gov / .gov.cn) e educação (.edu / .edu.cn) são bloqueados")}
+          {t("Exact and partial matching for domains / IPs / URLs, plus CIDR ranges; by default government (.gov) and education (.edu) sites of any country are blocked", "Correspondência exata ou parcial de domínio / IP / URL e redes CIDR; por padrão, sites de governo (.gov) e educação (.edu) de qualquer país são bloqueados")}
         </p>
         <Button onClick={openNew} size="sm" className="shrink-0">
           <PlusIcon className="h-4 w-4" />

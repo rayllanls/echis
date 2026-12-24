@@ -105,8 +105,9 @@ func NewExternal(ctx context.Context, o ExternalOptions) (*External, error) {
 		}
 	}
 	update := x.updateIntent()
-	own = append(own, update)
-	tools = append(tools, guardPanic(update))
+	correct := x.correctFinding()
+	own = append(own, update, correct)
+	tools = append(tools, guardPanic(update), guardPanic(correct))
 	for _, t := range own {
 		x.domain[t.Name()] = true
 	}
@@ -208,6 +209,40 @@ func (x *External) updateIntent() actool.CoreTool {
 				x.linkTo(0)
 			}
 			return actool.Text(fmt.Sprintf("intent %d is now %s", id, a.State)), nil
+		})
+}
+
+func (x *External) correctFinding() actool.CoreTool {
+	return x.ts.writeExpTool("update_finding",
+		"Corrects a finding of this task that you recorded with report_finding, when you learn that something in it is wrong or incomplete. Send only what changes; each field replaces the old text.",
+		obj(map[string]any{
+			"finding_id": map[string]any{"description": "finding_id returned by report_finding"}, // text there; models also send it as a number
+			"name":       str("Finding name"), "vulnclass": str("Vulnerability class"),
+			"severity": map[string]any{"type": "string", "enum": []string{"critical", "high", "medium", "low"}},
+			"summary":  str("Finding summary"), "evidence": str("Evidence/PoC text, complete"),
+		}, "finding_id"),
+		func(ctx context.Context, in json.RawMessage) (actool.Result, error) {
+			var a struct {
+				FindingID                                    json.RawMessage `json:"finding_id"`
+				Name, VulnClass, Severity, Summary, Evidence *string
+			}
+			if err := json.Unmarshal(in, &a); err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			c := db.FindingChange{Name: a.Name, VulnClass: a.VulnClass, Severity: a.Severity, Summary: a.Summary, Evidence: a.Evidence}
+			if c == (db.FindingChange{}) {
+				return actool.Errorf("Nothing to change: send name, vulnclass, severity, summary or evidence"), nil
+			}
+			for name, v := range map[string]*string{"vulnclass": a.VulnClass, "summary": a.Summary} {
+				if v != nil && strings.TrimSpace(*v) == "" {
+					return actool.Errorf(name + " cannot be empty"), nil
+				}
+			}
+			id := pid(a.FindingID)
+			if err := x.opts.Store.CorrectFinding(ctx, x.opts.TaskID, id, c); err != nil {
+				return actool.Errorf(err.Error()), nil
+			}
+			return actool.Text(fmt.Sprintf("finding %d corrected", id)), nil
 		})
 }
 
@@ -321,7 +356,7 @@ Rules:
 Method:
 1. Read the state below. If the goal has several parts, split it with set_goals. Record the targets with insert_assets, which nuclei_scan and ffuf_fuzz require.
 2. Create the directions to explore with add_intent. For each one: update_intent running, test, write the results, update_intent done.
-3. Write as you discover: record_fact for conclusions, including the negative ones; insert_assets for hosts, services and endpoints; report_finding only for what you really triggered, with the request/response or the output as evidence. Pass intent_id.
+3. Write as you discover: record_fact for conclusions, including the negative ones; insert_assets for hosts, services and endpoints; report_finding only for what you really triggered, with the request/response or the output as evidence. Pass intent_id. If you later see that a finding is wrong or incomplete, correct it with update_finding instead of recording another one.
 4. When the evidence proves a goal, use prove_goal. The task ends when all of them are proven, so write everything first. If nothing else can be done and a goal was not reached, tell the person; do not mark it as met.
 
 Files go to the folder of the task, ` + x.dir + `, where the commands already start. Long commands: use run_in_background and read them with TaskOutput.` +

@@ -42,7 +42,7 @@ function toolInput(raw: string): string {
 
 // truncate clips a string to maxLen characters.
 function truncate(s: string, maxLen: number): string {
-  const first = s.split("\n")[0]; // single-line preview
+  const first = s.replace(/\s+/g, " ").trim(); // single-line preview
   if (first.length <= maxLen) return first;
   return first.slice(0, maxLen) + "…";
 }

@@ -14,6 +14,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - `wstg-checklist` skill: tracks which tests of the OWASP Web Security Testing Guide were done, were not done or do not apply.
 - `nuclei_scan` and `ffuf_fuzz` tools: Nuclei and ffuf with the target checked against the scope of the task and limits of speed and time. The `web-fuzzing` skill brings three small wordlists from SecLists.
 - Tasks run by Claude Code, Codex, OpenCode or another assistant through MCP, with the account it already has and no API key in Echis. The assistant uses the tools of the agents, with the same isolation, blocking rules, approvals and records. Settings and token in System → LLM.
+- An assistant can correct a finding it recorded (`update_finding`): text, severity and evidence, in the list and in the graph.
 - System → Wordlists: SecLists 2026.2 and rockyou with one click, with the size shown, integrity check and removal. The agents use them in `ffuf_fuzz` and in their commands.
 - Optional tools, off until you turn them on in System → Tools: `hydra_login` (at most 5 passwords per account every 30 minutes), `john_crack` and `sqlmap_test` (only detects the injection).
 - Local models without an API key: Ollama, LM Studio, vLLM and others on this machine or on the local network. The connection test warns when the Ollama model cannot call tools or was loaded with a small context.
@@ -43,6 +44,12 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - With an LLM on the same machine, other services of that machine can be a target; only the address and port of the LLM are kept out.
 - When the server crashes, the commands of the agents end with it instead of going on unrecorded.
 - The error of a scanner now shows its cause instead of only the end of its help.
+- The report of a task counts only the assets of that task, not of the whole database, uses the name of the task as title and leaves out the findings marked as false positive, ignored or duplicate.
+- Live updates of the interface work on any address and port. Before, they always went to port 8787.
+- In a task with an allowlist, the address in an `Origin` or `Referer` header no longer blocks the command: it is not where the request goes.
+- An IP address is no longer registered as a root domain.
+- In a task run by an assistant, the page no longer offers what only the Agents of Echis do.
+- Findings show the name of the task, the tool execution list shows the arguments in one line, and the asset coverage map follows the dark theme.
 
 ### Removed
 

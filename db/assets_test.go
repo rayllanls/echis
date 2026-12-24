@@ -1126,3 +1126,18 @@ func TestQueryDSLInScopeMembership(t *testing.T) {
 		t.Fatalf("taskID<=0 should fall back to global and include out-of-scope asset %d", outIDs[0])
 	}
 }
+
+// The address of a service is not a domain: it must not show up among the root domains.
+func TestServiceOnAddressHasNoRootDomain(t *testing.T) {
+	d, assets, _ := testSetup(t)
+	defer d.Close()
+	id, err := assets.UpsertHTTPService(UpsertHTTPServiceReq{URL: "http://198.51.100.23:3000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer deleteAsset(d, id)
+	var n int
+	if err := d.QueryRow(`SELECT count(*) FROM assets WHERE type='root_domain' AND domain='198.51.100.23'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("root domains = %d, %v", n, err)
+	}
+}

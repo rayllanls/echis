@@ -267,7 +267,7 @@ export function FindingsTable({
                       className="inline-flex max-w-full items-center gap-1 text-primary hover:underline"
                       title={f.task_description}
                     >
-                      <span className="truncate">{f.task_description}</span>
+                      <span className="truncate">{f.task_name || f.task_description}</span>
                       <ArrowUpRightIcon className="size-3 shrink-0" />
                     </Link>
                   ) : (

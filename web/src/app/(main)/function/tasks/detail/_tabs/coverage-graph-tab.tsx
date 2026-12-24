@@ -28,6 +28,7 @@ import {
 import { api } from "@/lib/api";
 import type { CoverageAssetRef, CoverageAssetRefs, CoverageGraphEdge, CoverageGraphNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
 // Children of the same type shown by default under each parent node; the rest are folded and "Show
 // more" brings this many each time.
@@ -247,16 +248,16 @@ const nd = (d: unknown) => d as G6NodeDatum;
 
 // Tested = solid highlight; in scope but untested = gray; out of scope/folded = lighter gray + dashed
 // stroke.
-function nodeFill(d: G6NodeDatum): string {
-  if (d.fold) return "#f1f5f9";
-  if (!d.inScope) return "#e2e8f0";
+function nodeFill(d: G6NodeDatum, dark: boolean): string {
+  if (d.fold) return dark ? "#1e293b" : "#f1f5f9";
+  if (!d.inScope) return dark ? "#334155" : "#e2e8f0";
   if (d.tested) return kindMeta[d.kind].hex;
-  return "#94a3b8";
+  return dark ? "#64748b" : "#94a3b8";
 }
-function nodeStroke(d: G6NodeDatum): string {
-  if (d.fold || !d.inScope) return "#94a3b8";
-  if (d.tested) return "#0f766e";
-  return "#64748b";
+function nodeStroke(d: G6NodeDatum, dark: boolean): string {
+  if (d.fold || !d.inScope) return dark ? "#64748b" : "#94a3b8";
+  if (d.tested) return dark ? "#2dd4bf" : "#0f766e";
+  return dark ? "#94a3b8" : "#64748b";
 }
 
 // ---------------------------------------------------------------------------
@@ -482,6 +483,8 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
     edges: [],
   });
 
+  const dark = usePreferencesStore((s) => s.resolvedThemeMode) === "dark";
+
   const fetchGraph = React.useCallback(() => {
     setLoading(true);
     api
@@ -540,7 +543,7 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
     });
   }, []);
 
-  // Create the graph (once). The dynamic import avoids the window dependency during SSR/static export.
+  // Create the graph (again only when the theme changes: its colors are drawn on a canvas). The dynamic import avoids the window dependency during SSR/static export.
   React.useEffect(() => {
     let destroyed = false;
     let graph: G6Graph | null = null;
@@ -551,12 +554,12 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
         container: containerRef.current,
         autoResize: true,
         autoFit: "view",
-        background: "#f0f2f7",
+        background: dark ? "#0a0a0a" : "#f0f2f7",
         node: {
           style: {
             size: (d: unknown) => nd(d).size,
-            fill: (d: unknown) => nodeFill(nd(d)),
-            stroke: (d: unknown) => nodeStroke(nd(d)),
+            fill: (d: unknown) => nodeFill(nd(d), dark),
+            stroke: (d: unknown) => nodeStroke(nd(d), dark),
             lineWidth: (d: unknown) => (nd(d).fold || !nd(d).inScope ? 1 : 1.5),
             lineDash: (d: unknown) => (nd(d).fold || !nd(d).inScope ? [3, 3] : [0]),
             iconSrc: (d: unknown) => (nd(d).fold ? FOLD_ICON : KIND_ICON[nd(d).kind]),
@@ -565,15 +568,15 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
             labelText: (d: unknown) => nd(d).lbl,
             labelFontSize: 10,
             labelPlacement: "bottom",
-            labelFill: "#475569",
+            labelFill: dark ? "#cbd5e1" : "#475569",
             labelBackground: true,
-            labelBackgroundFill: "rgba(255,255,255,0.75)",
+            labelBackgroundFill: dark ? "rgba(10,10,10,0.75)" : "rgba(255,255,255,0.75)",
             labelBackgroundRadius: 3,
             labelPadding: [1, 3],
           },
         },
         edge: {
-          style: { stroke: "#cbd5e1", lineWidth: 1, endArrow: false },
+          style: { stroke: dark ? "#475569" : "#cbd5e1", lineWidth: 1, endArrow: false },
         },
         layout: {
           type: "d3-force",
@@ -618,7 +621,7 @@ function GraphInner({ taskId, coverageEnabled = true }: { taskId: string; covera
       graph?.destroy();
       graphRef.current = null;
     };
-  }, [applyData]);
+  }, [applyData, dark]);
 
   // The visible set changed → feed the data again + lay out. sig is only the trigger (applyData reads
   // gDataRef).

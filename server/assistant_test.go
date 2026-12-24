@@ -232,6 +232,56 @@ func TestAssistantRunsTask(t *testing.T) {
 		t.Fatalf("steps linked to the intent = %d, %v", linked, err)
 	}
 
+	// A finding can be corrected, in the list and in the graph, but not the one of another task.
+	reported := c.ok("report_finding", arg(map[string]any{"vulnclass": "IDOR", "name": "Orders", "severity": "high", "summary": "first text", "evidence": "GET /1"}))
+	var finding struct {
+		ID   string `json:"finding_id"`
+		Node string `json:"finding_node_id"`
+	}
+	if _, raw, _ := strings.Cut(reported, "\n"); json.Unmarshal([]byte(raw), &finding) != nil || finding.ID == "" {
+		t.Fatal(reported)
+	}
+	c.ok("update_finding", arg(map[string]any{"finding_id": finding.ID, "severity": "low", "evidence": "GET /1 and /2"}))
+	findingID, _ := strconv.ParseInt(finding.ID, 10, 64)
+	if f, err := s.m.pg.GetFinding(findingID); err != nil || f.Severity != "low" || f.Evidence != "GET /1 and /2" || f.Summary != "first text" || f.Name != "Orders" {
+		t.Fatalf("corrected finding = %+v, %v", f, err)
+	}
+	nodeID, _ := strconv.ParseInt(finding.Node, 10, 64)
+	var severity, poc, summary string
+	if err := s.m.pg.QueryRow(`SELECT payload->>'severity', payload->'evidence'->>'poc', payload->>'summary' FROM exploration_nodes WHERE id=$1`, nodeID).
+		Scan(&severity, &poc, &summary); err != nil || severity != "low" || poc != "GET /1 and /2" || summary != "first text" {
+		t.Fatalf("node = %s %s %s %v", severity, poc, summary, err)
+	}
+	c.refused("Nothing to change", "update_finding", arg(map[string]any{"finding_id": findingID}))
+	c.refused("cannot be empty", "update_finding", arg(map[string]any{"finding_id": finding.ID, "summary": " "}))
+	other, _ := c.newTask(s)
+	c.refused("no finding", "update_finding", map[string]any{assistantTaskArg: other, "finding_id": finding.ID, "summary": "x"})
+
+	// The report of a task has its name, its assets and only the findings that were not discarded.
+	reportOf := func(id string) string {
+		rec := httptest.NewRecorder()
+		s.getReport(rec, httptest.NewRequest("GET", "/api/report?task="+id, nil))
+		if rec.Code != 200 {
+			t.Fatalf("report = %d %s", rec.Code, rec.Body)
+		}
+		return rec.Body.String()
+	}
+	c.ok("insert_assets", map[string]any{assistantTaskArg: other, "assets": []map[string]any{{"type": "service", "url": "http://10.9.8.7:8080", "ip": "10.9.8.7", "port": 8080}}})
+	if md := reportOf(other); !strings.Contains(md, "service 2") {
+		t.Fatalf("assets of the task are missing: %s", md)
+	}
+	if md := reportOf(id); !strings.Contains(md, "service 1") || !strings.Contains(md, "[LOW] Orders") || (task.Name != "" && !strings.Contains(md, "— "+task.Name+"\n")) {
+		t.Fatalf("report = %s", md)
+	}
+	for status, listed := range map[string]bool{db.FindingFalsePositive: false, db.FindingIgnored: false, db.FindingDuplicate: false, db.FindingConfirmed: true, db.FindingRiskAccepted: true} {
+		if _, err := s.m.pg.SetFindingStatus(findingID, status); err != nil {
+			t.Fatal(err)
+		}
+		if md := reportOf(id); strings.Contains(md, "Orders") != listed {
+			t.Fatalf("finding %s in the report: want %v", status, listed)
+		}
+	}
+
 	// Pausing stops what was left in the background, and only the person resumes.
 	c.ok("Bash", arg(map[string]any{"command": "sleep 300", "run_in_background": true}))
 	x, err := s.assistantFor(task)
