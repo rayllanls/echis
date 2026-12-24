@@ -80,8 +80,9 @@ docker compose up -d
 Se não houver imagem publicada, o Compose gera uma a partir desta pasta, o que leva alguns minutos. Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`.
 
 - A página só responde nesta máquina. Para usar de outras, veja [Abrir para a rede](#abrir-para-a-rede).
+- No Windows, clone dentro do WSL (como em `~/echis`), e não em `/mnt/c`, onde a leitura dos arquivos é bem mais lenta.
 - Dentro do container, `localhost` é o próprio container. Para testar algo que roda no host, use `host.docker.internal`; o serviço precisa escutar além do localhost.
-- Os arquivos das tarefas ficam em `data/`; o banco e a chave dos logins ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
+- Os arquivos das tarefas ficam em `data/`; o banco, a chave dos logins e os repositórios clonados pela análise de código ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
 - Os comandos dos agentes dividem o container com o Echis. Para qualquer uso além de um laboratório descartável, ligue o [isolamento dos comandos](#isolamento-dos-comandos).
 - Para atualizar: `git pull`, `docker compose pull` e `docker compose up -d`.
 

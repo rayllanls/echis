@@ -144,6 +144,9 @@ COPY skills/ /app/skills/
 COPY LICENSE /app/LICENSE
 COPY web/LICENSE /app/LICENSE-interface
 # data/ has the files of the tasks. The login key stays out of it, because the panel lists that folder.
+# data/ can be on a disk where the files belong to the user of the host (such as a Windows one): without
+# this, git refuses the repositories that the agents clone there.
+RUN git config --system safe.directory '*'
 ENV ECHIS_KEY_DIR=/app/keys
 RUN mkdir -m 700 /app/keys
 VOLUME ["/app/data", "/app/keys"]

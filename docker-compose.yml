@@ -22,7 +22,9 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      ECHIS_PG_DSN: postgres://${POSTGRES_USER:-echis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-echis}?sslmode=disable
+      # The password goes apart: inside the address, characters such as @ would break it.
+      ECHIS_PG_DSN: postgres://${POSTGRES_USER:-echis}@postgres:5432/${POSTGRES_DB:-echis}?sslmode=disable
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # The ARTEX_* names are those of a .env made up to 0.1.1.
@@ -40,6 +42,9 @@ services:
       # The files of the tasks, in data/ of this folder: they can be seen and backed up on the host and
       # survive recreating the container.
       - ./data:/app/data
+      # The repositories that the code analysis clones stay inside Docker: on a Windows disk, Git refuses
+      # them and reading thousands of files is slow.
+      - clones:/app/data/code/clones
       # The key of the logins, so that recreating the container does not end the sessions.
       - keys:/app/keys
       # Mount the project's skills in the container (over the image's /app/skills); the container
@@ -53,3 +58,4 @@ services:
 volumes:
   pgdata:
   keys:
+  clones:

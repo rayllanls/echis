@@ -49,6 +49,8 @@ jobs:
       - name: Build
         run: |
           cp .env.example .env
+          # Characters that would break the address of the database if pasted into it.
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD='p@ss/w#rd %z@'|" .env
           docker compose build
       - name: Start as it comes, without the isolation
         run: |

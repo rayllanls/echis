@@ -6,6 +6,15 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-24
+
+### Fixed
+
+- Any password works for the database in Docker. With characters such as `@` or `/`, Echis looked for the database at a wrong address, kept restarting and the page did not open. `./install.sh` and `./reset-password.sh` accept them too.
+- An invalid database address no longer shows its password in the log.
+- In Docker, the repositories that the code analysis clones now stay in a volume, and no longer in `data/` on the host. Analyses made before still list their alerts, but without the lines of code: run them again to see those.
+- Code analysis and the agents can use Git when `data/` belongs to another user, such as in a copy of Echis on a Windows disk (`/mnt/c`). Git refused the repository with "detected dubious ownership".
+
 ## [0.1.2] - 2026-12-24
 
 ### Changed

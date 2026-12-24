@@ -136,7 +136,7 @@ func SkillDir() string {
 // DSN came from (for startup logging).
 func PostgresDSN() (dsn, source string, err error) {
 	if v := strings.TrimSpace(Secret("ECHIS_PG_DSN")); v != "" {
-		return v, "Environment variable ECHIS_PG_DSN", nil
+		return withPassword(v), "Environment variable ECHIS_PG_DSN", nil
 	}
 	db := Load().Database
 	if d := strings.TrimSpace(db.DSN); d != "" {
@@ -146,6 +146,21 @@ func PostgresDSN() (dsn, source string, err error) {
 		return db.buildDSN(), "Configuration file " + Path() + " (database section)", nil
 	}
 	return "", "", fmt.Errorf("No database configuration found: the ECHIS_PG_DSN environment variable is not set and the file %s has no database section (dsn, or host/user/dbname). Create the file or set the variable and try again", Path())
+}
+
+// withPassword adds POSTGRES_PASSWORD to a connection string without a password. Docker Compose sends
+// it apart because it cannot encode it: pasted into the string, an "@" or a "/" would change the address.
+func withPassword(dsn string) string {
+	password := Secret("POSTGRES_PASSWORD")
+	u, err := url.Parse(dsn)
+	if password == "" || err != nil || u.User == nil {
+		return dsn
+	}
+	if _, has := u.User.Password(); has {
+		return dsn
+	}
+	u.User = url.UserPassword(u.User.Username(), password)
+	return u.String()
 }
 
 func (d Database) buildDSN() string {
@@ -181,7 +196,7 @@ func (d Database) buildDSN() string {
 func Redact(dsn string) string {
 	u, err := url.Parse(dsn)
 	if err != nil {
-		return dsn
+		return "invalid address: does the password have characters that must be encoded, such as / or %?"
 	}
 	if u.User != nil {
 		if _, hasPw := u.User.Password(); hasPw {

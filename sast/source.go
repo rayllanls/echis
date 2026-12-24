@@ -130,13 +130,15 @@ func Clone(ctx context.Context, address, dest, home string) (commit string, err 
 	return git(ctx, home, "-C", dest, "rev-parse", "HEAD")
 }
 
+// git accepts folders of another owner (safe.directory): in Docker, data/ can be on a disk where every
+// file belongs to the user of the host, such as a Windows one, and Git would refuse the copy it just made.
 func git(ctx context.Context, home string, args ...string) (string, error) {
 	path, err := exec.LookPath("git")
 	if err != nil {
 		return "", errors.New("git is not installed")
 	}
 	out, errOut := &limitedBuffer{limit: 1 << 20}, &limitedBuffer{limit: 1 << 20}
-	cmd := exec.CommandContext(ctx, path, append([]string{"-c", "core.hooksPath=/dev/null", "-c", "credential.helper="}, args...)...)
+	cmd := exec.CommandContext(ctx, path, append([]string{"-c", "core.hooksPath=/dev/null", "-c", "credential.helper=", "-c", "safe.directory=*"}, args...)...)
 	cmd.Env = Env(home, "GIT_TERMINAL_PROMPT=0", "GIT_ALLOW_PROTOCOL=https", "GIT_LFS_SKIP_SMUDGE=1")
 	cmd.Stdout, cmd.Stderr = out, errOut
 	isolate(cmd)

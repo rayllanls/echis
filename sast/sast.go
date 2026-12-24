@@ -226,9 +226,11 @@ func execute(ctx context.Context, opt Options, env []string, name string, args .
 	errOut := &limitedBuffer{limit: 1 << 20}
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir = opt.WorkDir
-	// Scanners may call Git inside the untrusted tree; its settings must not run commands.
-	cmd.Env = Env(opt.CacheDir, append(env, "GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=false",
-		"GIT_CONFIG_KEY_1=core.hooksPath", "GIT_CONFIG_VALUE_1=/dev/null")...)
+	// Scanners may call Git inside the untrusted tree; its settings must not run commands. The tree may
+	// have another owner (see git), hence safe.directory.
+	cmd.Env = Env(opt.CacheDir, append(env, "GIT_CONFIG_COUNT=3", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=false",
+		"GIT_CONFIG_KEY_1=core.hooksPath", "GIT_CONFIG_VALUE_1=/dev/null",
+		"GIT_CONFIG_KEY_2=safe.directory", "GIT_CONFIG_VALUE_2=*")...)
 	cmd.Stdout, cmd.Stderr = out, errOut
 	isolate(cmd)
 	cmd.WaitDelay = 5 * time.Second

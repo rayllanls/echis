@@ -47,6 +47,16 @@ apparmor_profile(){
   sudo apparmor_parser -r /etc/apparmor.d/echis
 }
 
+# set_env NAME VALUE writes to .env between single quotes, so that Compose does not interpret the value.
+set_env(){
+  case "$2" in *"'"*) die "$1 cannot have a single quote (')" ;; esac
+  NAME="$1" VALUE="$2" awk '
+    index($0, ENVIRON["NAME"] "=") == 1 { print ENVIRON["NAME"] "=\047" ENVIRON["VALUE"] "\047"; next } { print }' .env > .env.new
+  cat .env.new > .env && rm -f .env.new
+}
+# json TEXT escapes it for a string of config.json.
+json(){ printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+
 # ── 1) Everything in Docker ─────────────────────
 install_docker(){
   ensure_docker
@@ -55,9 +65,8 @@ install_docker(){
     local pw key
     pw="$(ask 'Postgres password (Enter for a random one)' "$(rand)")"
     key="$(ask 'ANTHROPIC_API_KEY (optional, can be set later in the UI)' '')"
-    sed -i.bak "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${pw}|" .env
-    sed -i.bak "s|^ANTHROPIC_API_KEY=.*|ANTHROPIC_API_KEY=${key}|" .env
-    rm -f .env.bak
+    set_env POSTGRES_PASSWORD "$pw"
+    set_env ANTHROPIC_API_KEY "$key"
     ok ".env created (POSTGRES_PASSWORD is set)"
   else
     info "Using the existing .env"
@@ -104,7 +113,7 @@ install_local(){
     "host": "${DB_HOST}",
     "port": ${DB_PORT},
     "user": "${DB_USER}",
-    "password": "${DB_PASS}",
+    "password": "$(json "$DB_PASS")",
     "dbname": "${DB_NAME}",
     "sslmode": "${DB_SSL}"
   }

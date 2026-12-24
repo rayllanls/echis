@@ -80,8 +80,9 @@ docker compose up -d
 If there is no published image, Compose builds it from this folder, which takes a few minutes. Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`.
 
 - The page only answers on this machine. To use it from others, see [Open it to the network](#open-it-to-the-network).
+- On Windows, clone it inside WSL (such as `~/echis`) and not in `/mnt/c`, where reading files is much slower.
 - Inside the container, `localhost` is the container itself. To test something that runs on the host, use `host.docker.internal`, and the service must listen beyond localhost.
-- The files of the tasks are in `data/`; the database and the login key are in Docker volumes. `docker compose down -v` deletes the volumes.
+- The files of the tasks are in `data/`; the database, the login key and the repositories cloned by the code analysis are in Docker volumes. `docker compose down -v` deletes the volumes.
 - The commands of the agents share the container with Echis. For anything beyond a disposable lab, turn on the [command isolation](#command-isolation).
 - To update: `git pull`, `docker compose pull` and `docker compose up -d`.
 

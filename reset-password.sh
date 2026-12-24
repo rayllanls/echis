@@ -204,10 +204,16 @@ else
   fi
 
   # psql credentials in the container: command line, then POSTGRES_* from .env, then the compose default (echis)
-  if [[ -f .env ]]; then
-    # shellcheck disable=SC1091
-    set -a; . ./.env; set +a
-  fi
+  # .env is read, not run: a password with $ or & is not a command.
+  env_value() {
+    [[ -f .env ]] || return 0
+    local v; v="$(sed -n "s/^$1=//p" .env | tail -1 | tr -d '\r')"
+    case "$v" in \'*\'|\"*\") v="${v:1:${#v}-2}" ;; esac
+    printf '%s' "$v"
+  }
+  POSTGRES_USER="${POSTGRES_USER:-$(env_value POSTGRES_USER)}"
+  POSTGRES_DB="${POSTGRES_DB:-$(env_value POSTGRES_DB)}"
+  POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(env_value POSTGRES_PASSWORD)}"
   DUSER="${USER:-${POSTGRES_USER:-echis}}"
   DNAME="${DBNAME:-${POSTGRES_DB:-echis}}"
   [[ -n "$DBPASS" ]] && export PGPASSWORD="$DBPASS"
