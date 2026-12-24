@@ -4,6 +4,7 @@ config.json
 jwt.key
 .env
 dist
+screenshots
 artex.*
 web/.next
 web/out

@@ -30,6 +30,21 @@ Also included: traffic recording as evidence, command interception rules with ap
 
 **Task scope guides the agents but does not block the network.** What blocks is the allowlist of the task: see [Network blocking](#network-blocking).
 
+## Screenshots
+
+A run against a local OWASP Juice Shop. More in [screenshots/](screenshots/).
+
+<table>
+<tr>
+<td width="50%"><a href="screenshots/graph.webp"><img src="screenshots/graph.webp" alt="Exploration graph: directions tested, findings and goals"></a><br>Exploration graph: directions tested, findings and goals</td>
+<td width="50%"><a href="screenshots/findings.webp"><img src="screenshots/findings.webp" alt="Findings with severity, status and retest"></a><br>Findings with severity, status and retest</td>
+</tr>
+<tr>
+<td width="50%"><a href="screenshots/code.webp"><img src="screenshots/code.webp" alt="Code analysis (SAST)"></a><br>Code analysis (SAST)</td>
+<td width="50%"><a href="screenshots/report.webp"><img src="screenshots/report.webp" alt="Task report"></a><br>Task report</td>
+</tr>
+</table>
+
 ## Without an API key: Claude Code, Codex and other assistants
 
 There are two ways to give Echis a model:

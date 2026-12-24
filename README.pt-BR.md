@@ -30,6 +30,21 @@ Também inclui: gravação de tráfego como evidência, regras de interceptaçã
 
 **O escopo da tarefa orienta os agentes, mas não bloqueia a rede.** Quem bloqueia é a allowlist da tarefa: veja [Bloqueio de rede](#bloqueio-de-rede).
 
+## Telas
+
+Uma execução contra um OWASP Juice Shop local. Mais em [screenshots/pt-br/](screenshots/pt-br/).
+
+<table>
+<tr>
+<td width="50%"><a href="screenshots/pt-br/graph.webp"><img src="screenshots/pt-br/graph.webp" alt="Grafo de exploração: caminhos testados, findings e objetivos"></a><br>Grafo de exploração: caminhos testados, findings e objetivos</td>
+<td width="50%"><a href="screenshots/pt-br/findings.webp"><img src="screenshots/pt-br/findings.webp" alt="Findings com severidade, status e retest"></a><br>Findings com severidade, status e retest</td>
+</tr>
+<tr>
+<td width="50%"><a href="screenshots/pt-br/code.webp"><img src="screenshots/pt-br/code.webp" alt="Análise de código (SAST)"></a><br>Análise de código (SAST)</td>
+<td width="50%"><a href="screenshots/pt-br/report.webp"><img src="screenshots/pt-br/report.webp" alt="Relatório da tarefa"></a><br>Relatório da tarefa</td>
+</tr>
+</table>
+
 ## Sem API key: Claude Code, Codex e outros assistentes
 
 Há duas formas de dar um modelo ao Echis:
