@@ -6,6 +6,10 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+First version of Echis.
+
 ### Added
 
 - Interface in English (default) and Portuguese, with a language selector. Messages from the server, reports and notifications follow it too.
@@ -19,7 +23,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Optional tools, off until you turn them on in System → Tools: `hydra_login` (at most 5 passwords per account every 30 minutes), `john_crack` and `sqlmap_test` (only detects the injection).
 - Local models without an API key: Ollama, LM Studio, vLLM and others on this machine or on the local network. The connection test warns when the Ollama model cannot call tools or was loaded with a small context.
 - MCP server to look up tasks and findings (`adapters/mcp`), with instructions for Claude Code, Codex, OpenCode and Antigravity. The password can stay in a file, out of the settings of the assistant.
-- Docker image of Echis, built from this folder by `docker compose up -d`, with the tools of the agents, John the Ripper "jumbo" and the browser. The page only answers on the same machine unless `ECHIS_BIND` says otherwise.
+- Docker image of Echis, for x86-64 and ARM, with the tools of the agents, John the Ripper "jumbo" and the browser. The page only answers on the same machine unless `ECHIS_BIND` says otherwise.
 
 ### Changed
 
@@ -48,7 +52,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Signing in and changing the password accept 10 attempts per minute from each address. New passwords need at least 8 characters.
 - Changing the password ends the other sessions. Before, they went on for up to 7 days.
 - The first password can only be set once even when two people try at the same moment, and only from a page opened by IP address or local name.
-- The page cannot be shown inside another site.
+- The page cannot be shown inside another site, and `/api/health` only tells the version to who is signed in.
 - The Docker image has Gitleaks, Nuclei and ffuf built from the source of their latest releases with current libraries, because the ready-made files carry known flaws.
 - `echis.apparmor`: lets Ubuntu 24.04 and later make the isolated area for Echis only, without turning off the protection of the whole system.
 - Fixed versions of the Go libraries for HTTP and compression, in which known vulnerabilities affected the server.

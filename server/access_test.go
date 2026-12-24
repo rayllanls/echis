@@ -169,3 +169,10 @@ func TestPasswordGuessing(t *testing.T) {
 		t.Error("the wait is not one minute")
 	}
 }
+
+func TestVersionNeedsLogin(t *testing.T) {
+	_, do := accessServer(t)
+	if w := do("GET", "/api/health", "", nil); w.Code != 200 || strings.Contains(w.Body.String(), "version") {
+		t.Fatalf("without a login: %d %s", w.Code, w.Body)
+	}
+}

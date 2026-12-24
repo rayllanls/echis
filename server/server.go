@@ -983,7 +983,12 @@ func (s *Server) Handler() http.Handler {
 // --- handlers ---
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]any{"ok": true, "service": "artex", "version": BuildVersion})
+	out := map[string]any{"ok": true, "service": "echis"}
+	// The version tells a stranger which known flaws to try, so it needs a login.
+	if valid, err := s.validSession(extractToken(r)); err == nil && valid {
+		out["version"] = BuildVersion
+	}
+	writeJSON(w, 200, out)
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {

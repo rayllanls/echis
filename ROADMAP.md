@@ -16,7 +16,7 @@ O Echis é derivado do ARTEX e distribuído sob AGPL-3.0.
 ## 1. Base
 - [x] **BASE-01 · Compilar e testar o servidor em Go.** Compila e roda (Kali no WSL2, PostgreSQL 18). Todos os testes passam. As telas foram conferidas com uma tarefa real, conduzida pelo Claude Code em um alvo de teste local.
 - [x] **BASE-02 · Inglês como padrão, português como opção.** Código, comentários, scripts, documentos, mensagens, prompts, skills e dados da demonstração estão em inglês, e `locale/catalog.json` traz o português. O chinês saiu do projeto.
-- [ ] **BASE-03 · Publicar imagem própria.** O `Dockerfile` gera a imagem a partir do código e o `docker-compose.yml` já aponta para `ghcr.io/rayllanls/echis`. Conferida nesta máquina (amd64): instalação do zero, isolamento e bloqueio de rede dentro do container, scanners, navegador e uma tarefa completa. Falta publicar, o que depende de confirmação, e conferir em ARM e no Docker Desktop.
+- [ ] **BASE-03 · Publicar imagem própria.** O `Dockerfile` gera a imagem a partir do código e o `docker-compose.yml` já aponta para `ghcr.io/rayllanls/echis`. Conferida nesta máquina: instalação do zero, isolamento e bloqueio de rede dentro do container, scanners, navegador e uma tarefa completa. A cada mudança, o GitHub a testa no Ubuntu 24.04, em x86-64 e ARM. É publicada pelo `release.yml` a cada versão. Falta conferir no Docker Desktop.
 - [ ] **BASE-04 · Versões próprias do Echis.** Depois disso, apontar a atualização para o repositório do Echis e reativá-la (`selfupdate/github.go` e `web/src/lib/updates.ts`).
 - [x] **BASE-05 · Corrigir a tela de notificações no modo demonstração**, que quebrava porque faltavam os dados de exemplo dela.
 

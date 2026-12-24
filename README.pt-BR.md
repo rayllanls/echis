@@ -64,7 +64,7 @@ O assistente usa as mesmas ferramentas dos agentes, então o isolamento dos coma
 
 ## Estado do projeto
 
-Em fase inicial. A interface está em inglês (padrão) e português; as mensagens do servidor, os relatórios e as notificações seguem o idioma escolhido. O projeto é compilado e testado no Kali Linux, no WSL2, direto e com Docker. Docker Desktop e máquinas ARM ainda não foram testados.
+Em fase inicial. A interface está em inglês (padrão) e português; as mensagens do servidor, os relatórios e as notificações seguem o idioma escolhido. O projeto é compilado e testado no Kali Linux, no WSL2, direto e com Docker, e a imagem também é testada no Ubuntu 24.04, em máquinas x86-64 e ARM. O Docker Desktop ainda não foi testado.
 
 ## Instalar com Docker
 
@@ -84,7 +84,7 @@ Se não houver imagem publicada, o Compose gera uma a partir desta pasta, o que 
 - Dentro do container, `localhost` é o próprio container. Para testar algo que roda no host, use `host.docker.internal`; o serviço precisa escutar além do localhost.
 - Os arquivos das tarefas ficam em `data/`; o banco e a chave dos logins ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
 - Para isolar os comandos dos agentes, o Echis precisa de permissões que o Docker retira por padrão, então o `docker-compose.yml` desliga três proteções do container (seccomp, AppArmor e os caminhos ocultos do sistema). Não o rode ao lado de serviços sensíveis.
-- Para atualizar: `git pull` e `docker compose up -d --build`.
+- Para atualizar: `git pull`, `docker compose pull` e `docker compose up -d`.
 
 ### Ubuntu
 
