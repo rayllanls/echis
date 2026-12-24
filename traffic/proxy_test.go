@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"crypto/tls"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -158,5 +160,80 @@ func TestWebSocketStaysInItsTunnel(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Error("a WebSocket request to the host of the tunnel must go through")
+	}
+}
+
+// A server that declares more than it sends, or closes in the middle, still gives what it sent, and the
+// exchange is recorded.
+func TestFaultyResponseGoesThrough(t *testing.T) {
+	big := strings.Repeat("x", maxRecordedBody+100)
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok":
+			w.Header().Set("X-Kept", "1")
+			fmt.Fprint(w, "whole")
+		case "/big":
+			fmt.Fprint(w, big)
+		case "/events":
+			w.Header().Set("Content-Type", "text/event-stream")
+			fmt.Fprint(w, "data: 1\n\n")
+		default:
+			c, buf, _ := w.(http.Hijacker).Hijack()
+			defer c.Close()
+			head := map[string]string{"/short": "Content-Length: 50", "/chunk": "Transfer-Encoding: chunked"}[r.URL.Path]
+			body := map[string]string{"/short": "listing", "/chunk": "7\r\nlisting\r\n"}[r.URL.Path]
+			fmt.Fprintf(buf, "HTTP/1.1 200 OK\r\n%s\r\n\r\n%s", head, body)
+			buf.Flush()
+		}
+	}))
+	defer site.Close()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	tr, err := Open(t.TempDir(), addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tr.Close()
+	go func() { _ = tr.Start() }()
+	for range 100 {
+		if c, err := net.Dial("tcp", addr); err == nil {
+			c.Close()
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	proxy, _ := url.Parse("http://" + addr)
+	client := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DisableKeepAlives: true}}
+	for _, c := range []struct {
+		method, path, body string
+		recorded           bool
+	}{
+		{"GET", "/ok", "whole", true}, {"HEAD", "/ok", "", true}, {"GET", "/short", "listing", true},
+		{"GET", "/chunk", "listing", true}, {"GET", "/big", big, false}, {"GET", "/events", "data: 1\n\n", false},
+	} {
+		req, _ := http.NewRequest(c.method, site.URL+c.path, nil)
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("%s %s: %v", c.method, c.path, err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 || string(body) != c.body {
+			t.Errorf("%s %s = %d with %d bytes, want %d", c.method, c.path, res.StatusCode, len(body), len(c.body))
+		}
+		if c.path == "/ok" && res.Header.Get("X-Kept") != "1" {
+			t.Errorf("%s /ok lost its headers", c.method)
+		}
+		var n, size int
+		if err := tr.db.QueryRow(`SELECT count(*), coalesce(max(resp_len),0) FROM exchanges WHERE method=? AND url=?`, c.method, site.URL+c.path).Scan(&n, &size); err != nil {
+			t.Fatal(err)
+		}
+		if (n == 1) != c.recorded || c.recorded && size != len(c.body) {
+			t.Errorf("%s %s recorded %d times with %d bytes", c.method, c.path, n, size)
+		}
 	}
 }

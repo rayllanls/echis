@@ -108,7 +108,12 @@ func outsideAllowlist(allow []AssetInterceptRule, text string) string {
 		return ""
 	}
 	refuse := func(target string) string {
-		return target + " is outside the task allowlist; testing is not allowed"
+		reason := target + " is outside the task allowlist; testing is not allowed"
+		// http://10.0.0.1:80$path: the variable may be a path or "@other.host", so the address is unknown.
+		if _, rest, ok := strings.Cut(target, "://"); ok && strings.Contains(strings.SplitN(rest, "/", 2)[0], "$") {
+			reason += ". A variable in the address cannot be checked: write the host and port in full, with a / before the variable, as in http://host:port/$path"
+		}
+		return reason
 	}
 	_, ips, nets, urls := commandTargets(originHeader.ReplaceAllString(text, "$1"))
 	inURL := map[string]bool{}

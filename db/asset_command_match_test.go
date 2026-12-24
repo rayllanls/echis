@@ -85,6 +85,12 @@ func TestOutsideAllowlist(t *testing.T) {
 			t.Errorf("%s = %q, want refused=%v", text, got, refused)
 		}
 	}
+	if got := outsideAllowlist(allow, `curl http://10.0.0.7:80$p`); !strings.Contains(got, "before the variable") {
+		t.Errorf("a variable in the address = %q", got)
+	}
+	if got := outsideAllowlist(allow, `curl http://10.0.0.7:80/$p`); got != "" {
+		t.Errorf("a variable in the path = %q", got)
+	}
 	if got := outsideAllowlist(allow[3:], "nc 10.0.1.7 80"); got != "" {
 		t.Errorf("without an active allowlist = %q", got)
 	}

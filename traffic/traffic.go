@@ -386,14 +386,8 @@ func (t *Traffic) DB() *sql.DB { return t.db }
 // sink is the go-mitmproxy addon that records completed exchanges.
 type sink struct {
 	mproxy.BaseAddon
-	t *Traffic
-}
-
-func (s *sink) Response(f *mproxy.Flow) {
-	if f.Request == nil || f.Response == nil {
-		return
-	}
-	s.t.record(f)
+	t       *Traffic
+	reading sync.Map // *mproxy.Flow -> struct{}, between the two hooks of the response
 }
 
 // Requestheaders keeps a WebSocket request in the tunnel where it came. The proxy library opens a new
@@ -413,6 +407,39 @@ func (s *sink) Requestheaders(f *mproxy.Flow) {
 		f.Response = &mproxy.Response{StatusCode: http.StatusForbidden, Header: http.Header{},
 			Body: []byte("[Echis] the Host of a WebSocket request must be the one the connection was opened for\n")}
 	}
+}
+
+// maxRecordedBody is the size above which a response goes through without being recorded.
+const maxRecordedBody = 5 << 20
+
+// Responseheaders takes over the reading of the body. The proxy library answers 502 and drops everything
+// when a body ends early, for example with a wrong Content-Length; clients such as curl keep what came,
+// and a faulty server is a normal target here.
+func (s *sink) Responseheaders(f *mproxy.Flow) {
+	if f.Stream || f.Response == nil || strings.Contains(f.Response.Header.Get("Content-Type"), "text/event-stream") {
+		return
+	}
+	f.Stream = true
+	s.reading.Store(f, struct{}{})
+}
+
+// StreamResponseModifier records the body read under Responseheaders and passes on the same bytes.
+func (s *sink) StreamResponseModifier(f *mproxy.Flow, in io.Reader) io.Reader {
+	if _, ours := s.reading.LoadAndDelete(f); !ours || in == nil {
+		return in
+	}
+	body, err := io.ReadAll(io.LimitReader(in, maxRecordedBody+1))
+	if len(body) > maxRecordedBody {
+		return io.MultiReader(bytes.NewReader(body), in)
+	}
+	if err != nil {
+		s.t.maybePassthrough(f, err)
+		log.Printf("[traffic] the response of %s ended early (%d bytes): %v", f.Request.URL.Hostname(), len(body), err)
+	}
+	f.Response.Body = body
+	s.t.record(f)
+	f.Response.Body = nil // the library would write it again
+	return bytes.NewReader(body)
 }
 
 // RequestError fires when a request through an established MITM tunnel fails. If
