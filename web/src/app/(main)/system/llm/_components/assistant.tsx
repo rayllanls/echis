@@ -47,8 +47,11 @@ function setups(url: string, token: string) {
     {
       id: "antigravity",
       name: "Antigravity",
-      where: t("Add to the MCP settings (mcp_config.json):", "Adicione nas configurações de MCP (mcp_config.json):"),
-      text: JSON.stringify({ mcpServers: { echis: { serverUrl: url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2),
+      where: t(
+        "Run in the terminal. Antigravity connects, but Gemini may refuse to run a security test:",
+        "Rode no terminal. O Antigravity conecta, mas o Gemini pode se recusar a executar um teste de segurança:",
+      ),
+      text: `agy mcp add --header "Authorization: Bearer ${token}" echis ${url}`,
     },
   ];
 }

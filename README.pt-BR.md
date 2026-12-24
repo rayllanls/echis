@@ -35,7 +35,7 @@ Também inclui: gravação de tráfego como evidência, regras de interceptaçã
 Há duas formas de dar um modelo ao Echis:
 
 - **API key**: cadastre uma LLM em **Sistema → LLM** e os agentes do Echis executam a tarefa.
-- **A conta que você já tem**: o Claude Code, o Codex, o OpenCode ou o Antigravity conecta no Echis pelo MCP e executa a tarefa ele mesmo.
+- **A conta que você já tem**: o Claude Code, o Codex ou o OpenCode conecta no Echis pelo MCP e executa a tarefa ele mesmo.
 
 Para a segunda, abra **Sistema → LLM → Claude Code / Codex**, crie o token e copie a configuração do seu assistente. Depois peça, por exemplo: "Use o Echis para testar meu lab em http://10.0.0.5 e conseguir acesso ao painel admin". Você também pode criar a tarefa no Echis, escolher o assistente em **Quem executa** e pedir para ele abrir a tarefa pelo número.
 
@@ -45,6 +45,7 @@ O assistente usa as mesmas ferramentas dos agentes, então o isolamento dos coma
 - O que as ferramentas devolvem, inclusive conteúdo do alvo, vai para o provedor do assistente.
 - O token dá acesso às tarefas feitas por assistentes, com os comandos e findings delas, mas não ao painel. Trate como uma senha.
 - Os servidores MCP cadastrados no Echis não são oferecidos ao assistente, que tem os dele.
+- Quem decide se aceita um teste de segurança é o modelo. O Antigravity conecta e lê as tarefas, mas nas nossas conferências o Gemini se recusou a executar um teste, mesmo contra um laboratório local.
 
 ## Estado do projeto
 

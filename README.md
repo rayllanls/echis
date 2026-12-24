@@ -35,7 +35,7 @@ Also included: traffic recording as evidence, command interception rules with ap
 There are two ways to give Echis a model:
 
 - **API key**: register an LLM in **System → LLM** and the agents of Echis run the task.
-- **The account you already have**: Claude Code, Codex, OpenCode or Antigravity connects to Echis through MCP and runs the task itself.
+- **The account you already have**: Claude Code, Codex or OpenCode connects to Echis through MCP and runs the task itself.
 
 For the second one, open **System → LLM → Claude Code / Codex**, create the token and copy the settings of your assistant. Then ask it, for example: "Use Echis to test my lab at http://10.0.0.5 and get access to the admin panel". You can also create the task in Echis, choose the assistant in **Who runs it**, and ask the assistant to open it by its number.
 
@@ -45,6 +45,7 @@ The assistant works with the same tools as the agents, so command isolation, blo
 - What the tools return, including content of the target, goes to the provider of the assistant.
 - The token gives access to the tasks run by assistants, with their commands and findings, but not to the panel. Treat it like a password.
 - The MCP servers registered in Echis are not offered to the assistant, which has its own.
+- The model decides whether it accepts a security test. Antigravity connects and reads the tasks, but in our checks Gemini refused to run a test, even against a local lab.
 
 ## Project status
 

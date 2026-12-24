@@ -82,9 +82,9 @@ In the other assistants use the same command: `wsl.exe`, with the rest as argume
 
 ## Check
 
-`claude mcp list`, `opencode mcp list` and `agy mcp list` show the status. In Codex, use `/mcp` inside a session.
+`claude mcp list` and `opencode mcp list` show the status. In Codex and Antigravity, use `/mcp` inside a session: `agy mcp list` says `enabled` even when Echis refuses the token.
 
-Checked on 2026-12-23 against a real Echis server: Claude Code 2.1.357 (Linux and Windows with WSL2), Codex 0.180.0 and OpenCode 1.19.6 connected. Antigravity CLI 1.6.3 accepted the settings, but the connection was not checked, because it needs a Google account.
+Checked on 2026-12-23 against a real Echis server: Claude Code 2.1.357 (Linux and Windows with WSL2), Codex 0.180.0 and OpenCode 1.19.6 connected. Antigravity CLI 1.6.3 connected to the MCP server built into Echis (`/mcp`) and listed the tasks; with this adapter only its settings were checked.
 
 ## Care
 
