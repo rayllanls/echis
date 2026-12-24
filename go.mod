@@ -56,3 +56,6 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 )
+
+// Our copy, with the texts in English: see third_party/README.md.
+replace github.com/Autumn-27/norma => ./third_party/norma
