@@ -5,7 +5,6 @@ jwt.key
 .env
 dist
 artex.*
-screenshots
 web/.next
 web/out
 server/webui/dist
