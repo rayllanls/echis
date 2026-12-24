@@ -261,6 +261,8 @@ func (a *netArea) start(rules *Network) error {
 		n, _ := strconv.Atoi(port)
 		hidden = append(hidden, n)
 	}
+	slices.Sort(hidden)
+	hidden = slices.Compact(hidden) // some versions of pasta refuse a repeated port
 	out := "auto"
 	if olderPasta.Load() {
 		// Without exclusions. Outside, our own ports lead nowhere: they only listen on the loopback inside.

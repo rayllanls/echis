@@ -284,8 +284,28 @@ func MCP(name, owner string, env map[string]string, command string, args []strin
 	if active == nil {
 		return command, args
 	}
+	command, args = installedBrowser(command, args)
 	keep := slices.Sorted(maps.Keys(env))
 	return filepath.Join(active.Data, "bin", mcpName), append([]string{name, owner, strings.Join(keep, ","), command}, args...)
+}
+
+// installedBrowser starts the browser MCP that is already on the machine. Inside the area npx does not see
+// the global packages and would download it again, which fails in a task with an allowlist.
+func installedBrowser(command string, args []string) (string, []string) {
+	if command != "npx" {
+		return command, args
+	}
+	rest := args
+	for len(rest) > 0 && (rest[0] == "-y" || rest[0] == "--yes") {
+		rest = rest[1:]
+	}
+	if len(rest) == 0 || strings.TrimSuffix(rest[0], "@latest") != "@playwright/mcp" {
+		return command, args
+	}
+	if _, err := exec.LookPath("playwright-mcp"); err != nil {
+		return command, args
+	}
+	return "playwright-mcp", rest[1:]
 }
 
 // toolCall is a file tool to run inside the area.

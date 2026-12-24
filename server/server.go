@@ -148,6 +148,9 @@ type triggeredRun struct {
 }
 
 func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDir string) *Server {
+	if dir := os.Getenv("ECHIS_KEY_DIR"); dir != "" { // a volume in Docker, where keyDir ends with the container
+		keyDir = dir
+	}
 	key, err := loadOrCreateJWTKey(keyDir, dataDir)
 	if err != nil {
 		log.Fatalf("[auth] JWT key: %v", err)

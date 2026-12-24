@@ -49,7 +49,26 @@ O assistente usa as mesmas ferramentas dos agentes, então o isolamento dos coma
 
 ## Estado do projeto
 
-Em fase inicial. A interface está em inglês (padrão) e português; as mensagens do servidor, os relatórios e as notificações seguem o idioma escolhido. O projeto é compilado e testado no Kali Linux, no WSL2; a imagem Docker ainda não foi gerada.
+Em fase inicial. A interface está em inglês (padrão) e português; as mensagens do servidor, os relatórios e as notificações seguem o idioma escolhido. O projeto é compilado e testado no Kali Linux, no WSL2, direto e com Docker. Docker Desktop e máquinas ARM ainda não foram testados.
+
+## Instalar com Docker
+
+Você precisa do Docker com o Compose. A imagem traz os scanners e o navegador que os agentes usam e ocupa cerca de 3 GB.
+
+```bash
+git clone https://github.com/rayllanls/echis.git
+cd echis
+cp .env.example .env      # troque POSTGRES_PASSWORD
+docker compose up -d
+```
+
+Se não houver imagem publicada, o Compose gera uma a partir desta pasta, o que leva alguns minutos. Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`.
+
+- A página só responde nesta máquina. Para abrir à rede, coloque `ECHIS_BIND=0.0.0.0` no `.env`, depois de escolher a senha, e use um firewall.
+- Dentro do container, `localhost` é o próprio container. Para testar algo que roda no host, use `host.docker.internal`; o serviço precisa escutar além do localhost.
+- Os arquivos das tarefas ficam em `data/`; o banco e a chave dos logins ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
+- Para isolar os comandos dos agentes, o Echis precisa de permissões que o Docker retira por padrão, então o `docker-compose.yml` desliga três proteções do container (seccomp, AppArmor e os caminhos ocultos do sistema). Não o rode ao lado de serviços sensíveis.
+- Para atualizar: `git pull` e `docker compose up -d --build`.
 
 ## Compilar a partir do código
 
@@ -66,8 +85,6 @@ cp config.example.json config.json   # preencha a conexão do banco
 ```
 
 Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`. Restrinja o acesso à porta 8787 com o firewall.
-
-Ainda não use o `docker-compose.yml` nem o `install.sh`: eles baixam a imagem do projeto de origem, não este código.
 
 ## Isolamento dos comandos
 

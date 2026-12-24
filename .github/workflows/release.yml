@@ -69,12 +69,6 @@ jobs:
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
           path: "dist/*.zip"
-      # The raw Linux binaries are uploaded apart for the docker job (no frontend+Go rebuild in the image)
-      - if: matrix.goos == 'linux'
-        uses: actions/upload-artifact@v4
-        with:
-          name: bin-linux-${{ matrix.goarch }}
-          path: dist/artex-linux-${{ matrix.goarch }}/artex
 
   # 3) Gather every zip → create the GitHub Release
   release:
@@ -96,31 +90,26 @@ jobs:
             dist/SHA256SUMS
           generate_release_notes: true
 
-  # 4) Multi-arch image → push to Docker Hub (reuses the Linux binaries built above;
-  #    the image only installs tools + copies the binary, and arm64 only emulates the apt layer)
+  # 4) Multi-arch image on GitHub's registry, built from the source by the Dockerfile. On arm64 only the tools are emulated.
   docker:
     needs: binaries
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4 # for the Dockerfile and skills/
-      - uses: actions/download-artifact@v4
-        with:
-          name: bin-linux-amd64
-          path: dist/amd64
-      - uses: actions/download-artifact@v4
-        with:
-          name: bin-linux-arm64
-          path: dist/arm64
+      - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/metadata-action@v5
         id: meta
         with:
-          images: autumn27/artex
+          images: ghcr.io/${{ github.repository }}
           tags: |
             type=ref,event=tag
             type=raw,value=latest
@@ -129,6 +118,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: VERSION=${{ github.ref_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

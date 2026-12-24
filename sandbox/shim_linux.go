@@ -260,6 +260,10 @@ func (st *state) exec(rel, owner, home, cwd string, binds, argv []string) error 
 		if filepath.Base(p) == "ms-playwright" {
 			if _, err := os.Stat(p); err == nil {
 				set["PLAYWRIGHT_BROWSERS_PATH"] = p
+				// The browser MCP looks for Google Chrome, unless told to use the Chromium downloaded here.
+				if _, err := os.Stat("/opt/google/chrome/chrome"); err != nil && os.Getenv("PLAYWRIGHT_MCP_BROWSER") == "" {
+					set["PLAYWRIGHT_MCP_BROWSER"] = "chromium"
+				}
 			}
 		}
 	}

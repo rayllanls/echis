@@ -1,33 +1,60 @@
 # syntax=docker/dockerfile:1
 #
-# Runtime image (nothing is compiled in it): common tools plus a **prebuilt single Linux binary**.
-# The CI binaries job cross-compiles it (pure Go, no QEMU) and places it by architecture in
-# dist/<TARGETARCH>/artex of the build context. In a multi-arch build arm64 then only emulates the
-# apt layer and not the Next/Go builds, which is much faster.
+# Builds Echis from this folder and puts it in an image with the tools of the agents:
+#   docker compose up -d --build        (or: docker build -t echis .)
 #
-# To build the image by hand, prepare the binary first:
-#   cd web && npm run build:static && cd ..
-#   cp -r web/out server/webui/dist
-#   CGO_ENABLED=0 GOARCH=amd64 go build -tags embedui -o dist/amd64/artex ./cmd/artex
-#   docker build -t artex:local .
+# The interface and the server are built on the machine's own architecture; in a multi-arch build only the
+# tools of the final image are emulated.
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build:static
+
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS server
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+COPY --from=web /src/web/out server/webui/dist
+ARG TARGETOS TARGETARCH VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -tags embedui -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /artex ./cmd/artex
+
+# John the Ripper "jumbo", which john_crack needs: Debian only has the basic version. On amd64 it uses AVX2
+# and changes to a second program on older processors.
+FROM debian:trixie-slim AS john
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git build-essential libssl-dev zlib1g-dev
+WORKDIR /opt/john
+RUN git init -q . && git fetch -q --depth 1 https://github.com/openwall/john.git ea6b98c095559785903a10d51c47d90aafcc52c8 \
+    && git checkout -q FETCH_HEAD
+RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+      cp -r /opt/john /opt/older && cd /opt/older/src \
+      && ./configure --disable-native-tests --enable-simd=sse2 && make -s -j"$(nproc)" \
+      && cp ../run/john /opt/john/run/john-sse2 && cd /opt/john/src \
+      && ./configure --disable-native-tests --enable-simd=avx2 \
+           CPPFLAGS='-DCPU_FALLBACK -DCPU_FALLBACK_BINARY="\"john-sse2\""'; \
+    else cd /opt/john/src && ./configure --disable-native-tests; fi \
+    && make -s -j"$(nproc)"
+
 FROM python:3.12-slim-trixie
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
 # Node 24.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bubblewrap passt iproute2 hydra john sqlmap ripgrep curl wget vim git jq unzip \
-      dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
+      ca-certificates bubblewrap passt iproute2 hydra sqlmap ripgrep curl wget vim git jq unzip \
+      dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap procps \
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
-# Playwright MCP and CLI are preinstalled (global), so npx downloads nothing at runtime.
-# @playwright/mcp: the browser MCP is just `npx @playwright/mcp` (already global, no -y/@latest needed).
-# @playwright/cli: provides playwright-cli; --help checks that it runs.
-# Then playwright (which manages the browsers), with --with-deps to include chromium and its system
-# dependencies, so MCP/CLI work on first start in the container without downloading a browser.
-RUN npm install -g @playwright/mcp@latest @playwright/cli@latest playwright@latest \
-    && playwright-cli --help \
-    && playwright install --with-deps chromium \
+# The browser MCP and playwright-cli, with the Chromium that the MCP expects: each release of Playwright only
+# opens its own. Nothing is downloaded at runtime. /usr/bin/chromium is for the api-recon skill.
+RUN npm install -g @playwright/mcp@latest @playwright/cli@latest \
+    && playwright-cli --version \
+    && node "$(npm root -g)/@playwright/mcp/node_modules/playwright/cli.js" install --with-deps chromium \
+    && ln -s /root/.cache/ms-playwright/chromium-*/chrome-linux*/chrome /usr/bin/chromium && chromium --version \
     && rm -rf /var/lib/apt/lists/*
 # Code analysis (SAST) scanners, pinned. Semgrep gets its own environment so its
 # dependencies never mix with the Python used by agents.
@@ -73,17 +100,22 @@ RUN case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
     && test "$(git -C /opt/nuclei-templates rev-parse HEAD)" = e7a2f7f0267cc447568b0463bf398a85685e6793 \
     && rm -rf /opt/nuclei-templates/.git /tmp/nuclei.zip /tmp/ffuf.tgz \
     && nuclei -version && ffuf -V
+COPY --from=john /opt/john/run /opt/john/run
+# Not a link: john looks for its files next to the path it was called by.
+RUN printf '#!/bin/sh\nexec /opt/john/run/john "$@"\n' > /usr/local/bin/john && chmod +x /usr/local/bin/john \
+    && john --list=build-info
 WORKDIR /app
-# Prebuilt binary of this architecture (dist/amd64/artex or dist/arm64/artex)
-COPY dist/${TARGETARCH}/artex /app/artex
+COPY --from=server /artex /app/artex
 # Supervisor script: decides by the exit code whether to start again; the one-click update needs it to swap.
 # It also forwards SIGTERM to artex: docker stop only signals PID 1, and without forwarding artex would
 # never get it, could not shut down cleanly and would be killed with SIGKILL 10 seconds later.
 COPY start.sh /app/start.sh
 RUN chmod +x /app/artex /app/start.sh
 COPY skills/ /app/skills/
-# where data/ (SQLite + jwt.key) persists
-VOLUME ["/app/data"]
+# data/ has the files of the tasks. The login key stays out of it, because the panel lists that folder.
+ENV ECHIS_KEY_DIR=/app/keys
+RUN mkdir -m 700 /app/keys
+VOLUME ["/app/data", "/app/keys"]
 EXPOSE 8787 8788
 ENTRYPOINT ["/app/start.sh"]
 CMD ["-addr", ":8787", "-proxy", ":8788"]

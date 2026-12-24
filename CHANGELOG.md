@@ -19,6 +19,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Optional tools, off until you turn them on in System → Tools: `hydra_login` (at most 5 passwords per account every 30 minutes), `john_crack` and `sqlmap_test` (only detects the injection).
 - Local models without an API key: Ollama, LM Studio, vLLM and others on this machine or on the local network. The connection test warns when the Ollama model cannot call tools or was loaded with a small context.
 - MCP server to look up tasks and findings (`adapters/mcp`), with instructions for Claude Code, Codex, OpenCode and Antigravity. The password can stay in a file, out of the settings of the assistant.
+- Docker image of Echis, built from this folder by `docker compose up -d`, with the tools of the agents, John the Ripper "jumbo" and the browser. The page only answers on the same machine unless `ECHIS_BIND` says otherwise.
 
 ### Changed
 
@@ -47,6 +48,7 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ### Fixed
 
+- The browser MCP uses the Chromium already on the machine. Before, it needed Google Chrome and, inside the isolated area, was downloaded at each use.
 - The packages of the `api-recon` skill came from a third-party mirror, which recent versions of npm refuse. They now come from the official registry.
 - The targets given by an assistant when it creates a task are now the scope of the task. Before, the scanners refused them until the assistant registered them.
 - With an LLM on the same machine, other services of that machine can be a target; only the address and port of the LLM are kept out.

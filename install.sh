@@ -45,11 +45,10 @@ install_docker(){
   else
     info "Using the existing .env"
   fi
-  info "Pulling the images and starting…"
-  docker compose pull || true
+  info "Starting (the first time downloads or builds the image, which takes a few minutes)…"
   docker compose up -d
   ok "Started → http://localhost:8787"
-  info "Logs: docker compose logs -f artex"
+  info "Logs: docker compose logs -f echis"
 }
 
 # ── 2) Build and run locally ────────────────────

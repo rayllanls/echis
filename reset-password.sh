@@ -201,13 +201,13 @@ else
     fi
   fi
 
-  # psql credentials in the container: command line, then POSTGRES_* from .env, then the compose default (artex)
+  # psql credentials in the container: command line, then POSTGRES_* from .env, then the compose default (echis)
   if [[ -f .env ]]; then
     # shellcheck disable=SC1091
     set -a; . ./.env; set +a
   fi
-  DUSER="${USER:-${POSTGRES_USER:-artex}}"
-  DNAME="${DBNAME:-${POSTGRES_DB:-artex}}"
+  DUSER="${USER:-${POSTGRES_USER:-echis}}"
+  DNAME="${DBNAME:-${POSTGRES_DB:-echis}}"
   [[ -n "$DBPASS" ]] && export PGPASSWORD="$DBPASS"
   [[ -z "${PGPASSWORD:-}" && -n "${POSTGRES_PASSWORD:-}" ]] && export PGPASSWORD="$POSTGRES_PASSWORD"
 

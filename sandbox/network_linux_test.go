@@ -279,7 +279,8 @@ func TestNetworkLoopbackTargets(t *testing.T) {
 		t.Errorf("another port of this machine answered: %s", out)
 	}
 	private, _ := strconv.Atoi(other)
-	l.set("tasks/7", &Network{Loopback: "auto", Private: []int{private}})
+	olderPasta.Store(false) // as in a server that has just started
+	l.set("tasks/7", &Network{Loopback: "auto", Private: []int{private, private}})
 	if out := bash(t, l.dir, "for i in 1 2 3 4 5 6; do curl -sS -m5 http://127.0.0.1:"+target+" && break; sleep 0.5; done"); !strings.Contains(out, "target-page") {
 		t.Errorf("with every port allowed, the target does not answer: %s", out)
 	}

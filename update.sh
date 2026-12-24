@@ -27,26 +27,26 @@ update_docker(){
     || die "docker / docker compose not found, deploy with ./install.sh first"
   [ -f .env ] || die ".env not found, run ./install.sh for the first deployment"
 
-  # Optional: a given version tag (empty = ARTEX_TAG from .env, latest by default)
+  # Optional: a given version tag (empty = ECHIS_TAG from .env, latest by default)
   local tag; tag="$(ask 'Image tag (Enter keeps .env / latest)' '')"
   if [ -n "$tag" ]; then
-    if grep -q '^ARTEX_TAG=' .env; then
-      sed -i.bak "s|^ARTEX_TAG=.*|ARTEX_TAG=${tag}|" .env && rm -f .env.bak
+    if grep -q '^ECHIS_TAG=' .env; then
+      sed -i.bak "s|^ECHIS_TAG=.*|ECHIS_TAG=${tag}|" .env && rm -f .env.bak
     else
-      printf '\nARTEX_TAG=%s\n' "$tag" >> .env
+      printf '\nECHIS_TAG=%s\n' "$tag" >> .env
     fi
-    ok "ARTEX_TAG set to ${tag}"
+    ok "ECHIS_TAG set to ${tag}"
   fi
 
-  # Only touch artex: postgres is pinned to 16-alpine and need not follow (pulling it wastes bandwidth
-  # and a major version could be incompatible). artex declares depends_on postgres, so naming the service
+  # Only touch echis: postgres is pinned to 16-alpine and need not follow (pulling it wastes bandwidth
+  # and a major version could be incompatible). echis declares depends_on postgres, so naming the service
   # in up starts pg when it is down and leaves it alone, without recreating, when it is running.
-  info "Pulling the new image (artex only)…"
-  docker compose pull artex
+  info "Pulling the new image (echis only)…"
+  docker compose pull echis || docker compose build echis   # no published image: build it from this folder
   info "Recreating and starting (artex migrates the schema on restart)…"
-  docker compose up -d artex
+  docker compose up -d echis
   ok "Update finished → http://localhost:8787"
-  info "Logs: docker compose logs -f artex"
+  info "Logs: docker compose logs -f echis"
   info "Remove old images (optional): docker image prune -f"
 }
 

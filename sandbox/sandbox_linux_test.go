@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -438,4 +441,37 @@ func TestCommandsEndWithTheServer(t *testing.T) {
 	if !running(ours) {
 		t.Fatal("the command of another server was ended")
 	}
+}
+
+// The browser of the agents opens a page from inside the isolated area.
+func TestBrowserMCP(t *testing.T) {
+	if err := exec.Command("playwright-mcp", "--version").Run(); err != nil {
+		t.Skip("@playwright/mcp is not installed")
+	}
+	lab(t)
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "<title>Echis test page</title><h1>hello</h1>")
+	}))
+	defer page.Close()
+	command, args := MCP("browser", "tasks/7", nil, "npx", []string{"@playwright/mcp", "--headless"})
+	client, err := mcp.NewStdioClient(t.Context(), "browser", command, nil, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	tools, err := client.Tools(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools {
+		if !strings.HasSuffix(tool.Name(), "browser_navigate") {
+			continue
+		}
+		res, err := tool.Call(t.Context(), []byte(`{"url":"`+page.URL+`"}`), nil)
+		if err != nil || !strings.Contains(res.Flatten(), "Echis test page") {
+			t.Fatalf("%v %v", res.Flatten(), err)
+		}
+		return
+	}
+	t.Fatal("no browser_navigate")
 }
