@@ -48,6 +48,8 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 - Live updates of the interface work on any address and port. Before, they always went to port 8787.
 - In a task with an allowlist, the address in an `Origin` or `Referer` header no longer blocks the command: it is not where the request goes.
 - An IP address is no longer registered as a root domain.
+- The recording proxy passes on and records what a faulty server sent, such as one with a wrong `Content-Length`. Before, it answered 502 and lost the response.
+- When a variable is part of the address in a command, the refusal of the allowlist says why and how to write it.
 - In a task run by an assistant, the page no longer offers what only the Agents of Echis do.
 - Findings show the name of the task, the tool execution list shows the arguments in one line, and the asset coverage map follows the dark theme.
 
