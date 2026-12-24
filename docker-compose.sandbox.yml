@@ -1,0 +1,14 @@
+# Turns on the isolation of the agents' commands (see "Command isolation" in the README). In .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.sandbox.yml
+services:
+  echis:
+    environment:
+      ECHIS_SANDBOX: "on"
+    # The isolated area is made with bubblewrap, and Docker's default profile forbids creating it.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=${ECHIS_APPARMOR:-unconfined} # "echis" on Ubuntu: see the README
+      - systempaths=unconfined
+    # The network of a task with an allowlist (see "Network blocking" in the README).
+    devices:
+      - /dev/net/tun

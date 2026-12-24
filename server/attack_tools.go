@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -220,6 +221,9 @@ func (s *Server) runHydra(ctx context.Context, in json.RawMessage, tc *actool.To
 	if reason := s.checkScanHost(ctx, host, a.Service+"://"+address); reason != "" {
 		return actool.Errorf(reason), nil
 	}
+	if a.Service == "postgres" && a.Port != service.port && oldHydra(ctx) {
+		return actool.Errorf("The Hydra of this machine ignores the port in PostgreSQL and would say that no password works. Install Hydra 9.6 or later"), nil
+	}
 	accounts := []string{address + " "}
 	if !service.noUsers {
 		accounts = accounts[:0]
@@ -284,6 +288,20 @@ func (s *Server) runHydra(ctx context.Context, in json.RawMessage, tc *actool.To
 		out["warning"] = note
 	}
 	return jsonResult(out)
+}
+
+var hydraVersion = regexp.MustCompile(`Hydra v(\d+)\.(\d+)`)
+
+// oldHydra: before 9.6, Hydra always connected to the usual port of PostgreSQL.
+func oldHydra(ctx context.Context) bool {
+	out, _ := exec.CommandContext(ctx, "hydra", "-h").Output() // the help ends with an error code
+	v := hydraVersion.FindSubmatch(out)
+	if v == nil {
+		return false
+	}
+	major, _ := strconv.Atoi(string(v[1]))
+	minor, _ := strconv.Atoi(string(v[2]))
+	return major < 9 || major == 9 && minor < 6
 }
 
 var hostName = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]{0,62}\.)*[a-z0-9_-]{0,63}$`)

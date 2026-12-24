@@ -68,6 +68,7 @@ func TestAllowlistLimitsTheNetwork(t *testing.T) {
 
 	s, c := newAssistantTest(t)
 	app := t.TempDir()
+	t.Setenv("ECHIS_SANDBOX", "on")
 	if err := sandbox.Setup(sandbox.Options{Data: s.m.Dir(), App: app, Skills: filepath.Join(app, "skills")}); err != nil {
 		t.Fatal(err)
 	}

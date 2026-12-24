@@ -6,6 +6,7 @@ on:
     paths:
       - Dockerfile
       - docker-compose.yml
+      - docker-compose.sandbox.yml
       - .dockerignore
       - .env.example
       - echis.apparmor
@@ -16,6 +17,7 @@ on:
     paths:
       - Dockerfile
       - docker-compose.yml
+      - docker-compose.sandbox.yml
       - .dockerignore
       - .env.example
       - echis.apparmor
@@ -48,20 +50,29 @@ jobs:
         run: |
           cp .env.example .env
           docker compose build
+      - name: Start as it comes, without the isolation
+        run: |
+          CGO_ENABLED=0 go test -c -o sandbox.test ./sandbox
+          start() {
+            docker compose up -d
+            for i in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8787/ && return; sleep 2; done
+            docker compose ps; docker compose logs; exit 1
+          }
+          declare -f start > start-function.sh
+          start
+          docker compose cp sandbox.test echis:/tmp/sandbox.test
+          docker compose exec -T -w /tmp echis /tmp/sandbox.test -test.v -test.run 'TestOffByDefault|TestBrowserWithoutIsolation'
+          docker compose logs echis | grep 'Command isolation is off'
       # The same steps as in the README. The runner keeps Ubuntu's default restrictions on purpose.
-      - name: AppArmor profile
+      - name: Turn the isolation on
         run: |
           sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
           sudo apparmor_parser -r /etc/apparmor.d/echis
-          sed -i 's/^ECHIS_APPARMOR=.*/ECHIS_APPARMOR=echis/' .env
-      - name: Start
-        run: |
-          docker compose up -d
-          for i in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 2; done
-          docker compose ps; docker compose logs; exit 1
+          sed -i 's/^ECHIS_APPARMOR=.*/ECHIS_APPARMOR=echis/; s/^#COMPOSE_FILE=/COMPOSE_FILE=/' .env
+          . ./start-function.sh; start
+          docker compose logs echis | grep 'run isolated from this machine'
       - name: Isolation, network blocking and browser inside the container
         run: |
-          CGO_ENABLED=0 go test -c -o sandbox.test ./sandbox
           docker compose cp sandbox.test echis:/tmp/sandbox.test
           docker compose exec -T echis bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc true 2> out.txt || { echo "::error::$(tail -1 out.txt)"; exit 1; }
           docker compose exec -T -w /tmp echis /tmp/sandbox.test -test.v > out.txt 2>&1 || {

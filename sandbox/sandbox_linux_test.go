@@ -50,6 +50,7 @@ func lab(t *testing.T) (data, task string) {
 	t.Setenv("PATH", os.Getenv("PATH")) // Setup changes these; the test restores them
 	t.Setenv("TMPDIR", os.TempDir())
 	t.Setenv(stateEnv, "")
+	t.Setenv(modeEnv, "on")
 	t.Setenv("OPERATOR_TOKEN", secret)
 	t.Cleanup(func() { active = nil })
 	err := Setup(Options{Data: data, App: base, Skills: filepath.Join(base, "skills"),
@@ -445,10 +446,27 @@ func TestCommandsEndWithTheServer(t *testing.T) {
 
 // The browser of the agents opens a page from inside the isolated area.
 func TestBrowserMCP(t *testing.T) {
+	lab(t)
+	openPage(t)
+}
+
+// The same with the isolation off, which is the default.
+func TestBrowserWithoutIsolation(t *testing.T) {
+	for _, name := range []string{modeEnv, "NORMA_RIPGREP_NO_INSTALL", "PLAYWRIGHT_MCP_BROWSER"} {
+		t.Setenv(name, "")
+	}
+	t.Chdir(t.TempDir()) // the browser leaves files where it starts
+	if err := Setup(Options{Data: t.TempDir()}); err != nil || Enabled() {
+		t.Fatal(Enabled(), err)
+	}
+	openPage(t)
+}
+
+func openPage(t *testing.T) {
+	t.Helper()
 	if err := exec.Command("playwright-mcp", "--version").Run(); err != nil {
 		t.Skip("@playwright/mcp is not installed")
 	}
-	lab(t)
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, "<title>Echis test page</title><h1>hello</h1>")
 	}))

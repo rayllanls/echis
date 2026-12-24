@@ -135,7 +135,7 @@ func run() int {
 		log.Printf("[sandbox] The commands of the agents run isolated from this machine")
 		limitNetwork(mgr, *addr)
 	default:
-		log.Printf("[sandbox] ISOLATION IS OFF (ECHIS_SANDBOX=off): the commands of the agents can read everything the server can")
+		log.Printf("[sandbox] Command isolation is off: the commands of the agents can read what the server can, and the allowlist of a task is only checked in their text. Turn it on with ECHIS_SANDBOX=on; see \"Command isolation\" in the README.")
 	}
 	srv := server.New(ctx, mgr, skillDir, *dataDir, config.BaseDir())
 	srv.LoadLanguage()

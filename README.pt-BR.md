@@ -16,7 +16,7 @@ O Echis coordena agentes de LLM que planejam, executam e registram testes de seg
 > Só para estudo, pesquisa e validação em ambiente local isolado. Não use contra sites, serviços online ou redes de produção. Veja [Licença e isenção](#licença-e-isenção).
 
 > [!IMPORTANT]
-> Um alvo malicioso pode conseguir manipular um agente para executar código. Esse código roda isolado da máquina e não lê os arquivos dela. Dê a cada tarefa uma lista permitida (allowlist), para que ele também não alcance o resto da rede. Veja [Isolamento dos comandos](#isolamento-dos-comandos) e [Bloqueio de rede](#bloqueio-de-rede).
+> Um alvo malicioso pode conseguir manipular um agente para executar código. Por padrão, só o container do Docker separa esse código da sua máquina, o que basta para um laboratório descartável. **Para produção, grande escala, trabalho de cliente, servidores compartilhados ou alvos em que você não confia, ligue o [isolamento dos comandos](#isolamento-dos-comandos)** e dê a cada tarefa uma lista permitida (allowlist).
 
 ## Como funciona
 
@@ -79,23 +79,11 @@ docker compose up -d
 
 Se não houver imagem publicada, o Compose gera uma a partir desta pasta, o que leva alguns minutos. Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a escolhe. O usuário é `ECHIS`.
 
-- No Ubuntu 24.04 ou posterior, faça [este passo](#ubuntu) antes de iniciar.
 - A página só responde nesta máquina. Para usar de outras, veja [Abrir para a rede](#abrir-para-a-rede).
 - Dentro do container, `localhost` é o próprio container. Para testar algo que roda no host, use `host.docker.internal`; o serviço precisa escutar além do localhost.
 - Os arquivos das tarefas ficam em `data/`; o banco e a chave dos logins ficam em volumes do Docker. `docker compose down -v` apaga os volumes.
-- Para isolar os comandos dos agentes, o Echis precisa de permissões que o Docker retira por padrão, então o `docker-compose.yml` desliga três proteções do container (seccomp, AppArmor e os caminhos ocultos do sistema). Não o rode ao lado de serviços sensíveis.
+- Os comandos dos agentes dividem o container com o Echis. Para qualquer uso além de um laboratório descartável, ligue o [isolamento dos comandos](#isolamento-dos-comandos).
 - Para atualizar: `git pull`, `docker compose pull` e `docker compose up -d`.
-
-### Ubuntu
-
-O Ubuntu 24.04 e os posteriores proíbem programas comuns de criar a área isolada dos comandos, então o Echis os recusa. Antes de iniciar, instale o perfil que libera isso só para o Echis:
-
-```bash
-sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
-sudo apparmor_parser -r /etc/apparmor.d/echis
-```
-
-Depois coloque `ECHIS_APPARMOR=echis` no `.env` e rode `docker compose up -d`. Sem Docker, inicie o Echis com `aa-exec -p echis -- ./start.sh`. O `./install.sh` faz tudo isso por você.
 
 ### Abrir para a rede
 
@@ -131,6 +119,43 @@ Abra <http://localhost:8787> e defina logo a senha: quem abre primeiro é quem a
 
 ## Isolamento dos comandos
 
+Vem **desligado por padrão**, para o Echis iniciar em qualquer máquina sem passos extras. Escolha pelo uso:
+
+| Uso | Isolamento |
+| --- | --- |
+| Estudo, laboratório, máquina descartável | Desligado basta |
+| Produção, grande escala ou muitas tarefas ao mesmo tempo | **Ligado** |
+| Trabalho de cliente, ou dados de mais de um cliente | **Ligado** |
+| Servidor compartilhado com outras pessoas ou serviços | **Ligado** |
+| Alvo em que você não confia | **Ligado** |
+
+Com ele desligado, um comando pode ler e alterar os arquivos do Echis e das outras tarefas, inclusive a chave dos logins, e a allowlist da tarefa só é conferida no texto do comando: um script que monta o endereço durante a execução pode sair do escopo. As regras de bloqueio, as aprovações e o registro dos comandos funcionam nos dois casos. O **Status do sistema**, no Dashboard, mostra se ele está ligado.
+
+### Ligar
+
+Com Docker, tire o `#` desta linha do `.env` e rode `docker compose up -d`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.sandbox.yml
+```
+
+Sem Docker, inicie o Echis com `ECHIS_SANDBOX=on ./start.sh`. O `./install.sh` pergunta e faz isso por você.
+
+No Docker, o isolamento precisa de permissões que o Docker retira por padrão, então o `docker-compose.sandbox.yml` desliga três proteções do container (seccomp, AppArmor e os caminhos ocultos do sistema). Os comandos ficam dentro da área isolada, mas o próprio Echis fica em um container menos protegido.
+
+### Ubuntu
+
+Só para o isolamento: o Ubuntu 24.04 e os posteriores proíbem programas comuns de criar a área isolada. Antes de ligá-lo, instale o perfil que libera isso só para o Echis:
+
+```bash
+sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+sudo apparmor_parser -r /etc/apparmor.d/echis
+```
+
+Com Docker, coloque também `ECHIS_APPARMOR=echis` no `.env`. Sem Docker, inicie o Echis com `ECHIS_SANDBOX=on aa-exec -p echis -- ./start.sh`.
+
+### O que muda
+
 Cada comando, script, ferramenta de arquivo e servidor MCP local usado por um agente roda em uma área criada com o [bubblewrap](https://github.com/containers/bubblewrap):
 
 - Só escreve na pasta da própria tarefa ou conversa, e em um `/tmp` só dela.
@@ -138,16 +163,16 @@ Cada comando, script, ferramenta de arquivo e servidor MCP local usado por um ag
 - Não tem root. `apt` e `sudo` não funcionam, e o nmap usa as varreduras que não precisam de root (`-sT`). `pip`, `npm` e `go install` instalam na pasta da tarefa.
 - Sem allowlist na tarefa, a rede é compartilhada: os serviços abertos nesta máquina também ficam ao alcance dos agentes; proteja-os com senha.
 
-Se a área não puder ser criada, os comandos são recusados e o log do servidor diz o motivo. Duas variáveis mudam isso:
+Se a área não puder ser criada, os comandos são recusados e o log do servidor diz o motivo. Duas variáveis controlam isso:
 
 | Variável | Efeito |
 | --- | --- |
 | `ECHIS_SANDBOX_READ` | Mais pastas que os comandos podem ler, separadas por `:`, como ferramentas instaladas na sua pasta pessoal |
-| `ECHIS_SANDBOX=off` | Desliga o isolamento. Use só em máquina descartável, sem dados sensíveis |
+| `ECHIS_SANDBOX=on` | Liga o isolamento. No Docker, use o `docker-compose.sandbox.yml`, que já a define |
 
 ## Bloqueio de rede
 
-Em uma tarefa com allowlist, os comandos, os scanners e os servidores MCP locais só alcançam o que está nela, mesmo quando o alvo é montado durante a execução:
+Funciona com o [isolamento dos comandos](#isolamento-dos-comandos) ligado. Em uma tarefa com allowlist, os comandos, os scanners e os servidores MCP locais só alcançam o que está nela, mesmo quando o alvo é montado durante a execução:
 
 - Os outros endereços ficam inalcançáveis, inclusive esta máquina e a rede local. Se `localhost` ou `127.0.0.1` for um alvo, as portas dele abrem, menos a do Echis. Uma regra de URL abre só a porta dela.
 - Só os nomes da allowlist são resolvidos, e o caminho até os endereços deles abre nessa hora. Os outros nomes nem saem da máquina.

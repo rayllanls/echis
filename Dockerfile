@@ -66,12 +66,24 @@ RUN if [ "$(dpkg --print-architecture)" = amd64 ]; then \
     else cd /opt/john/src && ./configure --disable-native-tests; fi \
     && make -s -j"$(nproc)"
 
+# Hydra 9.9: the 9.5 of Debian ignores the port in PostgreSQL, so it never finds the password on another
+# port, and has flaws that a malicious target could use.
+FROM debian:trixie-slim AS hydra
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates git build-essential pkg-config libssl-dev zlib1g-dev libssh-dev libpq-dev libpcre2-dev \
+      default-libmysqlclient-dev freerdp3-dev libwinpr3-dev libmongoc-dev libbson-dev \
+      freetds-dev libidn-dev libgcrypt20-dev
+WORKDIR /opt/hydra
+RUN git -c advice.detachedHead=false clone -q --depth 1 --branch v9.9 https://github.com/vanhauser-thc/thc-hydra.git . \
+    && test "$(git rev-parse HEAD)" = bcd14dc4b3e0798a52227468a1b4a646475f891a \
+    && ./configure --disable-xhydra > configure.txt && make -s -j"$(nproc)" && strip hydra
+
 FROM python:3.12-slim-trixie
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
 # Node 24.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates bubblewrap passt iproute2 hydra sqlmap ripgrep curl wget vim git jq unzip \
+      ca-certificates bubblewrap passt iproute2 hydra libsybdb5 sqlmap ripgrep curl wget vim git jq unzip \
       dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap procps \
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
@@ -110,6 +122,12 @@ RUN git clone -q --depth 1 --branch v10.5.4 https://github.com/projectdiscovery/
     && test "$(git -C /opt/nuclei-templates rev-parse HEAD)" = e7a2f7f0267cc447568b0463bf398a85685e6793 \
     && rm -rf /opt/nuclei-templates/.git \
     && gitleaks version && nuclei -version && ffuf -V
+# Over the one of the package, which brings the libraries. Without one of them a service would be missing.
+COPY --from=hydra /opt/hydra/hydra /usr/bin/hydra
+RUN hydra -h > /tmp/hydra.txt; ! ldd /usr/bin/hydra | grep 'not found' && grep -q 'Hydra v9.9' /tmp/hydra.txt \
+    && for s in ftp mongodb mssql mysql postgres rdp redis smb ssh telnet vnc; do \
+         grep '^Supported services' /tmp/hydra.txt | grep -qE "[ :]$s([[ ]|$)" || { echo "hydra without $s" >&2; exit 1; }; \
+       done && rm /tmp/hydra.txt
 COPY --from=john /opt/john/run /opt/john/run
 # Not a link: john looks for its files next to the path it was called by.
 RUN printf '#!/bin/sh\nexec /opt/john/run/john "$@"\n' > /usr/local/bin/john && chmod +x /usr/local/bin/john \

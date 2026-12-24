@@ -16,7 +16,7 @@ Echis coordinates LLM agents that plan, run and record security tests in an isol
 > For study, research and validation in a locally isolated environment only. Do not use it against websites, online services or production networks. See [License and disclaimer](#license-and-disclaimer).
 
 > [!IMPORTANT]
-> A malicious target may be able to manipulate an agent into running code. That code runs isolated from the machine and cannot read its files. Give each task an allowlist, so that it cannot reach the rest of the network either. See [Command isolation](#command-isolation) and [Network blocking](#network-blocking).
+> A malicious target may be able to manipulate an agent into running code. By default, only the Docker container separates that code from your machine, which is enough for a disposable lab. **For production, large scale, client work, shared servers or targets you do not trust, turn on the [command isolation](#command-isolation)** and give each task an allowlist.
 
 ## How it works
 
@@ -79,23 +79,11 @@ docker compose up -d
 
 If there is no published image, Compose builds it from this folder, which takes a few minutes. Open <http://localhost:8787> and set the password right away: whoever opens it first chooses it. The username is `ECHIS`.
 
-- On Ubuntu 24.04 or later, do [this step](#ubuntu) before starting it.
 - The page only answers on this machine. To use it from others, see [Open it to the network](#open-it-to-the-network).
 - Inside the container, `localhost` is the container itself. To test something that runs on the host, use `host.docker.internal`, and the service must listen beyond localhost.
 - The files of the tasks are in `data/`; the database and the login key are in Docker volumes. `docker compose down -v` deletes the volumes.
-- To isolate the commands of the agents, Echis needs permissions that Docker removes by default, so `docker-compose.yml` turns off three protections of the container (seccomp, AppArmor and the hidden system paths). Do not run it next to sensitive services.
+- The commands of the agents share the container with Echis. For anything beyond a disposable lab, turn on the [command isolation](#command-isolation).
 - To update: `git pull`, `docker compose pull` and `docker compose up -d`.
-
-### Ubuntu
-
-Ubuntu 24.04 and later forbid ordinary programs from making the isolated area of the commands, so Echis refuses them. Before starting it, install the profile that allows this for Echis only:
-
-```bash
-sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
-sudo apparmor_parser -r /etc/apparmor.d/echis
-```
-
-Then set `ECHIS_APPARMOR=echis` in `.env` and run `docker compose up -d`. Without Docker, start Echis with `aa-exec -p echis -- ./start.sh`. `./install.sh` does all of this for you.
 
 ### Open it to the network
 
@@ -131,6 +119,43 @@ Open <http://localhost:8787> and set the password right away: whoever opens it f
 
 ## Command isolation
 
+It is **off by default**, so that Echis starts on any machine without extra steps. Choose by the use:
+
+| Use | Isolation |
+| --- | --- |
+| Study, a lab, a disposable machine | Off is enough |
+| Production, large scale or many tasks at the same time | **On** |
+| Client work, or data of more than one client | **On** |
+| Server shared with other people or services | **On** |
+| Target you do not trust | **On** |
+
+With it off, a command can read and change the files of Echis and of the other tasks, including the key of the logins, and the allowlist of a task is only checked in the text of the command: a script that puts the address together while it runs can leave the scope. The blocking rules, the approvals and the record of the commands work in both cases. **System status**, in the Dashboard, shows whether it is on.
+
+### Turn it on
+
+With Docker, remove the `#` from this line of `.env` and run `docker compose up -d`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.sandbox.yml
+```
+
+Without Docker, start Echis with `ECHIS_SANDBOX=on ./start.sh`. `./install.sh` asks and does it for you.
+
+In Docker, the isolation needs permissions that Docker removes by default, so `docker-compose.sandbox.yml` turns off three protections of the container (seccomp, AppArmor and the hidden system paths). The commands stay inside the isolated area, but Echis itself has a less protected container.
+
+### Ubuntu
+
+Only for the isolation: Ubuntu 24.04 and later forbid ordinary programs from making the isolated area. Before turning it on, install the profile that allows this for Echis only:
+
+```bash
+sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
+sudo apparmor_parser -r /etc/apparmor.d/echis
+```
+
+With Docker, also set `ECHIS_APPARMOR=echis` in `.env`. Without Docker, start Echis with `ECHIS_SANDBOX=on aa-exec -p echis -- ./start.sh`.
+
+### What changes
+
 Each command, script, file tool and local MCP server used by an agent runs in an area made with [bubblewrap](https://github.com/containers/bubblewrap):
 
 - It can write only in the folder of its task or chat, and in a `/tmp` of its own.
@@ -138,16 +163,16 @@ Each command, script, file tool and local MCP server used by an agent runs in an
 - It has no root. `apt` and `sudo` do not work, and nmap uses the scans that need no root (`-sT`). `pip`, `npm` and `go install` install in the folder of the task.
 - Without an allowlist in the task, the network is shared: services that listen on this machine are reachable too, so protect them with a password.
 
-If the area cannot be made, commands are refused and the server log says why. Two variables change this:
+If the area cannot be made, commands are refused and the server log says why. Two variables control this:
 
 | Variable | Effect |
 | --- | --- |
 | `ECHIS_SANDBOX_READ` | More folders the commands may read, separated by `:`, such as tools installed in your home |
-| `ECHIS_SANDBOX=off` | Turns the isolation off. Use it only on a disposable machine with no sensitive data |
+| `ECHIS_SANDBOX=on` | Turns the isolation on. In Docker, use `docker-compose.sandbox.yml`, which already sets it |
 
 ## Network blocking
 
-In a task with an allowlist, the commands, the scanners and the local MCP servers only reach what is in it, even when the target is put together while the command runs:
+It works with the [command isolation](#command-isolation) on. In a task with an allowlist, the commands, the scanners and the local MCP servers only reach what is in it, even when the target is put together while the command runs:
 
 - Other addresses are unreachable, including this machine and the local network. If `localhost` or `127.0.0.1` is a target, its ports open, except the one of Echis. A URL rule opens only its port.
 - Only names in the allowlist are resolved, and the way to their addresses opens at that moment. The other names never leave the machine.

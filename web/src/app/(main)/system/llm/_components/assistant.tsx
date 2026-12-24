@@ -100,8 +100,8 @@ export function AssistantPanel() {
           <h2 className="font-medium">{t("Use the account you already have, without an API key", "Use a conta que você já tem, sem API key")}</h2>
           <p className="text-muted-foreground text-sm">
             {t(
-              "Claude Code, Codex and other assistants connect through MCP and run the test themselves. Echis provides the tools, isolates the commands, applies the rules and records the findings.",
-              "O Claude Code, o Codex e outros assistentes conectam pelo MCP e fazem o teste eles mesmos. O Echis fornece as ferramentas, isola os comandos, aplica as regras e registra os findings.",
+              "Claude Code, Codex and other assistants connect through MCP and run the test themselves. Echis provides the tools, applies the rules and records the findings.",
+              "O Claude Code, o Codex e outros assistentes conectam pelo MCP e fazem o teste eles mesmos. O Echis fornece as ferramentas, aplica as regras e registra os findings.",
             )}
           </p>
         </div>

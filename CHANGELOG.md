@@ -6,6 +6,16 @@ Echis is derived from ARTEX, by Autumn-27 and contributors, starting from its st
 
 ## [Unreleased]
 
+### Changed
+
+- The isolation of the commands is now optional and **off by default**, so that Echis starts on any machine without extra steps. Turn it on for production, large scale, client work, shared servers or targets you do not trust: see "Command isolation" in the README. If you come from 0.1.0, where it was always on, remove the `#` from `COMPOSE_FILE` in `.env` to keep it.
+- With the isolation off, the container keeps all the protections of Docker. The exceptions that the isolation needs are now in `docker-compose.sandbox.yml`.
+- The Dashboard shows whether the isolation is on, and `./install.sh` asks about it.
+
+### Fixed
+
+- `hydra_login` finds passwords of PostgreSQL on a port other than 5432. The Hydra of Debian ignored the port and answered that no password worked. The image now has Hydra 9.9, which also fixes flaws that a malicious target could use; with an older one installed, the tool explains the problem.
+
 ## [0.1.0] - 2026-12-24
 
 First version of Echis.

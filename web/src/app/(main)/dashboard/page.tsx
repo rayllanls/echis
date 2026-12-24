@@ -1164,6 +1164,38 @@ export default function DashboardPage() {
               </Badge>
             </div>
 
+            <div
+              className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2"
+              title={
+                stats?.isolation === "refused"
+                  ? t(
+                      "The isolated area cannot be made on this machine, so commands are refused. The reason is in System → Logs.",
+                      "A área isolada não pode ser criada nesta máquina, então os comandos são recusados. O motivo está em Sistema → Logs.",
+                    )
+                  : t(
+                      "When off, the commands of the agents share the files of Echis, and the allowlist of a task is only checked in the text of the commands. See \"Command isolation\" in the README.",
+                      "Desligado, os comandos dos agentes compartilham os arquivos do Echis, e a allowlist da tarefa só é conferida no texto dos comandos. Veja \"Isolamento dos comandos\" no README.",
+                    )
+              }
+            >
+              <div className="text-[10px] text-muted-foreground">{t("Command isolation", "Isolamento dos comandos")}</div>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "text-[10px]",
+                  stats?.isolation === "on" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+                  stats?.isolation === "refused" && "border-red-500/30 bg-red-500/10 text-red-400",
+                  stats?.isolation === "off" && "text-muted-foreground",
+                )}
+              >
+                {stats?.isolation === "on"
+                  ? t("On", "Ligado")
+                  : stats?.isolation === "refused"
+                    ? t("Commands refused", "Comandos recusados")
+                    : t("Off", "Desligado")}
+              </Badge>
+            </div>
+
             {activeProfile && (
               <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
                 <div className="text-[10px] text-muted-foreground">{t("Active model", "Modelo ativo")}</div>

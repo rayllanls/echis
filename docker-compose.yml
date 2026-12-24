@@ -29,6 +29,8 @@ services:
       ARTEX_LLM_MODEL: ${ARTEX_LLM_MODEL:-}
       ARTEX_LLM_BASE_URL: ${ARTEX_LLM_BASE_URL:-}
       ARTEX_LLM_PROXY: ${ARTEX_LLM_PROXY:-}
+      # Isolation of the commands: docker-compose.sandbox.yml turns it on.
+      ECHIS_SANDBOX: "off"
     ports:
       # Only this machine by default: whoever opens the page first chooses the password.
       - "${ECHIS_BIND:-127.0.0.1}:8787:8787"
@@ -42,15 +44,6 @@ services:
       # Mount the project's skills in the container (over the image's /app/skills); the container
       # reads the host's copy, so changing a skill needs no new image.
       - ./skills:/app/skills
-    # The commands of the agents run in an isolated area made with bubblewrap, and Docker's default
-    # profile forbids creating it. Without these lines the commands are refused.
-    security_opt:
-      - seccomp=unconfined
-      - apparmor=${ECHIS_APPARMOR:-unconfined} # "echis" on Ubuntu: see the README
-      - systempaths=unconfined
-    # The network of a task with an allowlist (see "Network blocking" in the README).
-    devices:
-      - /dev/net/tun
     # Lets Echis reach a local LLM (such as Ollama) running on the host.
     extra_hosts:
       - host.docker.internal:host-gateway

@@ -1271,6 +1271,8 @@ export interface Stats {
   assets: number;
   engine_mode: EngineMode;
   llm_configured: boolean;
+  /** Isolation of the commands; "refused" when it is on but cannot be made on this machine. */
+  isolation?: "on" | "off" | "refused";
   roe_enabled: boolean;
   findings_confirmed: number;
   active_task?: Partial<Task>;

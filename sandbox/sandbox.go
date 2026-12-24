@@ -97,10 +97,10 @@ func Problem() string {
 }
 
 // Setup turns the isolation on for the whole process. It returns an error when the area cannot be made;
-// commands are then refused, never run without it. Only ECHIS_SANDBOX=off turns the isolation off.
+// commands are then refused, never run without it. The isolation is off unless ECHIS_SANDBOX=on.
 func Setup(o Options) error {
-	if strings.EqualFold(strings.TrimSpace(os.Getenv(modeEnv)), "off") {
-		return nil
+	if !wanted() {
+		return withoutArea(o)
 	}
 	for _, p := range []*string{&o.Data, &o.App, &o.Skills} {
 		if abs, err := filepath.Abs(*p); err == nil {
@@ -126,6 +126,42 @@ func Setup(o Options) error {
 		}
 	}
 	return err
+}
+
+// wanted treats any other value as "on": a typing mistake must not turn the protection off.
+func wanted() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(modeEnv))) {
+	case "", "off", "0", "false", "no":
+		return false
+	}
+	return true
+}
+
+// withoutArea gives ordinary commands what they would find in the area.
+func withoutArea(o Options) error {
+	set := map[string]string{"NORMA_RIPGREP_NO_INSTALL": "1"}
+	if o.Wordlists != "" {
+		set["ECHIS_WORDLISTS"] = o.Wordlists
+	}
+	if home, err := os.UserHomeDir(); err == nil && useChromium(filepath.Join(home, ".cache", "ms-playwright")) {
+		set["PLAYWRIGHT_MCP_BROWSER"] = "chromium"
+	}
+	for name, value := range set {
+		if err := os.Setenv(name, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// useChromium: the browser MCP looks for Google Chrome, unless told to use the Chromium downloaded to
+// browsers.
+func useChromium(browsers string) bool {
+	if _, err := os.Stat(browsers); err != nil || os.Getenv("PLAYWRIGHT_MCP_BROWSER") != "" {
+		return false
+	}
+	_, err := os.Stat("/opt/google/chrome/chrome")
+	return err != nil
 }
 
 func (st *state) prepare() error {
@@ -281,10 +317,10 @@ func start(ctx context.Context, shim, dir string, read, argv []string) *exec.Cmd
 // kept between runs. owner is the task or chat that uses it ("tasks/7", "sessions/x"), or "". env are
 // the variables the operator configured for it, which it must see.
 func MCP(name, owner string, env map[string]string, command string, args []string) (string, []string) {
+	command, args = installedBrowser(command, args)
 	if active == nil {
 		return command, args
 	}
-	command, args = installedBrowser(command, args)
 	keep := slices.Sorted(maps.Keys(env))
 	return filepath.Join(active.Data, "bin", mcpName), append([]string{name, owner, strings.Join(keep, ","), command}, args...)
 }

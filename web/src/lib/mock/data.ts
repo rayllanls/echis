@@ -216,6 +216,7 @@ export function stats(
     assets: assets.length,
     engine_mode: "exploring",
     llm_configured: true,
+    isolation: "on",
     roe_enabled: true,
     findings_confirmed: findingList.filter((f) => f.severity !== "low").length,
   };

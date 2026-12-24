@@ -33,9 +33,15 @@ ensure_docker(){
 # Ubuntu 24.04 and later forbid ordinary programs from making the isolated area of the commands: this
 # profile allows it for Echis only.
 RESTRICTED=0
+ISOLATE=0
+ask_isolation(){
+  echo "Isolation of the commands of the agents: recommended for production, large scale, client work,"
+  echo "shared servers or targets you do not trust. For a disposable lab, it can stay off."
+  case "$(ask 'Turn it on? (y/n)' n)" in y|Y|yes) ISOLATE=1 ;; esac
+}
 [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = 1 ] && RESTRICTED=1
 apparmor_profile(){
-  [ "$RESTRICTED" = 1 ] || return 0
+  [ "$ISOLATE$RESTRICTED" = 11 ] || return 0
   info "This system needs an AppArmor profile for the isolation of the commands (asks for sudo)"
   sudo install -m 644 echis.apparmor /etc/apparmor.d/echis
   sudo apparmor_parser -r /etc/apparmor.d/echis
@@ -56,10 +62,12 @@ install_docker(){
   else
     info "Using the existing .env"
   fi
+  ask_isolation
   apparmor_profile
-  if [ "$RESTRICTED" = 1 ]; then
-    sed -i.bak '/^ECHIS_APPARMOR=/d' .env && rm -f .env.bak
-    printf '\nECHIS_APPARMOR=echis\n' >> .env
+  sed -i.bak '/^#\{0,1\}COMPOSE_FILE=/d; /^ECHIS_APPARMOR=/d' .env && rm -f .env.bak
+  if [ "$ISOLATE" = 1 ]; then
+    printf '\nCOMPOSE_FILE=docker-compose.yml:docker-compose.sandbox.yml\n' >> .env
+    [ "$RESTRICTED" = 0 ] || printf 'ECHIS_APPARMOR=echis\n' >> .env
   fi
   info "Starting (the first time downloads or builds the image, which takes a few minutes)…"
   docker compose up -d
@@ -121,12 +129,14 @@ JSON
   fi
   ok "Build finished → ./artex"
 
-  for p in bwrap:bubblewrap pasta:passt; do
+  ask_isolation
+  [ "$ISOLATE" = 0 ] || for p in bwrap:bubblewrap pasta:passt; do
     command -v "${p%%:*}" >/dev/null 2>&1 || warn "${p#*:} not found: without it, commands of the agents are refused (see the README)"
   done
   apparmor_profile
   local start=(./start.sh)
-  [ "$RESTRICTED" = 0 ] || start=(aa-exec -p echis -- ./start.sh)
+  [ "$ISOLATE$RESTRICTED" != 11 ] || start=(aa-exec -p echis -- ./start.sh)
+  [ "$ISOLATE" = 0 ] || start=(env ECHIS_SANDBOX=on "${start[@]}")
   info "Starting… (Ctrl-C to stop; next time run: ${start[*]})"
   "${start[@]}"
 }
