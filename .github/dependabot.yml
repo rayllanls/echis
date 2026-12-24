@@ -1,0 +1,22 @@
+# Pull requests with new versions of the dependencies, grouped so that each area gets a single one.
+# Major versions come apart, because they may need changes in the code.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      go: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directories: [/web, /adapters/mcp, /skills/api-recon/scripts]
+    schedule: { interval: weekly }
+    groups:
+      npm: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: monthly }

@@ -13,11 +13,11 @@
 FROM python:3.12-slim-trixie
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
-# Node 20.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
+# Node 24.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates bubblewrap passt iproute2 hydra john sqlmap ripgrep curl wget vim git jq unzip \
       dnsutils iputils-ping netcat-openbsd inetutils-telnet whois nmap \
-    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 # Playwright MCP and CLI are preinstalled (global), so npx downloads nothing at runtime.
