@@ -1,0 +1,62 @@
+# Builds the Docker image and tries it on both architectures. Nothing is published: release.yml does that.
+name: image
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - docker-compose.yml
+      - .dockerignore
+      - .env.example
+      - start.sh
+      - sandbox/**
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - docker-compose.yml
+      - .dockerignore
+      - .env.example
+      - start.sh
+      - sandbox/**
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: |
+          cp .env.example .env
+          docker compose build
+      # The same steps as in the README. The runner keeps Ubuntu's default restrictions on purpose.
+      - name: Start
+        run: |
+          docker compose up -d
+          for i in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 2; done
+          docker compose ps; docker compose logs; exit 1
+      - name: Isolation, network blocking and browser inside the container
+        run: |
+          CGO_ENABLED=0 go test -c -o sandbox.test ./sandbox
+          docker compose cp sandbox.test echis:/tmp/sandbox.test
+          docker compose exec -T echis bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc true
+          docker compose exec -T -w /tmp echis /tmp/sandbox.test -test.v > out.txt 2>&1 || { cat out.txt; exit 1; }
+          grep -E '^--- ' out.txt
+          if grep -q '^--- SKIP' out.txt; then echo "No test may be skipped here"; exit 1; fi
