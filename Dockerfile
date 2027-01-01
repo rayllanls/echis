@@ -79,7 +79,7 @@ RUN git -c advice.detachedHead=false clone -q --depth 1 --branch v9.9 https://gi
     && test "$(git rev-parse HEAD)" = bcd14dc4b3e0798a52227468a1b4a646475f891a \
     && ./configure --disable-xhydra > configure.txt && make -s -j"$(nproc)" && strip hydra
 
-FROM python:3.12-slim-trixie
+FROM python:3.15-slim-trixie
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim plus a few usual recon ones (adjust as needed).
 # Node 24.x comes from NodeSource. Debian 13, because the passt of Debian 12 does not work as root.
