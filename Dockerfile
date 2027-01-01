@@ -5,7 +5,7 @@
 #
 # The interface and the server are built on the machine's own architecture; in a multi-arch build only the
 # tools of the final image are emulated.
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS web
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
